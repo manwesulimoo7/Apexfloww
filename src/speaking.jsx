@@ -499,7 +499,7 @@ function TalkReport({ cfg, answers, store, award, onAgain, onBack }) {
           <ol className="sx-tips">{tips.map((x) => <li key={x.k}>{t(lang, x.k, { ...x.v, ...(x.v.p ? { p: n1(+x.v.p, lang) } : {}), ...(x.v.l ? { l: n1(+x.v.l, lang) } : {}) })}</li>)}</ol>
         </section>
 
-        {mode !== "interview" ? (
+        {mode === "full" || (mode === "part2" && sum.pause100 != null) ? (
           <section>
             <h3>{t(lang, "sx.h.bands")}</h3>
             {sum.pause100 != null ? <Ruler title={t(lang, "sx.r.pause")} unit={t(lang, "sx.sec")} value={sum.pause100} refs={RESEARCH.pause100} /> : null}
