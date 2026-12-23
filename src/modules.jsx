@@ -1,21 +1,21 @@
-import { useState, useEffect, useMemo, useRef, createContext, useContext } from "react";
+import React, { useState, useEffect, useMemo, useRef, createContext, useContext } from "react";
 import {
-  Zap, Flame, Brain, BookOpen, Hammer, Mic, Timer, Target, Eye, EyeOff,
-  Check, X, RotateCcw, Award, Layers, ArrowRight, Play, AlertTriangle,
-  Scan, Gauge, TrendingUp, Lightbulb, Home as HomeIcon, ChevronLeft,
-  Crosshair, Sparkles, Volume2, RefreshCw, GraduationCap, PenLine,
-  ListChecks, Languages, BookMarked, Headphones, Repeat, Star, Lock,
-  ChevronRight, RotateCw, Trophy, Pause, Sun, Moon, FileText, Replace, Filter,
-  MessageSquare, AlignLeft, Languages as LanguagesIcon, ClipboardList, BarChart3, Heart,
+  Zap, Flame, Brain, BookOpen, Hammer, Mic, Timer, Target, Eye, EyeOff, Check, X, RotateCcw, Award,
+  Layers, ArrowRight, Play, AlertTriangle, Scan, Gauge, TrendingUp, Lightbulb, ChevronLeft,
+  Crosshair, Sparkles, Volume2, RefreshCw, GraduationCap, PenLine, ListChecks, BookMarked,
+  Headphones, Repeat, Star, Lock, ChevronRight, RotateCw, Trophy, Pause, Sun, Moon, FileText,
+  Replace, Filter, MessageSquare, AlignLeft, Languages as LanguagesIcon, ClipboardList, Heart,
+  AudioLines, Puzzle, Swords, ScanSearch, Snowflake,
 } from "lucide-react";
-import { tierFor, speak, stopSpeak, speechSupported, reviewQueue, analyzeWriting, scoreWithAI, SUPPORT_URL } from "./lib.js";
+import { Mark, Balls, WeekWave, Dots } from "./cini.jsx";
+import { tierFor, speak, stopSpeak, speechSupported, buildVocabSession, pickSession, cardOf, analyzeWriting, scoreWithAI, themeOf, dayKey, liveStreak, SUPPORT_URL } from "./lib.js";
 import { useLang, t, pick, exTr, tagLabel, qtypeLabel, badgeCatLabel, fieldLabel, rankFor } from "./i18n.js";
 import {
   LEXICAL, PASSAGES, SYNTAX, SPEAKING,
   LEVELS, LV_ORDER, lvIndex, levelMeta,
-  PLACEMENT, placementLevel, VOCAB, vocabForLevel, GRAMMAR, LISTENING, WRITING, ARTICLES, CLOZE, RESTATE, ODDOUT,
-  DIALOGUE, PARACOMP, TRANSLATE, TOEFL_INTEGRATED, PARAPHRASE, ERRORHUNT,
-  EXAMS, MODULE_INFO,
+  PLACEMENT, placementLevel, VOCAB, GRAMMAR, LISTENING, WRITING, ARTICLES, CLOZE, RESTATE, ODDOUT,
+  DIALOGUE, PARACOMP, TRANSLATE, TOEFL_INTEGRATED, PARAPHRASE, ERRORHUNT, ACLOZE, ODDXRAY, CONNECTOR,
+  EXAMS, MODULE_INFO, SKILLS, skillOf,
 } from "./catalog.js";
 
 function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
@@ -35,7 +35,7 @@ function Highlight({ text, phrases, cls }) {
     </>
   );
 }
-function shuffle(arr) {
+export function shuffle(arr) {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -52,156 +52,72 @@ function byField(arr, exam, field) {
 }
 
 /* ============================================================
-   TOP HUD
+   ÜST ŞERİT — her sayfada aynı kobalt bant. Alt kenarındaki yaldız
+   çizgi sıradaki XP bandına kalan yolu gösterir.
 ============================================================ */
-export function TopHUD({ xp, combo, maxCombo, flow, lastGain, onReset }) {
+export function TopHUD({ store, home, combo, flow, lastGain, onHome }) {
   const lang = useLang();
   const openSupport = useSupport();
-  const { cur, next, pct } = tierFor(xp);
+  const { state, setSetting } = store;
+  const { next, pct } = tierFor(state.xp);
+  const light = themeOf(state.settings) === "light";
+  const frozen = (state.streakFreeze && state.streakFreeze.available) || 0;
   return (
-    <div className="af-hud">
-      <div className="af-hud-row">
-        <div className="af-brand">
-          <span className="af-logo"><Activity size={16} /></span>
-          <span className="af-brand-name">APEX<span className="af-em">FLOW</span></span>
-          <span className="af-brand-sub">// IELTS · TOEFL TERMINAL</span>
-        </div>
-
-        <div className="af-rank">
-          <div className="af-rank-block">
-            <div className="af-rank-label">BAND</div>
-            <div className="af-rank-val af-em-text">{cur.band}</div>
-          </div>
-          <div className="af-rank-sep" />
-          <div className="af-rank-block">
-            <div className="af-rank-label">≈ TOEFL</div>
-            <div className="af-rank-val">{cur.toefl}</div>
-          </div>
-          <div className="af-rank-sep" />
-          <div className="af-rank-block">
-            <div className="af-rank-label">XP</div>
-            <div className="af-rank-val">{xp}</div>
-          </div>
-        </div>
-
-        <div className={"af-combo " + (flow ? "af-combo-flow" : "")}>
-          {flow ? <Flame size={15} /> : <Zap size={15} />}
-          <span className="af-combo-num">{combo}</span>
-          <span className="af-combo-lbl">{flow ? "FLOW ×2" : "COMBO"}</span>
-          {lastGain ? <span className="af-gain">+{lastGain}</span> : null}
-        </div>
-
-        {SUPPORT_URL && openSupport ? (
-          <button className="af-support-heart" onClick={openSupport} title={t(lang, "sup.heartTitle")}>
-            <Heart size={14} />
-          </button>
-        ) : null}
-        <button className="af-reset" onClick={onReset} title="Reset session">
-          <RotateCcw size={14} />
-        </button>
+    <header className="hud">
+      <div className="hud-row">
+        <button className="hud-brand" onClick={onHome}><Mark /> ApexFlow</button>
+        {home ? (
+          <>
+            <span className="hud-stat is-gold" title={t(lang, "cat.days", { n: liveStreak(state) })}><Flame size={18} /> {liveStreak(state)}<span className="sr"> {t(lang, "hud.streak")}</span></span>
+            {frozen ? <span className="hud-stat" title={t(lang, "freeze.have", { n: frozen })}><Snowflake size={16} /> {frozen}<span className="sr"> {t(lang, "freeze.have", { n: frozen })}</span></span> : null}
+            <button className="hud-ic" aria-label={t(lang, "cat.themeTitle")} title={t(lang, "cat.themeTitle")} onClick={() => setSetting("theme", light ? "dark" : "light")}>{light ? <Moon size={18} /> : <Sun size={18} />}</button>
+            {SUPPORT_URL && openSupport ? <button className="hud-ic" aria-label={t(lang, "sup.heartTitle")} title={t(lang, "sup.heartTitle")} onClick={openSupport}><Heart size={18} /></button> : null}
+          </>
+        ) : (
+          <>
+            <span className={"hud-combo" + (flow ? " is-flow" : combo ? "" : " is-idle")} title={t(lang, "hud.bestCombo", { n: state.bestCombo || 0 })}>
+              {flow ? <Flame size={16} /> : <Zap size={16} />} {combo}{flow ? <em>XP ×2</em> : null}<span className="sr"> {t(lang, "hud.combo")}</span>
+            </span>
+            <span className="hud-stat">{state.xp.toLocaleString(lang === "en" ? "en-GB" : "tr-TR")} XP{lastGain ? <b className="hud-gain">+{lastGain}</b> : null}</span>
+          </>
+        )}
       </div>
-
-      <div className="af-prog-wrap">
-        <div className="af-prog-track">
-          <div className={"af-prog-fill " + (flow ? "af-prog-flow" : "")} style={{ width: pct + "%" }} />
-        </div>
-        <div className="af-prog-meta">
-          <span>{cur.band}</span>
-          <span className="af-prog-mid">
-            {next ? `${Math.max(0, next.xp - xp)} XP → Band ${next.band}` : "MAX RANK · Band 9.0"}
-            {maxCombo > 0 ? `   ·   ${t(lang, "hud.bestCombo", { n: maxCombo })}` : ""}
-          </span>
-          <span>{next ? next.band : "9.0"}</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-/* tiny inline Activity icon wrapper so import stays clean */
-function Activity({ size }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-    </svg>
-  );
-}
-
-/* ============================================================
-   HOME
-============================================================ */
-function _LegacyHome({ go, stats }) {
-  const cards = [
-    { k: "lexical", icon: <Crosshair size={22} />, name: "Lexical Arena", tag: "RAPID-FIRE",
-      desc: "Süreli eşanlam & kolokasyon atışı. C1/C2 akademik kelime hazinesi, anında geri bildirim." },
-    { k: "reading", icon: <BookOpen size={22} />, name: "Deductive Reading Matrix", tag: "T/F/NG · HEADINGS",
-      desc: "Yoğun pasajlar, resmî soru tipleri, X-Ray modu ve her çeldirici için Türkçe taktik analiz." },
-    { k: "syntax", icon: <Hammer size={22} />, name: "Syntax Forge", tag: "WRITING TASK 2",
-      desc: "Cümle parçalarını birleştirerek Band 8.5 yapılar kur. Devrik, ödün, katılım cümlecikleri." },
-    { k: "speaking", icon: <Mic size={22} />, name: "120-Second Pressure Cooker", tag: "SPEAKING",
-      desc: "15 sn hazırlık + 120 sn konuşma. 'Survival Kit' deyimlerini cümlene yedirme görevi." },
-  ];
-  return (
-    <div className="af-home">
-      <div className="af-home-head">
-        <div className="af-boot">
-          <span className="af-prompt-sym">›</span> sistem hazır
-          <span className="af-caret" />
-        </div>
-        <h1 className="af-h1">Modülü seç. Seriyi koru. <span className="af-em-text">Flow State</span>'e gir.</h1>
-        <p className="af-lede">
-          İçerik tamamen C1/C2 İngilizce; taktik geri bildirim Türkçe. Üst üste 3 doğru → akış kilidi açılır,
-          XP iki katına çıkar. Bir yanlış seriyi sıfırlar.
-        </p>
-      </div>
-
-      <div className="af-stat-strip">
-        <StatChip icon={<Target size={14} />} label="doğruluk"
-          val={stats.total ? Math.round((stats.correct / stats.total) * 100) + "%" : "—"} />
-        <StatChip icon={<Check size={14} />} label="doğru" val={stats.correct} />
-        <StatChip icon={<Flame size={14} />} label="en yüksek seri" val={stats.maxCombo} />
-        <StatChip icon={<TrendingUp size={14} />} label="toplam XP" val={stats.xp} />
-      </div>
-
-      <div className="af-grid">
-        {cards.map((c) => (
-          <button key={c.k} className="af-card" onClick={() => go(c.k)}>
-            <div className="af-card-top">
-              <span className="af-card-icon">{c.icon}</span>
-              <span className="af-card-tag">{c.tag}</span>
-            </div>
-            <div className="af-card-name">{c.name}</div>
-            <div className="af-card-desc">{c.desc}</div>
-            <div className="af-card-go">BAŞLAT <ArrowRight size={15} /></div>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-function StatChip({ icon, label, val }) {
-  return (
-    <div className="af-stat-chip">
-      <span className="af-stat-ic">{icon}</span>
-      <span className="af-stat-val">{val}</span>
-      <span className="af-stat-lbl">{label}</span>
-    </div>
+      <div className="hud-xp" title={next ? t(lang, "rep.toNext", { n: Math.max(0, next.xp - state.xp), b: next.band }) : ""}><i style={{ width: pct + "%" }} /></div>
+    </header>
   );
 }
 
 /* ============================================================
    sub-header (back bar) used by every module
 ============================================================ */
-function ModuleBar({ title, sub, onBack, right }) {
+export function ModuleBar({ title, sub, onBack, right }) {
+  const lang = useLang();
+  // listeden bir derse girince ekran en üstten başlasın
+  useEffect(() => { window.scrollTo(0, 0); }, [title]);
   return (
     <div className="af-modbar">
-      <button className="af-back" onClick={onBack}><ChevronLeft size={16} /> terminal</button>
+      <button className="af-back" onClick={onBack} aria-label={t(lang, "common.back")} title={t(lang, "common.back")}><ChevronLeft size={22} /></button>
       <div className="af-modbar-title">
-        <span className="af-modbar-name">{title}</span>
+        <h1 className="af-modbar-name">{title}</h1>
         {sub ? <span className="af-modbar-sub">{sub}</span> : null}
       </div>
       <div className="af-modbar-right">{right}</div>
     </div>
+  );
+}
+
+/* seçim listesi satırı: gramer dersleri, parçalar, görevler… hepsi aynı kalıp */
+export const lvCls = (lv) => "cv" + (lvIndex(lv) + 1);
+export function RowList({ children }) { return <div className="rows">{children}</div>; }
+export function Row({ lv, name, sub, done, pct, onClick, en }) {
+  const lang = useLang();
+  return (
+    <button className={"row" + (done ? " is-done" : "")} onClick={onClick}>
+      <span className={"lvdot " + lvCls(lv)}>{lv}</span>
+      <span className="row-t"><b className={en ? "en" : ""}>{name}</b>{sub ? <small>{sub}</small> : null}
+        {pct != null ? <span className="bar"><i style={{ width: pct + "%" }} /></span> : null}</span>
+      {done ? <span className="row-ok" title={t(lang, "common.done")}><Check size={15} /></span> : <ChevronRight size={18} className="row-go" />}
+    </button>
   );
 }
 
@@ -242,7 +158,7 @@ export function SupportModal({ onClose }) {
 }
 
 // gentle end-of-module card: every 5th completion, ≥1 day apart, until dismissed
-function SupportEndCard({ store }) {
+export function SupportEndCard({ store }) {
   const lang = useLang();
   const openSupport = useSupport();
   const eligibleAtMount = () => {
@@ -265,20 +181,6 @@ function SupportEndCard({ store }) {
         <button className="af-support-card-cta" onClick={() => { setShow(false); openSupport && openSupport(); }}>{t(lang, "sup.cta")}</button>
         <button className="af-support-card-dismiss" onClick={() => { store.dismissSupport(); setShow(false); }}>{t(lang, "sup.dontShow")}</button>
       </div>
-    </div>
-  );
-}
-
-// gentle, low-friction "keep going" nudge on result screens (dismissible, no pressure)
-function ContinueNudge({ onContinue }) {
-  const lang = useLang();
-  const [hidden, setHidden] = useState(false);
-  if (hidden || !onContinue) return null;
-  return (
-    <div className="af-cont">
-      <span className="af-cont-text">{t(lang, "cont.more")}</span>
-      <button className="af-cont-go" onClick={onContinue}>{t(lang, "cont.go")} <ArrowRight size={14} /></button>
-      <button className="af-cont-x" onClick={() => setHidden(true)} aria-label="close"><X size={13} /></button>
     </div>
   );
 }
@@ -323,7 +225,7 @@ export function LexicalArena({ onBack, award }) {
   const right = picked === item.a;
   return (
     <div className="af-mod">
-      <ModuleBar title="LEXICAL ARENA" sub={t(lang, "lex.sub")} onBack={onBack}
+      <ModuleBar title="Lexical Arena" sub={t(lang, "lex.sub")} onBack={onBack}
         right={
           <div className={"af-clock " + (tl <= 4 && !answered ? "af-clock-warn" : "")}>
             <Timer size={14} /> {answered ? "—" : tl + "s"}
@@ -412,7 +314,7 @@ export function ReadingMatrix({ onBack, award }) {
 
   return (
     <div className="af-mod">
-      <ModuleBar title="DEDUCTIVE READING MATRIX" sub={P.title} onBack={onBack}
+      <ModuleBar title="Deductive Reading Matrix" sub={P.title} onBack={onBack}
         right={
           <button className={"af-xray " + (xray ? "af-xray-on" : "")} onClick={() => setXray((x) => !x)}>
             {xray ? <Eye size={14} /> : <EyeOff size={14} />} X-Ray
@@ -470,7 +372,7 @@ export function ReadingMatrix({ onBack, award }) {
                       }
                       return (
                         <button key={opt} className={cls} disabled={done}
-                          onClick={() => answerTF(qi, opt)}>{opt}</button>
+                          onClick={() => answerTF(qi, opt)}>{opt[0] + opt.slice(1).toLowerCase()}</button>
                       );
                     })}
                   </div>
@@ -604,7 +506,7 @@ function ForgeItem({ item, award, onBack, onNext, index, total }) {
 
   return (
     <div className="af-mod">
-      <ModuleBar title="SYNTAX FORGE" sub={`Band ${item.band} · ${item.label}`} onBack={onBack}
+      <ModuleBar title="Syntax Forge" sub={`Band ${item.band} · ${item.label}`} onBack={onBack}
         right={<span className="af-forge-count">{index % total + 1}/{total}</span>} />
 
       <div className="af-forge">
@@ -711,7 +613,7 @@ export function PressureCooker({ onBack, award }) {
 
   return (
     <div className="af-mod">
-      <ModuleBar title="120-SECOND PRESSURE COOKER" sub={item.type} onBack={onBack}
+      <ModuleBar title="120-Second Pressure Cooker" sub={item.type} onBack={onBack}
         right={<span className="af-forge-count">{idx % SPEAKING.length + 1}/{SPEAKING.length}</span>} />
 
       <div className="af-speak">
@@ -796,13 +698,15 @@ export function PressureCooker({ onBack, award }) {
 /* ============================================================
    shared : MCQ runner (used by grammar + listening)
 ============================================================ */
-function MCQRunner({ items, award, points = 15, onFinish, footer, store, onAnswer }) {
+// statKey: verilirse her cevap Gelişim Raporu'na işlenir. onAnswer(doğruMu, soruSırası)
+function MCQRunner({ items, award, points = 15, onFinish, header, footer, store, onAnswer, statKey }) {
   const lang = useLang();
   const pushToast = useToast();
   const [i, setI] = useState(0);
   const [sel, setSel] = useState(null);       // current pick — changeable until checked
   const [checked, setChecked] = useState(false);
   const [ok, setOk] = useState(0);
+  const [hist, setHist] = useState([]);
   const it = items[i];
   function pickOpt(idx) { if (!checked) setSel(idx); }
   function check() {
@@ -810,8 +714,10 @@ function MCQRunner({ items, award, points = 15, onFinish, footer, store, onAnswe
     setChecked(true);
     const correct = sel === it.ans;
     if (correct) setOk((o) => o + 1);
+    setHist((h) => [...h, correct]);
     award(points, correct);
-    if (onAnswer) onAnswer(correct);
+    if (statKey && store) store.recordStat(statKey, correct);
+    if (onAnswer) onAnswer(correct, i);
   }
   function next() {
     if (i + 1 < items.length) { setI(i + 1); setSel(null); setChecked(false); }
@@ -826,7 +732,8 @@ function MCQRunner({ items, award, points = 15, onFinish, footer, store, onAnswe
   }
   return (
     <div className="af-mcq">
-      <div className="af-q-prog">{t(lang, "common.question", { i: i + 1, n: items.length })}</div>
+      <div className="q-top"><Dots n={items.length} at={i} hist={hist} /><span className="af-q-prog">{t(lang, "common.question", { i: i + 1, n: items.length })}</span></div>
+      {header ? header(i, checked) : null}
       <div className="af-q-text">{it.q}</div>
       <div className="af-mcq-opts">
         {it.opts.map((o, idx) => {
@@ -870,6 +777,7 @@ export function Placement({ onDone, onLang }) {
   const [sel, setSel] = useState(null);
   const [checked, setChecked] = useState(false);
   const [correct, setCorrect] = useState(0);
+  const [hist, setHist] = useState([]);
   const [finished, setFinished] = useState(false);
   const [picking, setPicking] = useState(false);
   const pItems = useMemo(() => [...PLACEMENT].sort((a, b) => lvIndex(a.lv) - lvIndex(b.lv)), []);
@@ -878,6 +786,7 @@ export function Placement({ onDone, onLang }) {
   function check() {
     if (sel === null || checked) return;
     setChecked(true);
+    setHist((h) => [...h, sel === it.ans]);
     if (sel === it.ans) setCorrect((c) => c + 1);
   }
   function next() {
@@ -887,73 +796,56 @@ export function Placement({ onDone, onLang }) {
   }
   // skip without answering: not counted as correct (so it lowers the placement ratio)
   function skip() {
+    setHist((h) => [...h, null]);
     setSel(null); setChecked(false);
     if (i + 1 < pItems.length) setI(i + 1);
     else setFinished(true);
   }
 
-  // "Seviyemi biliyorum" — skip the whole test and choose a level directly
+  const langSel = onLang ? (
+    <div className="place-lang">{[["tr", "TR"], ["en", "EN"]].map(([v, l]) => <button key={v} className={lang === v ? "is-on" : ""} aria-pressed={lang === v} onClick={() => onLang(v)}>{l}</button>)}</div>
+  ) : null;
+  const top = (body) => (
+    <section className="hero place-hero"><div className="hero-in">
+      <div className="place-bar"><span className="hud-brand"><Mark size={36} /> ApexFlow</span>{langSel}</div>
+      {body}
+    </div></section>
+  );
+
+  // "Seviyemi biliyorum" — testi atla, seviyeyi doğrudan seç
   if (picking) {
     return (
-      <div className="af-substage af-place">
-        <div className="af-place-head">
-          <div className="af-boot"><span className="af-prompt-sym">›</span> {t(lang, "pl.pickBoot")}<span className="af-caret" /></div>
-          <h1 className="af-h1">{t(lang, "pl.pickTitle")}</h1>
-          <p className="af-lede">{t(lang, "pl.pickLede")}</p>
-        </div>
-        <div className="af-levelpick">
-          {LV_ORDER.map((lv) => {
-            const meta = levelMeta(lv);
-            return (
-              <button key={lv} className="af-levelpick-btn" onClick={() => onDone(lv)}>
-                <span className="af-levelpick-id">{lv}</span>
-                <span className="af-levelpick-label">{pick(lang, meta.label, meta.label_en)}</span>
-              </button>
-            );
-          })}
-        </div>
-        <button className="af-place-back" onClick={() => setPicking(false)}><ChevronLeft size={14} /> {t(lang, "pl.backToTest")}</button>
-      </div>
+      <main className="place">
+        {top(<><h1>{t(lang, "pl.pickTitle")}</h1><p>{t(lang, "pl.pickLede")}</p>
+          <button className="hero-link" onClick={() => setPicking(false)}><ChevronLeft size={15} /> {t(lang, "pl.backToTest")}</button></>)}
+        <div className="home-in"><RowList>
+          {LV_ORDER.map((lv) => { const m = levelMeta(lv); return <Row key={lv} lv={lv} name={pick(lang, m.label, m.label_en)} sub={pick(lang, m.blurb, m.blurb_en)} onClick={() => onDone(lv)} />; })}
+        </RowList></div>
+      </main>
     );
   }
   if (finished) {
     const lv = placementLevel(correct, pItems.length);
     const meta = levelMeta(lv);
     return (
-      <div className="af-substage af-place">
-        <div className="af-result">
-          <div className="af-result-cap">{t(lang, "pl.resultCap")}</div>
-          <div className="af-result-lv">{lv}</div>
-          <div className="af-result-label">{pick(lang, meta.label, meta.label_en)}</div>
-          <p className="af-result-blurb">{pick(lang, meta.blurb, meta.blurb_en)}</p>
-          <div className="af-result-score">{t(lang, "pl.resultScore", { c: correct, n: pItems.length })}</div>
-          <p className="af-result-note">{t(lang, "pl.resultNote")}</p>
-          <button className="af-q-next af-result-go" onClick={() => onDone(lv)}>
-            {t(lang, "pl.toCatalog")} <ArrowRight size={16} />
-          </button>
-        </div>
-      </div>
+      <main className="place">
+        {top(<div className="place-res">
+          <p>{t(lang, "pl.resultCap")}</p>
+          <h1><b>{lv}</b> {pick(lang, meta.label, meta.label_en)}</h1>
+          <p>{pick(lang, meta.blurb, meta.blurb_en)} {t(lang, "pl.resultScore", { c: correct, n: pItems.length })}</p>
+          <button className="hero-cta" onClick={() => onDone(lv)}><span><b>{t(lang, "pl.toCatalog")}</b></span><ArrowRight size={22} /></button>
+        </div>)}
+        <div className="home-in"><p className="lead">{t(lang, "pl.resultNote")}</p></div>
+      </main>
     );
   }
   return (
-    <div className="af-substage af-place">
-      <div className="af-place-head">
-        {onLang ? (
-          <div className="af-langsel">
-            <button className={"af-langsel-btn " + (lang !== "en" ? "is-on" : "")} onClick={() => onLang("tr")}>TR</button>
-            <button className={"af-langsel-btn " + (lang === "en" ? "is-on" : "")} onClick={() => onLang("en")}>EN</button>
-          </div>
-        ) : null}
-        <div className="af-boot"><span className="af-prompt-sym">›</span> {t(lang, "pl.boot")}<span className="af-caret" /></div>
-        <h1 className="af-h1">{t(lang, "pl.title")}</h1>
-        <p className="af-lede">{t(lang, "pl.lede")}</p>
-        <button className="af-place-skiptest" onClick={() => setPicking(true)}>{t(lang, "pl.knowLevel")} <ArrowRight size={14} /></button>
-      </div>
-      <div className="af-prog-track af-place-prog">
-        <div className="af-prog-fill" style={{ width: ((i) / pItems.length) * 100 + "%" }} />
-      </div>
+    <main className="place">
+      {top(i === 0 ? <><h1>{t(lang, "pl.title")}</h1><p>{t(lang, "pl.lede")}</p>
+        <button className="hero-link" onClick={() => setPicking(true)}>{t(lang, "pl.knowLevel")} <ArrowRight size={15} /></button></> : null)}
+      <div className="home-in">
       <div className="af-mcq">
-        <div className="af-q-prog">{t(lang, "common.question", { i: i + 1, n: pItems.length })}</div>
+        <div className="q-top"><Dots n={pItems.length} at={i} hist={hist} /><span className="af-q-prog">{t(lang, "common.question", { i: i + 1, n: pItems.length })}</span></div>
         <div className="af-q-tag">{tagLabel(lang, it.tag || "boşluk doldurma")}</div>
         <div className="af-q-text">{it.q}</div>
         <div className="af-mcq-opts">
@@ -984,7 +876,8 @@ export function Placement({ onDone, onLang }) {
           </button>
         )}
       </div>
-    </div>
+      </div>
+    </main>
   );
 }
 
@@ -1001,21 +894,31 @@ const MODULE_ICON = {
   dialogue: <MessageSquare size={20} />, paracomp: <AlignLeft size={20} />, translate: <LanguagesIcon size={20} />,
   toeflint: <Layers size={20} />, mock: <ClipboardList size={20} />,
   paraphrase: <RefreshCw size={20} />, errorhunt: <Scan size={20} />,
+  speakexam: <AudioLines size={20} />, acloze: <Puzzle size={20} />, connector: <Swords size={20} />, oddxray: <ScanSearch size={20} />,
 };
-function ModuleCard({ k, ctx, go, done }) {
+function ModuleTile({ k, ctx, go }) {
   const lang = useLang();
   const info = MODULE_INFO[k];
   if (!info) return null;
   return (
-    <button className="af-card" onClick={() => go(k, ctx)}>
-      <div className="af-card-top">
-        <span className={"af-card-icon af-ic-" + k}>{MODULE_ICON[k]}</span>
-        <span className="af-card-tag">{info.minLv}+</span>
-      </div>
-      <div className="af-card-name">{pick(lang, info.name, info.name_en)}{done ? <Check size={14} className="af-done-badge" /> : null}</div>
-      <div className="af-card-desc">{pick(lang, info.sub, info.sub_en)}</div>
-      <div className="af-card-go">{t(lang, "common.begin")} <ArrowRight size={15} /></div>
+    <button className={"tile p-" + skillOf(k)} onClick={() => go(k, ctx)}>
+      <span className="disc">{MODULE_ICON[k]}</span>
+      <span className="tile-t"><b>{pick(lang, info.name, info.name_en)}</b><small>{pick(lang, info.sub, info.sub_en)}</small></span>
     </button>
+  );
+}
+/* A1–C2: altı top, kobalt koyulaştıkça seviye yükselir */
+function LevelPick({ value, you, note, onChange }) {
+  const lang = useLang();
+  return (
+    <div className="lvs">
+      {LEVELS.map((l) => (
+        <button key={l.id} className={"lvb " + lvCls(l.id) + (l.id === value ? " is-on" : "")} aria-pressed={l.id === value}
+          aria-label={`${l.id}, ${pick(lang, l.label, l.label_en)}${l.id === you ? ", " + t(lang, "cat.yourLevel") : ""}`} onClick={() => onChange(l.id)}>
+          <span>{l.id}</span>{note ? <small className={l.id === you ? "is-you" : ""}>{note(l.id)}</small> : null}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -1023,6 +926,10 @@ const doneCount = (s, pre) => Object.keys(s.done || {}).filter((k) => k.startsWi
 const srsStarted = (s) => Object.values(s.srs || {}).filter((c) => c && c.reps >= 1).length;
 const srsMature = (s) => Object.values(s.srs || {}).filter((c) => c && c.interval >= 21).length;
 const acc = (s) => (s.total > 0 ? s.correct / s.total : 0);
+const spkRuns = (s) => (s.speaking && s.speaking.runs) || [];
+
+// bir kez kazanılan rozet geri kilitlenmez (seri bozulsa, doğruluk düşse, gün dönse bile)
+const isEarned = (b, s) => (s.achievements || []).includes(b.id) || b.test(s);
 
 const BADGES = [
   // — Başlangıç —
@@ -1079,6 +986,13 @@ const BADGES = [
   { id: "perfect",   cat: "Beceriler", name: "Kusursuz Set", name_en: "Perfect Set", desc: "Bir seti hatasız bitir", desc_en: "Finish a set with no mistakes",   ic: <Star size={18} />,          test: (s) => (s.achievements || []).includes("perfect") },
   { id: "allskill",  cat: "Beceriler", name: "Çok Yönlü", name_en: "All-Rounder",        desc: "Her beceriden en az 1", desc_en: "At least 1 in every skill",      ic: <Award size={18} />,         test: (s) => doneCount(s, "grammar:") >= 1 && doneCount(s, "listening:") >= 1 && doneCount(s, "writing:") >= 1 && doneCount(s, "article:") >= 1 },
 
+  // — Konuşma —
+  { id: "spk1",      cat: "Konuşma", name: "İlk Söz", name_en: "First Words",         desc: "İlk konuşma denemeni bitir", desc_en: "Finish your first speaking run", ic: <Mic size={18} />,           test: (s) => spkRuns(s).length >= 1 },
+  { id: "spkfull",   cat: "Konuşma", name: "Tam Sınav", name_en: "Full Test",         desc: "IELTS Part 1-2-3'ü bir oturumda bitir", desc_en: "Finish IELTS Parts 1-2-3 in one sitting", ic: <Trophy size={18} />, test: (s) => spkRuns(s).some((r) => r.m === "full") },
+  { id: "spkflow",   cat: "Konuşma", name: "Akıcı", name_en: "Fluent",               desc: "150+ kelimede 100 kelimeye 2 sn'den az duraklama", desc_en: "150+ words with under 2 s of pauses per 100", ic: <AudioLines size={18} />, test: (s) => spkRuns(s).some((r) => r.w >= 150 && !r.a && r.p != null && r.p < 2) },
+  { id: "spkecho",   cat: "Konuşma", name: "Yankı", name_en: "Echo",                 desc: "Dinle & Tekrarla'da 30/35", desc_en: "Score 30/35 in Listen and Repeat", ic: <Repeat size={18} />, test: (s) => spkRuns(s).some((r) => r.m === "repeat" && r.sc >= 30) },
+  { id: "spk10",     cat: "Konuşma", name: "Hatip", name_en: "Orator",               desc: "10 konuşma denemesi", desc_en: "10 speaking runs",              ic: <Award size={18} />,         test: (s) => spkRuns(s).length >= 10 },
+
   // — Hacim —
   { id: "q100",      cat: "Hacim", name: "Yüz Soru", name_en: "Hundred Questions",             desc: "100 soru yanıtla", desc_en: "Answer 100 questions",           ic: <ListChecks size={18} />,    test: (s) => s.total >= 100 },
   { id: "q500",      cat: "Hacim", name: "Maratoncu", name_en: "Marathoner",            desc: "500 soru yanıtla", desc_en: "Answer 500 questions",           ic: <Gauge size={18} />,         test: (s) => s.total >= 500 },
@@ -1103,11 +1017,17 @@ function ProgressReport({ state, onTopic }) {
     .map(([id, v]) => ({ id, seen: v.seen || 0, pct: v.seen ? Math.round((v.correct / v.seen) * 100) : 0, topic: GRAMMAR.find((g) => g.id === id) }))
     .filter((w) => w.topic && w.seen >= 6 && w.pct < 60)
     .sort((a, b) => a.pct - b.pct);
-  if (!rows.length && !focusMin && !weak.length) return null;
+  const { cur, next, pct: xpPct } = tierFor(state.xp);
+  const num = (n) => n.toLocaleString(lang === "en" ? "en-GB" : "tr-TR");
   return (
-    <div className="af-report">
-      <div className="af-report-head"><BarChart3 size={15} /> {t(lang, "rep.title")}</div>
-      {focusMin ? <div className="af-report-focus"><Timer size={13} /> {t(lang, "rep.focus")} <b>{focusMin} {lang === "en" ? "min" : "dk"}</b></div> : null}
+    <section className="af-report">
+      <h2>{t(lang, "rep.title")}</h2>
+      <div className="xpbox">
+        <p><b>{num(state.xp)} XP</b> <span>{next ? t(lang, "rep.toNext", { n: num(Math.max(0, next.xp - state.xp)), b: next.band }) : t(lang, "rep.top")}</span></p>
+        <span className="bar is-gold"><i style={{ width: xpPct + "%" }} /></span>
+        <small>{t(lang, "rep.bandNote", { b: cur.band, n: cur.toefl })}</small>
+      </div>
+      {focusMin ? <div className="af-report-focus"><Timer size={13} /> {t(lang, "rep.focus")} <b>{t(lang, "common.minute", { n: focusMin })}</b></div> : null}
       {rows.length ? (
         <div className="af-report-list">
           {rows.map(([type, v]) => {
@@ -1115,8 +1035,8 @@ function ProgressReport({ state, onTopic }) {
             return (
               <div key={type} className="af-report-row">
                 <span className="af-report-type">{qtypeLabel(lang, type)}</span>
-                <span className="af-report-acc">{v.c}/{v.t} · %{pct}</span>
-                <span className="af-task-bar"><i style={{ width: pct + "%" }} /></span>
+                <span className="af-report-acc">{v.c}/{v.t} <b>{t(lang, "common.pct", { p: pct })}</b></span>
+                <span className="bar"><i style={{ width: pct + "%" }} /></span>
               </div>
             );
           })}
@@ -1130,60 +1050,42 @@ function ProgressReport({ state, onTopic }) {
             <button key={w.id} className="af-rep-weak-row" onClick={() => onTopic && onTopic(w.id)}>
               <span className="af-rep-weak-title">{w.topic.title}</span>
               <span className="af-rep-weak-acc">{t(lang, "tp.acc", { p: w.pct })}</span>
-              <ArrowRight size={13} />
+              <ChevronRight size={16} />
             </button>
           ))}
         </div>
       ) : null}
-    </div>
+    </section>
   );
 }
 
 function Badges({ state }) {
   const lang = useLang();
-  const [open, setOpen] = useState(true);
-  const earned = BADGES.filter((b) => b.test(state)).length;
+  const [open, setOpen] = useState(false);
+  const got = BADGES.filter((b) => isEarned(b, state));
+  const cats = [...new Set(BADGES.map((b) => b.cat))];
+  const one = (b, on) => (
+    <li key={b.id} className={"af-badge" + (on ? " is-got" : "")}>
+      <span className="af-badge-ic">{on ? b.ic : <Lock size={16} />}</span>
+      <b>{pick(lang, b.name, b.name_en)}</b><small>{pick(lang, b.desc, b.desc_en)}</small>
+    </li>
+  );
   return (
-    <div className="af-badges">
-      <button className="af-badges-head" onClick={() => setOpen((v) => !v)}>
-        <Award size={15} /> {t(lang, "bd.title")}
-        <span className="af-badges-title">{rankFor(state.xp, lang)}</span>
-        <span className="af-badges-count">{earned}/{BADGES.length}</span>
-        <ChevronRight size={14} className={open ? "af-rot" : ""} />
-      </button>
-      {open ? (
-        <div className="af-badges-cats">
-          {(() => {
-            const cats = [];
-            for (const b of BADGES) if (!cats.includes(b.cat)) cats.push(b.cat);
-            return cats.map((cat) => {
-              const list = BADGES.filter((b) => b.cat === cat);
-              const got = list.filter((b) => b.test(state)).length;
-              return (
-                <div key={cat} className="af-badge-cat">
-                  <div className="af-badge-cat-head">
-                    <span className="af-badge-cat-name">{badgeCatLabel(lang, cat)}</span>
-                    <span className="af-badge-cat-count">{got}/{list.length}</span>
-                  </div>
-                  <div className="af-badges-grid">
-                    {list.map((b) => {
-                      const g = b.test(state);
-                      return (
-                        <div key={b.id} className={"af-badge " + (g ? "is-got" : "")}>
-                          <span className="af-badge-ic">{g ? b.ic : <Lock size={16} />}</span>
-                          <span className="af-badge-name">{pick(lang, b.name, b.name_en)}</span>
-                          <span className="af-badge-desc">{pick(lang, b.desc, b.desc_en)}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            });
-          })()}
-        </div>
-      ) : null}
-    </div>
+    <section className="af-badges">
+      <h2>{t(lang, "bd.title")} <span>{got.length}/{BADGES.length}</span></h2>
+      <p className="lead">{t(lang, "bd.rank", { r: rankFor(state.xp, lang) })}</p>
+      {!open ? (got.length ? <ul className="af-badges-grid">{got.slice(-6).reverse().map((b) => one(b, true))}</ul> : <p className="lead">{t(lang, "bd.none")}</p>)
+        : cats.map((cat) => {
+          const list = BADGES.filter((b) => b.cat === cat), n = list.filter((b) => isEarned(b, state)).length;
+          return (
+            <div key={cat} className="af-badge-cat">
+              <h3>{badgeCatLabel(lang, cat)} <span>{n}/{list.length}</span></h3>
+              <ul className="af-badges-grid">{list.map((b) => one(b, isEarned(b, state)))}</ul>
+            </div>
+          );
+        })}
+      <button className="af-ghost" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{t(lang, open ? "bd.less" : "bd.all")}</button>
+    </section>
   );
 }
 
@@ -1198,7 +1100,7 @@ function levelPct(level, state) {
   for (const x of g) if (state.done["grammar:" + x.id]) done++;
   for (const x of li) if (state.done["listening:" + x.id]) done++;
   for (const x of w) if (state.done["writing:" + x.id]) done++;
-  for (const x of v) { const c = state.srs[x.id]; if (c && c.reps >= 1) done++; }
+  for (const x of v) { const c = cardOf(state.srs, x); if (c && c.reps >= 1) done++; }
   return Math.round((done / total) * 100);
 }
 
@@ -1207,15 +1109,15 @@ export function Catalog({ store, go, content = {}, onFocus }) {
   const openSupport = useSupport();
   const { state, setLevel, setSetting } = store;
   const userLv = state.level || "A1";
-  const theme = state.settings.theme || "dark";
   const [tab, setTab] = useState("learn");
   const [learnLv, setLearnLv] = useState(userLv);
   const [openExam, setOpenExam] = useState(null);
   const [examField, setExamField] = useState("genel"); // YÖKDİL alan seçimi
 
-  const dueInfo = useMemo(() => reviewQueue(state.srs, vocabForLevel(userLv), 14), [state.srs, userLv]);
-  const dueCount = dueInfo.due.length;
-  const freshCount = dueInfo.fresh.length;
+  // content.msg içerik yüklenince değişir: sayılar yeni gelen kelimeleri de görsün
+  const dueInfo = useMemo(() => buildVocabSession(state.srs, VOCAB, userLv), [state.srs, userLv, content.msg]);
+  const dueCount = dueInfo.dueTotal;
+  const freshCount = dueInfo.freshCount;
 
   const learnModules = useMemo(
     () => Object.keys(MODULE_INFO).filter((k) => lvIndex(MODULE_INFO[k].minLv) <= lvIndex(learnLv)),
@@ -1224,26 +1126,21 @@ export function Catalog({ store, go, content = {}, onFocus }) {
 
   // ---- ethical retention: daily goal, freeze notice, achievement toasts ----
   const pushToast = useToast();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = dayKey();
   const goal = state.dailyGoal || { target: 20, dateKey: "", progress: 0 };
   const goalTarget = goal.target || 20;
   const goalProgress = goal.dateKey === today ? (goal.progress || 0) : 0;
-  const goalPct = Math.min(100, Math.round((goalProgress / goalTarget) * 100));
-  const goalDone = goalProgress >= goalTarget;
   const [ringPulse, setRingPulse] = useState(false);
-  const freezeAvail = (state.streakFreeze && state.streakFreeze.available) || 0;
 
   // weekly summary from weeklyLog (last 7 days)
   const week = useMemo(() => {
-    let q = 0, d = 0;
     const wl = state.weeklyLog || {};
-    for (let i = 0; i < 7; i++) {
-      const key = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
-      const n = wl[key] || 0;
-      if (n > 0) { q += n; d += 1; }
-    }
-    return { q, d };
-  }, [state.weeklyLog]);
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const key = dayKey(Date.now() - (6 - i) * 86400000);
+      return { n: wl[key] || 0, letter: new Date(key + "T12:00:00Z").toLocaleDateString(lang === "en" ? "en-GB" : "tr-TR", { weekday: "narrow", timeZone: "UTC" }) };
+    });
+    return { days, q: days.reduce((a, x) => a + x.n, 0), d: days.filter((x) => x.n > 0).length };
+  }, [state.weeklyLog, lang]);
 
   // seed achievements silently for existing users; toast newly-earned milestones
   useEffect(() => {
@@ -1282,224 +1179,147 @@ export function Catalog({ store, go, content = {}, onFocus }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.streakFreeze && state.streakFreeze.justFroze]);
 
+  const dd = state.daily && state.daily.date === today ? state.daily : { vocab: 0, xp: 0, grammar: 0, listening: 0 };
+  const extra = [["grammar", GraduationCap, "cat.taskGrammar"], ["listening", Headphones, "cat.taskListening"]];
+  const allDone = (dd.vocab || 0) >= 15 && (dd.xp || 0) >= 120 && extra.every(([k]) => (dd[k] || 0) >= 1);
+  const lastRun = [...((state.speaking && state.speaking.runs) || [])].reverse().find((r) => r.v);
+  const wall = (mods, ctx) => <div className="wall">{mods.map((k) => <ModuleTile key={k} k={k} ctx={ctx} go={go} />)}</div>;
+  const canSpeak = lvIndex(userLv) >= lvIndex(MODULE_INFO.speakexam.minLv);
   return (
-    <div className="af-home af-catalog">
-      <div className="af-cat-head">
-        <div className="af-cat-badge">
-          <span className="af-cat-badge-id">{userLv}</span>
-          <span className="af-cat-badge-label">{pick(lang, levelMeta(userLv).label, levelMeta(userLv).label_en)}</span>
-          <button className="af-cat-retake" onClick={() => setLevel(null)} title={t(lang, "cat.retakeTitle")}>
-            <RotateCw size={12} /> {t(lang, "cat.retake")}
-          </button>
-        </div>
-        <div className="af-cat-stats">
-          <span className="af-cat-stat"><Flame size={13} /> {t(lang, "cat.days", { n: state.streak.count })}</span>
-          {freezeAvail > 0 ? <span className="af-cat-stat af-freeze" title={t(lang, "freeze.have", { n: freezeAvail })}>❄️ {freezeAvail}</span> : null}
-          <span className="af-cat-stat"><TrendingUp size={13} /> {state.xp} XP</span>
-          <span className="af-cat-stat"><Repeat size={13} /> {t(lang, "cat.reviews", { n: dueCount })}</span>
-          <button className="af-theme-quick" title={t(lang, "cat.themeTitle")}
-            onClick={() => setSetting("theme", theme === "light" ? "dark" : "light")}>
-            {theme === "light" ? <Moon size={14} /> : <Sun size={14} />}
-          </button>
-        </div>
-      </div>
-
-      <div className={"af-goal " + (goalDone ? "is-done " : "") + (ringPulse ? "is-pulse" : "")}>
-        <div className="af-goal-ring" style={{ "--gp": goalPct + "%" }}>
-          <div className="af-goal-ring-in">{goalDone ? <Check size={22} /> : <span className="af-goal-pct">{goalPct}%</span>}</div>
-        </div>
-        <div className="af-goal-body">
-          <div className="af-goal-title">{t(lang, "goal.title")}</div>
-          <div className="af-goal-count">{goalDone ? t(lang, "goal.done") : t(lang, "goal.of", { p: goalProgress, n: goalTarget })}</div>
-          <div className="af-goal-sel">
-            {[10, 20, 40].map((n) => (
-              <button key={n} className={"af-goal-opt " + (goalTarget === n ? "is-on" : "")} onClick={() => store.setDailyGoal(n)}>{n}</button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {week.q > 0 ? (
-        <div className="af-week"><BarChart3 size={13} /> <b>{t(lang, "week.title")}:</b> {t(lang, "week.summary", { q: week.q, d: week.d })}</div>
-      ) : null}
-
-      <button className="af-srs-cta" onClick={() => go("vocab", {})}>
-        <div className="af-srs-cta-l">
-          <Repeat size={18} />
-          <div>
-            <div className="af-srs-cta-title">{t(lang, "review.title")}</div>
-            <div className="af-srs-cta-sub">
-              {dueCount > 0 ? t(lang, "review.due", { n: dueCount }) : freshCount > 0 ? t(lang, "review.fresh", { n: freshCount }) : t(lang, "review.clear")}
+    <main className="home">
+      <section className={"hero" + (ringPulse ? " is-pulse" : "")}>
+        <div className="hero-in">
+          <div className="hero-lv">
+            <h1><b>{userLv}</b><span>{pick(lang, levelMeta(userLv).label, levelMeta(userLv).label_en)}</span></h1>
+            <button className="hero-link" onClick={() => setLevel(null)}><RotateCw size={14} /> {t(lang, "cat.retakeTitle")}</button>
+            <div className="hero-goal" role="group" aria-label={t(lang, "goal.sub")}>
+              <span>{t(lang, "goal.title")}</span>
+              {[10, 20, 40].map((n) => <button key={n} className={goalTarget === n ? "is-on" : ""} aria-pressed={goalTarget === n} onClick={() => store.setDailyGoal(n)}>{n}</button>)}
             </div>
           </div>
+          <Balls items={[
+            { v: goalProgress, goal: goalTarget, label: t(lang, "home.q") },
+            { v: dd.vocab || 0, goal: 15, label: t(lang, "home.w") },
+            { v: dd.xp || 0, goal: 120, label: "XP" },
+          ]} />
+          <div className="hero-week">
+            <WeekWave days={week.days} goal={goalTarget} label={t(lang, "week.title") + ": " + t(lang, "week.summary", { q: week.q, d: week.d })} />
+            <p>{week.q > 0 ? t(lang, "week.title") + ": " + t(lang, "week.summary", { q: week.q, d: week.d }) : t(lang, "home.calm")}</p>
+          </div>
+          <button className="hero-cta" onClick={() => go("vocab", {})}>
+            <span><b>{t(lang, "review.title")}</b>
+              <small>{dueCount > 0 ? t(lang, "review.due", { n: dueCount }) : freshCount > 0 ? t(lang, "review.fresh", { n: freshCount }) : t(lang, "review.clear")}</small></span>
+            <ArrowRight size={22} />
+          </button>
         </div>
-        <ArrowRight size={18} />
-      </button>
+      </section>
 
-      {(() => {
-        const today = new Date().toISOString().slice(0, 10);
-        const dd = state.daily && state.daily.date === today ? state.daily : { vocab: 0, xp: 0, grammar: 0, listening: 0 };
-        const tasks = [
-          { k: "vocab", ic: <Repeat size={14} />, label: t(lang, "cat.taskVocab"), have: dd.vocab || 0, goal: 15 },
-          { k: "xp", ic: <TrendingUp size={14} />, label: t(lang, "cat.taskXp"), have: dd.xp || 0, goal: 120 },
-          { k: "grammar", ic: <GraduationCap size={14} />, label: t(lang, "cat.taskGrammar"), have: dd.grammar || 0, goal: 1 },
-          { k: "listening", ic: <Headphones size={14} />, label: t(lang, "cat.taskListening"), have: dd.listening || 0, goal: 1 },
-        ];
-        const doneN = tasks.filter((t) => t.have >= t.goal).length;
-        return (
-          <div className="af-daily">
-            <div className="af-daily-head"><Crosshair size={14} /> {t(lang, "cat.dailyHead")} <span className="af-daily-prog">{doneN}/{tasks.length}</span></div>
-            <div className="af-daily-list">
-              {tasks.map((t) => {
-                const ok = t.have >= t.goal;
-                const pct = Math.min(100, Math.round((t.have / t.goal) * 100));
-                return (
-                  <div key={t.k} className={"af-task " + (ok ? "is-done" : "")}>
-                    <span className="af-task-ic">{ok ? <Check size={14} /> : t.ic}</span>
-                    <span className="af-task-label">{t.label}</span>
-                    <span className="af-task-count">{Math.min(t.have, t.goal)}/{t.goal}</span>
-                    <span className="af-task-bar"><i style={{ width: pct + "%" }} /></span>
-                  </div>
-                );
-              })}
-            </div>
-            {doneN === tasks.length ? <div className="af-daily-done">{t(lang, "cat.dailyDone")}</div> : null}
-          </div>
-        );
-      })()}
-
-      {onFocus ? (
-        <div className="af-focus-launch">
-          <span className="af-focus-launch-cap"><Target size={14} /> {t(lang, "cat.focusCap")}</span>
-          <button className="af-focus-btn" onClick={() => onFocus(25)}>{t(lang, "common.minute", { n: 25 })}</button>
-          <button className="af-focus-btn" onClick={() => onFocus(60)}>{t(lang, "common.minute", { n: 60 })}</button>
-          <button className="af-focus-btn" onClick={() => onFocus(120)}>{t(lang, "cat.focusMarathon")}</button>
-          <span className="af-focus-launch-note">{t(lang, "cat.focusNote")}</span>
-        </div>
-      ) : null}
-
-      <div className="af-tabs">
-        <button className={"af-tab " + (tab === "learn" ? "is-on" : "")} onClick={() => setTab("learn")}>
-          <GraduationCap size={15} /> {t(lang, "cat.tabLearn")}
-        </button>
-        <button className={"af-tab " + (tab === "exam" ? "is-on" : "")} onClick={() => setTab("exam")}>
-          <Trophy size={15} /> {t(lang, "cat.tabExam")}
-        </button>
-      </div>
-
-      {tab === "learn" ? (
-        <>
-          <div className="af-lvchips">
-            {LEVELS.map((l) => (
-              <button key={l.id}
-                className={"af-lvchip " + (l.id === learnLv ? "is-active " : "") + (l.id === userLv ? "is-you" : "")}
-                onClick={() => setLearnLv(l.id)}>
-                <span className="af-lvchip-id">{l.id}</span>
-                <span className="af-lvchip-label">{pick(lang, l.label, l.label_en)}</span>
-                <span className="af-lvchip-bar"><i style={{ width: levelPct(l.id, state) + "%" }} /></span>
-              </button>
-            ))}
-          </div>
-          <p className="af-lvblurb">{pick(lang, levelMeta(learnLv).blurb, levelMeta(learnLv).blurb_en)}</p>
-          <div className="af-grid">
-            {learnModules.map((k) => (
-              <ModuleCard key={k} k={k} ctx={{ level: learnLv }} go={go}
-                done={k === "grammar" ? false : undefined} />
-            ))}
-          </div>
-        </>
-      ) : (
-        <div className="af-exam-list">
-          {EXAMS.map((ex) => {
-            const open = openExam === ex.id;
-            const locked = ex.status !== "active";
-            return (
-              <div key={ex.id} className={"af-exam-card " + (locked ? "is-locked" : "")}>
-                <button className="af-exam-top" onClick={() => !locked && setOpenExam(open ? null : ex.id)}>
-                  <div className="af-exam-id">
-                    <span className="af-exam-name">{pick(lang, ex.name, ex.name_en)}</span>
-                    {locked ? <span className="af-exam-soon"><Lock size={11} /> {t(lang, "cat.soon")}</span>
-                      : <span className="af-exam-score">{pick(lang, ex.scoring, ex.scoring_en)}</span>}
-                  </div>
-                  <div className="af-exam-skills">{pick(lang, ex.skills, ex.skills_en).join(" · ")}</div>
-                  <div className="af-exam-blurb">{pick(lang, ex.blurb, ex.blurb_en)}</div>
-                  {!locked ? <div className="af-exam-expand">{open ? t(lang, "cat.modsHide") : t(lang, "cat.modsShow")} <ChevronRight size={13} className={open ? "af-rot" : ""} /></div> : null}
-                </button>
-                {open && !locked ? (
-                  <>
-                    {ex.fieldFilter ? (
-                      <div className="af-fieldsel">
-                        <span className="af-fieldsel-cap"><Filter size={13} /> {t(lang, "cat.field")}</span>
-                        {["genel", "fen", "saglik", "sosyal"].map((id) => (
-                          <button key={id} className={"af-fieldsel-btn " + (examField === id ? "is-on" : "")}
-                            onClick={() => setExamField(id)}>{fieldLabel(lang, id)}</button>
-                        ))}
-                      </div>
-                    ) : null}
-                    <div className="af-exam-mods af-grid">
-                      {ex.modules.map((k) => (
-                        <ModuleCard key={k} k={k} go={go}
-                          ctx={{ level: userLv, exam: ex.id, field: ex.fieldFilter ? examField : undefined }} />
-                      ))}
-                    </div>
-                  </>
-                ) : null}
-              </div>
-            );
+      <div className="home-in">
+        <div className="today">
+          {extra.map(([k, Icon, label]) => {
+            const ok = (dd[k] || 0) >= 1;
+            return <button key={k} className={ok ? "is-done" : ""} onClick={() => go(k, { level: userLv })}><span>{ok ? <Check size={15} /> : <Icon size={15} />}</span>{t(lang, label)}</button>;
           })}
         </div>
-      )}
+        {allDone ? <p className="today-done"><Check size={16} /> {t(lang, "cat.dailyDone")}</p> : null}
 
-      <ProgressReport state={state} onTopic={(id) => go("topics", { topicId: id })} />
-      <Badges state={state} />
-
-      <div className="af-settings">
-        <label className="af-toggle">
-          <input type="checkbox" checked={state.settings.sound}
-            onChange={(e) => setSetting("sound", e.target.checked)} />
-          <span><Volume2 size={13} /> {t(lang, "cat.soundLabel")}</span>
-        </label>
-        <div className="af-theme">
-          <span className="af-theme-cap"><Sun size={13} /> {t(lang, "cat.theme")}</span>
-          <div className="af-seg">
-            <button className={"af-seg-btn " + (theme === "dark" ? "is-on" : "")} onClick={() => setSetting("theme", "dark")}><Moon size={12} /> {t(lang, "cat.dark")}</button>
-            <button className={"af-seg-btn " + (theme === "light" ? "is-on" : "")} onClick={() => setSetting("theme", "light")}><Sun size={12} /> {t(lang, "cat.light")}</button>
-          </div>
-        </div>
-        <div className="af-theme">
-          <span className="af-theme-cap"><LanguagesIcon size={13} /> {t(lang, "cat.lang")}</span>
-          <div className="af-seg">
-            <button className={"af-seg-btn " + (lang !== "en" ? "is-on" : "")} onClick={() => setSetting("lang", "tr")}>Türkçe</button>
-            <button className={"af-seg-btn " + (lang === "en" ? "is-on" : "")} onClick={() => setSetting("lang", "en")}>English</button>
-          </div>
-        </div>
-        <div className="af-keyrow">
-          <label className="af-keylabel"><Sparkles size={13} /> {t(lang, "cat.aiKeyLabel")}</label>
-          <input className="af-keyinput" type="password" autoComplete="off" spellCheck={false}
-            value={state.settings.apiKey} placeholder="sk-ant-…"
-            onChange={(e) => setSetting("apiKey", e.target.value.trim())} />
-          <div className="af-keynote">{t(lang, "cat.aiKeyNote")}</div>
-        </div>
-        <div className="af-keyrow">
-          <label className="af-keylabel"><RefreshCw size={13} /> {t(lang, "cat.contentLabel")}</label>
-          <input className="af-keyinput" type="text" autoComplete="off" spellCheck={false}
-            value={state.settings.contentUrl} placeholder="https://raw.githubusercontent.com/…/content.json"
-            onChange={(e) => setSetting("contentUrl", e.target.value.trim())} />
-          <div className="af-content-foot">
-            {content.reload ? <button className="af-content-reload" onClick={content.reload}><RotateCw size={12} /> {t(lang, "cat.reload")}</button> : null}
-            {content.msg ? <span className="af-content-msg">{typeof content.msg === "string" ? content.msg : t(lang, content.msg.k, content.msg.vars)}</span> : null}
-          </div>
-          <div className="af-keynote">{t(lang, "cat.contentNote")}</div>
-        </div>
-        {SUPPORT_URL && openSupport ? (
-          <div className="af-support-settings">
-            <div className="af-support-settings-cap"><Heart size={14} /> {t(lang, "sup.settingsCap")}</div>
-            <div className="af-support-settings-desc">{t(lang, "sup.settingsDesc")}</div>
-            <button className="af-support-settings-btn" onClick={openSupport}>{t(lang, "sup.cta")}</button>
-          </div>
+        {canSpeak ? (
+          <button className="spk" onClick={() => go("speakexam", { level: userLv })}>
+            <span className="disc is-rec"><Mic size={21} /></span>
+            <span className="spk-t"><b>{pick(lang, MODULE_INFO.speakexam.name, MODULE_INFO.speakexam.name_en)}</b>
+              <small>{lastRun ? t(lang, "home.spkLast", { w: lastRun.w, v: lastRun.v }) : t(lang, "home.spk")}</small></span>
+            <ArrowRight size={20} />
+          </button>
         ) : null}
+
+        <div className="tabs" role="tablist">
+          {[["learn", "cat.tabLearn"], ["exam", "cat.tabExam"]].map(([k, l]) => (
+            <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "is-on" : ""} onClick={() => setTab(k)}>{t(lang, l)}</button>
+          ))}
+        </div>
+
+        {tab === "learn" ? (
+          <>
+            <LevelPick value={learnLv} you={userLv} onChange={setLearnLv} note={(id) => { const p = levelPct(id, state); return p ? t(lang, "common.pct", { p }) : ""; }} />
+            <p className="lead"><b>{learnLv}, {pick(lang, levelMeta(learnLv).label, levelMeta(learnLv).label_en)}.</b> {pick(lang, levelMeta(learnLv).blurb, levelMeta(learnLv).blurb_en)}</p>
+            <div className="groups">
+              {SKILLS.map((g) => {
+                const mods = g.mods.filter((k) => learnModules.includes(k));
+                return mods.length ? <section key={g.id} className="group"><h2>{pick(lang, g.tr, g.en)}</h2>{wall(mods, { level: learnLv })}</section> : null;
+              })}
+            </div>
+          </>
+        ) : (
+          <div className="exams">
+            {EXAMS.map((ex) => {
+              const open = openExam === ex.id;
+              const locked = ex.status !== "active";
+              return (
+                <section key={ex.id} className={"exam" + (locked ? " is-locked" : open ? " is-open" : "")}>
+                  <button className="exam-top" aria-expanded={open} disabled={locked} onClick={() => setOpenExam(open ? null : ex.id)}>
+                    <span className="exam-h"><b>{pick(lang, ex.name, ex.name_en)}</b><em>{locked ? t(lang, "cat.soon") : pick(lang, ex.scoring, ex.scoring_en)}</em></span>
+                    <span className="exam-b">{pick(lang, ex.blurb, ex.blurb_en)}</span>
+                    <small>{pick(lang, ex.skills, ex.skills_en).join(", ")}</small>
+                    {!locked ? <ChevronRight size={20} className="exam-x" /> : null}
+                  </button>
+                  {open && !locked ? (
+                    <>
+                      {ex.fieldFilter ? (
+                        <div className="exam-f"><span>{t(lang, "cat.field")}</span>
+                          <div className="af-seg">{["genel", "fen", "saglik", "sosyal"].map((id) => <button key={id} className={"af-seg-btn" + (examField === id ? " is-on" : "")} onClick={() => setExamField(id)}>{fieldLabel(lang, id)}</button>)}</div>
+                        </div>
+                      ) : null}
+                      {wall(ex.modules, { level: userLv, exam: ex.id, field: ex.fieldFilter ? examField : undefined })}
+                    </>
+                  ) : null}
+                </section>
+              );
+            })}
+          </div>
+        )}
+
+        {onFocus ? (
+          <section className="focus">
+            <div><h2>{t(lang, "cat.focusCap")}</h2><p className="lead">{t(lang, "cat.focusNote")}</p></div>
+            <div className="focus-b">{[25, 60, 120].map((m) => <button key={m} className="af-ghost" onClick={() => onFocus(m)}>{t(lang, "common.minute", { n: m })}</button>)}</div>
+          </section>
+        ) : null}
+
+        <ProgressReport state={state} onTopic={(id) => go("topics", { topicId: id })} />
+        <Badges state={state} />
+
+        <section className="settings">
+          <h2>{t(lang, "set.title")}</h2>
+          <div className="set-row">
+            <span>{t(lang, "cat.theme")}</span>
+            <div className="af-seg">{[["light", "cat.light"], ["dark", "cat.dark"], ["auto", "cat.auto"]].map(([v, l]) => <button key={v} className={"af-seg-btn" + ((state.settings.theme || "auto") === v ? " is-on" : "")} onClick={() => setSetting("theme", v)}>{t(lang, l)}</button>)}</div>
+          </div>
+          <div className="set-row">
+            <span>{t(lang, "cat.lang")}</span>
+            <div className="af-seg">{[["tr", "Türkçe"], ["en", "English"]].map(([v, l]) => <button key={v} className={"af-seg-btn" + (lang === v ? " is-on" : "")} onClick={() => setSetting("lang", v)}>{l}</button>)}</div>
+          </div>
+          <button type="button" role="switch" aria-checked={!!state.settings.sound} className={"sx-switch" + (state.settings.sound ? " is-on" : "")} onClick={() => setSetting("sound", !state.settings.sound)}>
+            <span className="sx-switch-t"><b>{t(lang, "cat.soundLabel")}</b><small>{t(lang, "cat.soundNote")}</small></span><i />
+          </button>
+          <details className="set-more">
+            <summary>{t(lang, "set.more")}</summary>
+            <label>{t(lang, "cat.aiKeyLabel")}
+              <input type="password" autoComplete="off" spellCheck={false} value={state.settings.apiKey} placeholder="sk-ant-…" onChange={(e) => setSetting("apiKey", e.target.value.trim())} />
+            </label>
+            <p className="fine">{t(lang, "cat.aiKeyNote")}</p>
+            <label>{t(lang, "cat.contentLabel")}
+              <input type="text" autoComplete="off" spellCheck={false} value={state.settings.contentUrl} placeholder="https://raw.githubusercontent.com/…/content.json" onChange={(e) => setSetting("contentUrl", e.target.value.trim())} />
+            </label>
+            <p className="fine">{t(lang, "cat.contentNote")}</p>
+            {content.reload ? <button className="af-ghost" onClick={content.reload}><RotateCw size={15} /> {t(lang, "cat.reload")}</button> : null}
+            {content.msg ? <p className="fine" role="status">{t(lang, content.msg.k, content.msg.vars)}</p> : null}
+          </details>
+          {SUPPORT_URL && openSupport ? (
+            <div className="set-sup"><p>{t(lang, "sup.settingsDesc")}</p><button className="af-ghost" onClick={openSupport}><Heart size={15} /> {t(lang, "sup.title")}</button></div>
+          ) : null}
+        </section>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -1509,22 +1329,27 @@ export function Catalog({ store, go, content = {}, onFocus }) {
 export function VocabReview({ store, onBack }) {
   const lang = useLang();
   const { state, gradeCard, touchStreak, bumpDaily } = store;
-  const queue = useMemo(() => {
-    const deck = [...vocabForLevel(state.level || "A1")].sort((a, b) => lvIndex(a.lv) - lvIndex(b.lv));
-    const q = reviewQueue(state.srs, deck, 14);
-    return q.all.length ? q.all : deck.slice(0, 14).map((d) => d.id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const session = useMemo(() => buildVocabSession(state.srs, VOCAB, state.level || "A1"), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [queue, setQueue] = useState(session.ids);
   const [pos, setPos] = useState(0);
   const [show, setShow] = useState(false);
   const [done, setDone] = useState(false);
   const id = queue[pos];
   const card = VOCAB.find((v) => v.id === id);
+  const firstTry = queue.indexOf(id) === pos;
   function grade(g) {
-    gradeCard(id, g);
-    bumpDaily("vocab");
-    if (pos + 1 < queue.length) { setPos(pos + 1); setShow(false); }
-    else { touchStreak(); setDone(true); }
+    // serbest tekrarda bilinen kartın takvimi değişmez; oturum içinde geri gelen kart bilinirse yarına yazılır
+    if (firstTry) { if (!session.practice || g === "again") gradeCard(id, g, card.aka); bumpDaily("vocab"); }
+    else if (g !== "again") gradeCard(id, "good", card.aka);
+    touchStreak();                                   // yarıda bıraksan da bugün sayılsın
+    let q = queue;
+    if (g === "again" && queue.filter((x) => x === id).length < 4) {   // bilemediğin kart birkaç kart sonra yeniden sorulur
+      const at = Math.min(queue.length, pos + 5);
+      q = [...queue.slice(0, at), id, ...queue.slice(at)];
+      setQueue(q);
+    }
+    if (pos + 1 < q.length) { setPos(pos + 1); setShow(false); }
+    else setDone(true);
   }
   if (done || !card) {
     return (
@@ -1534,8 +1359,9 @@ export function VocabReview({ store, onBack }) {
           <div className="af-result">
             <div className="af-result-cap">{t(lang, "vr.doneCap")}</div>
             <Trophy size={40} className="af-result-trophy" />
-            <p className="af-result-blurb">{t(lang, "vr.doneBlurb", { n: queue.length })}</p>
-            <ContinueNudge onContinue={onBack} /><SupportEndCard store={store} />
+            <p className="af-result-blurb">{t(lang, "vr.doneBlurb", { n: session.ids.length })}</p>
+            {session.dueTotal > session.ids.length ? <p className="af-result-note">{t(lang, "vr.left", { n: session.dueTotal - session.ids.length })}</p> : null}
+            <SupportEndCard store={store} />
             <button className="af-q-next af-result-go" onClick={onBack}>{t(lang, "common.backCatalog")} <ArrowRight size={16} /></button>
           </div>
         </div>
@@ -1547,8 +1373,9 @@ export function VocabReview({ store, onBack }) {
       <ModuleBar title={pick(lang, MODULE_INFO.vocab.name, MODULE_INFO.vocab.name_en)} sub={pick(lang, MODULE_INFO.vocab.sub, MODULE_INFO.vocab.sub_en)} onBack={onBack}
         right={<span className="af-modbar-count">{pos + 1}/{queue.length}</span>} />
       <div className="af-substage">
+        {session.practice ? <div className="af-srs-mode">{t(lang, "vr.practice")}</div> : !firstTry ? <div className="af-srs-mode is-back">{t(lang, "vr.back")}</div> : null}
         <div className="af-srs">
-          <div className="af-srs-lv">{card.lv} · {card.pos}</div>
+          <div className="af-srs-lv"><span className={"lvdot " + lvCls(card.lv)}>{card.lv}</span> {card.pos}</div>
           <div className="af-srs-word">{card.w}</div>
           {!show ? (
             <button className="af-srs-reveal" onClick={() => setShow(true)}><Eye size={15} /> {t(lang, "vr.reveal")}</button>
@@ -1606,14 +1433,7 @@ export function WordListRoom({ store, onBack }) {
       <ModuleBar title={pick(lang, MODULE_INFO.wordlist.name, MODULE_INFO.wordlist.name_en)} sub={pick(lang, MODULE_INFO.wordlist.sub, MODULE_INFO.wordlist.sub_en)} onBack={onBack} />
       <div className="af-substage">
         <div className="af-wl-progress">{t(lang, "wl.progress", { c: srsStarted(store.state), n: VOCAB.length })}</div>
-        <div className="af-wl-levels">
-          {LV_ORDER.map((id) => (
-            <button key={id} className={"af-wl-lvbtn " + (id === lv ? "is-on" : "")} onClick={() => selectLv(id)}>
-              <span className="af-wl-lvbtn-id">{id}</span>
-              <span className="af-wl-lvbtn-n">{counts[id] || 0}</span>
-            </button>
-          ))}
-        </div>
+        <LevelPick value={lv} you={store.state.level} onChange={selectLv} note={(id) => counts[id] || 0} />
         <input className="af-wl-search" type="text" value={query} spellCheck={false}
           onChange={(e) => { setQuery(e.target.value); setLimit(60); }}
           placeholder={t(lang, "wl.search", { lv })} />
@@ -1664,22 +1484,9 @@ export function GrammarHub({ level, store, award, onBack }) {
     <>
       <ModuleBar title={pick(lang, MODULE_INFO.grammar.name, MODULE_INFO.grammar.name_en)} sub={level ? t(lang, "gr.subLevel", { lv: level }) : t(lang, "gr.subAll")} onBack={onBack} />
       <div className="af-substage">
-        <div className="af-grid">
-          {lessons.map((l) => {
-            const done = !!store.state.done["grammar:" + l.id];
-            return (
-              <button key={l.id} className="af-card" onClick={() => setOpen(l)}>
-                <div className="af-card-top">
-                  <span className="af-card-icon af-ic-grammar"><GraduationCap size={20} /></span>
-                  <span className="af-card-tag">{l.lv}</span>
-                </div>
-                <div className="af-card-name">{l.title}{done ? <Check size={14} className="af-done-badge" /> : null}</div>
-                <div className="af-card-desc">{t(lang, "gr.nEx", { n: l.items.length })}</div>
-                <div className="af-card-go">{t(lang, "common.open")} <ArrowRight size={15} /></div>
-              </button>
-            );
-          })}
-        </div>
+        <RowList>
+          {lessons.map((l) => <Row key={l.id} lv={l.lv} name={l.title} sub={t(lang, "gr.nEx", { n: l.items.length })} done={!!store.state.done["grammar:" + l.id]} onClick={() => setOpen(l)} />)}
+        </RowList>
       </div>
     </>
   );
@@ -1698,7 +1505,7 @@ function GrammarLesson({ lesson, store, award, onBack, startAt }) {
             <button className="af-q-next" onClick={() => setStage("practice")}>{t(lang, "gr.toPractice")} <ArrowRight size={15} /></button>
           </div>
         ) : stage === "practice" ? (
-          <MCQRunner items={lesson.items} award={award} store={store} points={15}
+          <MCQRunner items={lesson.items} award={award} store={store} points={15} statKey="Gramer"
             onAnswer={(c) => store.recordTopic && store.recordTopic(lesson.id, c)}
             onFinish={(ok) => { setScore(ok); store.markDone("grammar:" + lesson.id); store.touchStreak(); store.bumpDaily("grammar"); setStage("done"); }} />
         ) : (
@@ -1706,7 +1513,7 @@ function GrammarLesson({ lesson, store, award, onBack, startAt }) {
             <div className="af-result-cap">{t(lang, "gr.doneCap")}</div>
             <div className="af-result-lv">{score}/{lesson.items.length}</div>
             <p className="af-result-blurb">{t(lang, "gr.doneBlurb", { t: lesson.title })}</p>
-            <ContinueNudge onContinue={onBack} /><SupportEndCard store={store} />
+            <SupportEndCard store={store} />
             <button className="af-q-next af-result-go" onClick={onBack}>{t(lang, "gr.others")} <ArrowRight size={16} /></button>
           </div>
         )}
@@ -1746,7 +1553,7 @@ export function TopicLibrary({ store, award, onBack, initialTopic }) {
           <div className="af-lesson">
             <div className="af-lesson-exp">{pick(lang, open.exp, open.exp_en)}</div>
             <div className="af-tp-meta">
-              <span className="af-tp-badge">{open.lv}</span>
+              <span className={"lvdot " + lvCls(open.lv)}>{open.lv}</span>
               <span>{t(lang, "gr.nEx", { n: open.items.length })}</span>
               <span className={st && st.seen ? "af-tp-accv" : ""}>
                 {st && st.seen ? t(lang, "tp.acc", { p: Math.round((st.correct / st.seen) * 100) }) : t(lang, "tp.noData")}
@@ -1769,28 +1576,14 @@ export function TopicLibrary({ store, award, onBack, initialTopic }) {
               <span className="af-tp-lv">{g.lv}</span>
               <span className="af-tp-label">{pick(lang, levelMeta(g.lv).label, levelMeta(g.lv).label_en)}</span>
             </div>
-            <div className="af-grid">
+            <RowList>
               {g.items.map((l) => {
-                const st = ts[l.id];
-                const pct = st && st.seen ? Math.round((st.correct / st.seen) * 100) : null;
-                return (
-                  <button key={l.id} className="af-card" onClick={() => { setOpen(l); setReading(true); }}>
-                    <div className="af-card-top">
-                      <span className="af-card-icon af-ic-topics"><Brain size={20} /></span>
-                      <span className="af-card-tag">{l.lv}</span>
-                    </div>
-                    <div className="af-card-name">{l.title}</div>
-                    <div className="af-card-desc">{firstSentence(pick(lang, l.exp, l.exp_en))}</div>
-                    <div className="af-tp-stats">
-                      <span>{t(lang, "gr.nEx", { n: l.items.length })}</span>
-                      <span className={pct != null ? "af-tp-accv" : ""}>{pct != null ? t(lang, "tp.acc", { p: pct }) : t(lang, "tp.noData")}</span>
-                    </div>
-                    {pct != null ? <span className="af-task-bar af-tp-bar"><i style={{ width: pct + "%" }} /></span> : null}
-                    <div className="af-card-go">{t(lang, "tp.study")} <ArrowRight size={15} /></div>
-                  </button>
-                );
+                const st = ts[l.id], pct = st && st.seen ? Math.round((st.correct / st.seen) * 100) : null;
+                return <Row key={l.id} lv={l.lv} name={l.title} pct={pct}
+                  sub={t(lang, "gr.nEx", { n: l.items.length }) + ", " + (pct != null ? t(lang, "tp.acc", { p: pct }) : t(lang, "tp.noData"))}
+                  onClick={() => { setOpen(l); setReading(true); }} />;
               })}
-            </div>
+            </RowList>
           </div>
         ))}
       </div>
@@ -1830,22 +1623,9 @@ export function ListeningRoom({ level, store, award, onBack }) {
       <ModuleBar title={pick(lang, MODULE_INFO.listening.name, MODULE_INFO.listening.name_en)} sub={pick(lang, MODULE_INFO.listening.sub, MODULE_INFO.listening.sub_en)} onBack={onBack} />
       <div className="af-substage">
         {!speechSupported() ? <div className="af-empty"><AlertTriangle size={14} /> {t(lang, "li.noTTS")}</div> : null}
-        <div className="af-grid">
-          {items.map((l) => {
-            const done = !!store.state.done["listening:" + l.id];
-            return (
-              <button key={l.id} className="af-card" onClick={() => setOpen(l)}>
-                <div className="af-card-top">
-                  <span className="af-card-icon af-ic-listening"><Headphones size={20} /></span>
-                  <span className="af-card-tag">{l.lv}</span>
-                </div>
-                <div className="af-card-name">{l.title}{done ? <Check size={14} className="af-done-badge" /> : null}</div>
-                <div className="af-card-desc">{t(lang, "common.nQuestions", { n: l.items.length })} · {l.accent === "en-GB" ? t(lang, "li.accentUK") : t(lang, "li.accentUS")}</div>
-                <div className="af-card-go">{t(lang, "common.listen")} <ArrowRight size={15} /></div>
-              </button>
-            );
-          })}
-        </div>
+        <RowList>
+          {items.map((l) => <Row key={l.id} en lv={l.lv} name={l.title} sub={t(lang, "common.nQuestions", { n: l.items.length }) + ", " + (l.accent === "en-GB" ? t(lang, "li.accentUK") : t(lang, "li.accentUS"))} done={!!store.state.done["listening:" + l.id]} onClick={() => setOpen(l)} />)}
+        </RowList>
       </div>
     </>
   );
@@ -1894,14 +1674,14 @@ function ListeningItem({ item, store, award, onBack }) {
         {phase === "listen" ? (
           <button className="af-q-next af-listen-go" onClick={() => setPhase("quiz")}>{t(lang, "common.toQuestions")} <ArrowRight size={15} /></button>
         ) : phase === "quiz" ? (
-          <MCQRunner items={item.items} award={award} store={store} points={18}
+          <MCQRunner items={item.items} award={award} store={store} points={18} statKey="Dinleme"
             onFinish={(ok) => { setScore(ok); store.markDone("listening:" + item.id); store.touchStreak(); store.bumpDaily("listening"); setPhase("done"); }} />
         ) : (
           <div className="af-result">
             <div className="af-result-cap">{t(lang, "li.doneCap")}</div>
             <div className="af-result-lv">{score}/{item.items.length}</div>
             <p className="af-result-blurb">{t(lang, "li.doneBlurb")}</p>
-            <ContinueNudge onContinue={onBack} /><SupportEndCard store={store} />
+            <SupportEndCard store={store} />
             <button className="af-q-next af-result-go" onClick={onBack}>{t(lang, "li.others")} <ArrowRight size={16} /></button>
           </div>
         )}
@@ -1925,22 +1705,9 @@ export function WritingStudio({ level, store, award, onBack }) {
     <>
       <ModuleBar title={pick(lang, MODULE_INFO.writing.name, MODULE_INFO.writing.name_en)} sub={pick(lang, MODULE_INFO.writing.sub, MODULE_INFO.writing.sub_en)} onBack={onBack} />
       <div className="af-substage">
-        <div className="af-grid">
-          {items.map((w) => {
-            const done = !!store.state.done["writing:" + w.id];
-            return (
-              <button key={w.id} className="af-card" onClick={() => setOpen(w)}>
-                <div className="af-card-top">
-                  <span className="af-card-icon af-ic-writing"><PenLine size={20} /></span>
-                  <span className="af-card-tag">{w.lv}</span>
-                </div>
-                <div className="af-card-name">{pick(lang, w.type, w.type_en)}{done ? <Check size={14} className="af-done-badge" /> : null}</div>
-                <div className="af-card-desc">{w.exam.join(", ")} · {t(lang, "wr.minWords", { n: w.minWords })}</div>
-                <div className="af-card-go">{t(lang, "common.write")} <ArrowRight size={15} /></div>
-              </button>
-            );
-          })}
-        </div>
+        <RowList>
+          {items.map((w) => <Row key={w.id} lv={w.lv} name={pick(lang, w.type, w.type_en)} sub={w.exam.map((x) => (x === "GENEL" ? fieldLabel(lang, "genel") : x)).join(", ") + ", " + t(lang, "wr.minWords", { n: w.minWords })} done={!!store.state.done["writing:" + w.id]} onClick={() => setOpen(w)} />)}
+        </RowList>
       </div>
     </>
   );
@@ -1982,8 +1749,8 @@ function WritingItem({ item, store, award, onBack }) {
       <ModuleBar title={pick(lang, item.type, item.type_en)} sub={t(lang, "wr.sub", { lv: item.lv })} onBack={onBack} />
       <div className="af-substage af-write">
         <div className="af-write-prompt"><span className="af-write-cap">{t(lang, "wr.task")}</span> {item.prompt}</div>
-        <div className="af-write-tips"><Lightbulb size={13} /> {item.tips}</div>
-        <div className="af-write-struct"><span className="af-write-cap">{t(lang, "wr.skeleton")}</span> {item.structure}</div>
+        <div className="af-write-tips"><Lightbulb size={13} /> {pick(lang, item.tips, item.tips_en)}</div>
+        <div className="af-write-struct"><span className="af-write-cap">{t(lang, "wr.skeleton")}</span> {pick(lang, item.structure, item.structure_en)}</div>
         <textarea className="af-write-area" value={text} onChange={(e) => setText(e.target.value)}
           placeholder={t(lang, "wr.placeholder")} />
         <div className="af-write-meta">
@@ -2060,22 +1827,9 @@ export function ArticleRoom({ level, store, award, onBack, exam, field }) {
         {ARTICLES.length === 0 ? (
           <div className="af-empty"><AlertTriangle size={14} /> {t(lang, "ar.empty")}</div>
         ) : null}
-        <div className="af-grid">
-          {items.map((a) => {
-            const done = !!store.state.done["article:" + a.id];
-            return (
-              <button key={a.id} className="af-card" onClick={() => setOpen(a)}>
-                <div className="af-card-top">
-                  <span className="af-card-icon af-ic-articles"><BookMarked size={20} /></span>
-                  <span className="af-card-tag">{a.lv}</span>
-                </div>
-                <div className="af-card-name">{a.title}{done ? <Check size={14} className="af-done-badge" /> : null}</div>
-                <div className="af-card-desc">{t(lang, "common.nQuestions", { n: a.items.length })}</div>
-                <div className="af-card-go">{t(lang, "common.read")} <ArrowRight size={15} /></div>
-              </button>
-            );
-          })}
-        </div>
+        <RowList>
+          {items.map((a) => <Row key={a.id} en lv={a.lv} name={a.title} sub={t(lang, "common.nQuestions", { n: a.items.length })} done={!!store.state.done["article:" + a.id]} onClick={() => setOpen(a)} />)}
+        </RowList>
       </div>
     </>
   );
@@ -2095,14 +1849,14 @@ function ArticleItem({ item, store, award, onBack }) {
             <button className="af-q-next" onClick={() => setPhase("quiz")}>{t(lang, "common.toQuestions")} <ArrowRight size={15} /></button>
           </div>
         ) : phase === "quiz" ? (
-          <MCQRunner items={item.items} award={award} store={store} points={16}
+          <MCQRunner items={item.items} award={award} store={store} points={16} statKey="Okuma"
             onFinish={(ok) => { setScore(ok); store.markDone("article:" + item.id); store.touchStreak(); setPhase("done"); }} />
         ) : (
           <div className="af-result">
             <div className="af-result-cap">{t(lang, "ar.doneCap")}</div>
             <div className="af-result-lv">{score}/{item.items.length}</div>
             <p className="af-result-blurb">{t(lang, "ar.doneBlurb")}</p>
-            <ContinueNudge onContinue={onBack} /><SupportEndCard store={store} />
+            <SupportEndCard store={store} />
             <button className="af-q-next af-result-go" onClick={onBack}>{t(lang, "ar.others")} <ArrowRight size={16} /></button>
           </div>
         )}
@@ -2112,62 +1866,67 @@ function ArticleItem({ item, store, award, onBack }) {
 }
 
 
+/* seviye + YÖKDİL alanı süzgeci (boş kalırsa tüm havuz) */
+function poolFor(all, level, exam, field) {
+  const f = byField(all.filter((x) => !level || lvIndex(x.lv) <= lvIndex(level)), exam, field);
+  return f.length ? f : all;
+}
+
 /* ============================================================
-   CLOZE  (gap-fill: academic passage + numbered blanks)
-   Same shape as ARTICLES; blanks reuse the shared MCQRunner.
+   CLOZE + ACLOZE  (paragraf + numaralı boşluklar)
+   kind="cloze" kelime boşlukları · kind="acloze" bütün gramer yapıları
 ============================================================ */
-export function ClozeRoom({ level, store, award, onBack, exam, field }) {
+const CLOZE_KIND = {
+  cloze: { src: CLOZE, stat: "Boşluk Doldurma" },
+  acloze: { src: ACLOZE, stat: "Yapı Boşlukları" },
+};
+// paragrafı çiz: çözülen boşluklar dolu, sıradaki boşluk vurgulu
+function ClozePassage({ item, at, reveal = true }) {
+  const parts = item.text.split(/\((\d+)\)\s*_{2,}/);
+  return (
+    <div className="af-cloze-ref">
+      <p className="af-cloze-p">
+        {parts.map((seg, i) => {
+          if (i % 2 === 0) return <span key={i}>{seg}</span>;
+          const n = +seg, k = item.blanks.findIndex((b) => b.n === n), b = item.blanks[k];
+          if (b && k < at && reveal) return <b key={i} className="af-cz-done">{b.opts[b.ans]}</b>;
+          return <span key={i} className={"af-cz-gap" + (k === at ? " is-now" : "")}>({n}) ____</span>;
+        })}
+      </p>
+    </div>
+  );
+}
+export function ClozeRoom({ kind = "cloze", level, store, award, onBack, exam, field }) {
   const lang = useLang();
+  const { src } = CLOZE_KIND[kind];
+  const info = MODULE_INFO[kind];
   const [open, setOpen] = useState(null);
-  const items = useMemo(() => {
-    let f = CLOZE.filter((c) => !level || lvIndex(c.lv) <= lvIndex(level));
-    f = byField(f, exam, field);
-    return f.length ? f : CLOZE;
-  }, [level, exam, field]);
-  if (open) return <ClozeItem item={open} store={store} award={award} onBack={() => setOpen(null)} />;
+  const items = useMemo(() => poolFor(src, level, exam, field), [src, level, exam, field]);
+  if (open) return <ClozeItem kind={kind} item={open} store={store} award={award} onBack={() => setOpen(null)} />;
   return (
     <>
-      <ModuleBar title={pick(lang, MODULE_INFO.cloze.name, MODULE_INFO.cloze.name_en)} sub={pick(lang, MODULE_INFO.cloze.sub, MODULE_INFO.cloze.sub_en)} onBack={onBack} />
+      <ModuleBar title={pick(lang, info.name, info.name_en)} sub={pick(lang, info.sub, info.sub_en)} onBack={onBack} />
       <div className="af-substage">
-        {CLOZE.length === 0 ? (
+        {src.length === 0 ? (
           <div className="af-empty"><AlertTriangle size={14} /> {t(lang, "cl.empty")}</div>
         ) : null}
-        <div className="af-grid">
-          {items.map((c) => {
-            const done = !!store.state.done["cloze:" + c.id];
-            return (
-              <button key={c.id} className="af-card" onClick={() => setOpen(c)}>
-                <div className="af-card-top">
-                  <span className="af-card-icon af-ic-cloze"><FileText size={20} /></span>
-                  <span className="af-card-tag">{c.lv}</span>
-                </div>
-                <div className="af-card-name">{c.title}{done ? <Check size={14} className="af-done-badge" /> : null}</div>
-                <div className="af-card-desc">{t(lang, "cl.nBlanks", { n: c.blanks.length })}</div>
-                <div className="af-card-go">{t(lang, "common.start")} <ArrowRight size={15} /></div>
-              </button>
-            );
-          })}
-        </div>
+        <RowList>
+          {items.map((c) => <Row key={c.id} en lv={c.lv} name={c.title} sub={t(lang, "cl.nBlanks", { n: c.blanks.length })} done={!!store.state.done[kind + ":" + c.id]} onClick={() => setOpen(c)} />)}
+        </RowList>
       </div>
     </>
   );
 }
-function ClozeItem({ item, store, award, onBack }) {
+function ClozeItem({ kind, item, store, award, onBack }) {
   const lang = useLang();
   const [phase, setPhase] = useState("read"); // read -> quiz -> done
   const [score, setScore] = useState(0);
-  const paras = item.text.split(/\n\s*\n/);
   const quizItems = useMemo(
     () => item.blanks.map((b) => ({
       q: t(lang, "cl.q", { n: b.n }),
       opts: b.opts, ans: b.ans, tr: b.tr, en: b.en,
     })),
     [item, lang]
-  );
-  const passage = (
-    <div className="af-cloze-ref">
-      {paras.map((para, idx) => <p key={idx} className="af-cloze-p">{para}</p>)}
-    </div>
   );
   return (
     <>
@@ -2176,19 +1935,19 @@ function ClozeItem({ item, store, award, onBack }) {
         {phase === "read" ? (
           <div className="af-cloze">
             <p className="af-cloze-hint">{t(lang, "cl.hint")}</p>
-            {passage}
+            <ClozePassage item={item} at={-1} />
             <button className="af-q-next" onClick={() => setPhase("quiz")}>{t(lang, "cl.toBlanks")} <ArrowRight size={15} /></button>
           </div>
         ) : phase === "quiz" ? (
-          <MCQRunner items={quizItems} award={award} store={store} points={16}
-            footer={passage}
-            onFinish={(ok) => { setScore(ok); store.markDone("cloze:" + item.id); store.touchStreak(); setPhase("done"); }} />
+          <MCQRunner items={quizItems} award={award} store={store} points={kind === "acloze" ? 20 : 16} statKey={CLOZE_KIND[kind].stat}
+            header={(i, checked) => <ClozePassage item={item} at={checked ? i + 1 : i} />}
+            onFinish={(ok) => { setScore(ok); store.markDone(kind + ":" + item.id); store.touchStreak(); setPhase("done"); }} />
         ) : (
           <div className="af-result">
             <div className="af-result-cap">{t(lang, "cl.doneCap")}</div>
             <div className="af-result-lv">{score}/{item.blanks.length}</div>
             <p className="af-result-blurb">{t(lang, "cl.doneBlurb")}</p>
-            <ContinueNudge onContinue={onBack} /><SupportEndCard store={store} />
+            <SupportEndCard store={store} />
             <button className="af-q-next af-result-go" onClick={onBack}>{t(lang, "ar.others")} <ArrowRight size={16} /></button>
           </div>
         )}
@@ -2197,142 +1956,89 @@ function ClozeItem({ item, store, award, onBack }) {
   );
 }
 
-
 /* ============================================================
-   RESTATE  (closest-in-meaning sentence — YDS restatement)
-   A deck of stem sentences; reuses the shared MCQRunner.
-============================================================ */
-export function RestateRoom({ level, store, award, onBack, exam, field }) {
-  const lang = useLang();
-  const items = useMemo(() => {
-    let f = RESTATE.filter((r) => !level || lvIndex(r.lv) <= lvIndex(level));
-    f = byField(f, exam, field);
-    return f.length ? f : RESTATE;
-  }, [level, exam, field]);
-  const quizItems = useMemo(
-    () => items.map((r) => ({ q: r.stem, opts: r.opts, ans: r.ans, tr: r.tr, en: r.en })),
-    [items]
-  );
-  const [phase, setPhase] = useState("quiz"); // quiz -> done
-  const [score, setScore] = useState(0);
-  return (
-    <>
-      <ModuleBar title={pick(lang, MODULE_INFO.restate.name, MODULE_INFO.restate.name_en)} sub={pick(lang, MODULE_INFO.restate.sub, MODULE_INFO.restate.sub_en)} onBack={onBack} />
-      <div className="af-substage">
-        {RESTATE.length === 0 ? (
-          <div className="af-empty"><AlertTriangle size={14} /> {t(lang, "rs.empty")}</div>
-        ) : phase === "quiz" ? (
-          <MCQRunner items={quizItems} award={award} store={store} points={16}
-            footer={<div className="af-restate-hint"><Replace size={13} /> {t(lang, "rs.hint")}</div>}
-            onFinish={(ok) => {
-              setScore(ok);
-              items.forEach((r) => store.markDone("restate:" + r.id));
-              store.touchStreak();
-              setPhase("done");
-            }} />
-        ) : (
-          <div className="af-result">
-            <div className="af-result-cap">{t(lang, "rs.doneCap")}</div>
-            <div className="af-result-lv">{score}/{items.length}</div>
-            <p className="af-result-blurb">{t(lang, "rs.doneBlurb")}</p>
-            <ContinueNudge onContinue={onBack} /><SupportEndCard store={store} />
-            <button className="af-q-next af-result-go" onClick={onBack}>{t(lang, "common.backCatalog")} <ArrowRight size={16} /></button>
-          </div>
-        )}
-      </div>
-    </>
-  );
-}
-
-
-/* ============================================================
-   ODDOUT  (irrelevant / flow-breaking sentence — YDS)
-   Numbered paragraph (I, II, III…); pick the off-topic sentence.
-   Options = sentence numbers; reuses the shared MCQRunner.
+   YDS DESTELERİ — her soru tek MCQ. Aynı "soru kartı" hem modülde
+   hem Deneme Sınavı'nda kullanılır (QUIZ[tip].card).
 ============================================================ */
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
-export function OddoutRoom({ level, store, award, onBack, exam, field }) {
-  const lang = useLang();
-  const items = useMemo(() => {
-    let f = ODDOUT.filter((o) => !level || lvIndex(o.lv) <= lvIndex(level));
-    f = byField(f, exam, field);
-    return f.length ? f : ODDOUT;
-  }, [level, exam, field]);
-  const quizItems = useMemo(
-    () => items.map((o) => ({
-      q: (
-        <div className="af-oddout">
-          {o.sentences.map((s, i) => (
-            <p key={i} className="af-oddout-s"><span className="af-oddout-n">{ROMAN[i]}</span>{s}</p>
-          ))}
-        </div>
-      ),
-      opts: o.sentences.map((_, i) => t(lang, "oo.sentence", { r: ROMAN[i] })),
-      ans: o.ans,
-      tr: o.tr, en: o.en,
-    })),
-    [items, lang]
-  );
-  const [phase, setPhase] = useState("quiz"); // quiz -> done
-  const [score, setScore] = useState(0);
-  return (
-    <>
-      <ModuleBar title={pick(lang, MODULE_INFO.oddout.name, MODULE_INFO.oddout.name_en)} sub={pick(lang, MODULE_INFO.oddout.sub, MODULE_INFO.oddout.sub_en)} onBack={onBack} />
-      <div className="af-substage">
-        {ODDOUT.length === 0 ? (
-          <div className="af-empty"><AlertTriangle size={14} /> {t(lang, "oo.empty")}</div>
-        ) : phase === "quiz" ? (
-          <MCQRunner items={quizItems} award={award} store={store} points={16}
-            footer={<div className="af-restate-hint"><Filter size={13} /> {t(lang, "oo.hint")}</div>}
-            onFinish={(ok) => {
-              setScore(ok);
-              items.forEach((o) => store.markDone("oddout:" + o.id));
-              store.touchStreak();
-              setPhase("done");
-            }} />
-        ) : (
-          <div className="af-result">
-            <div className="af-result-cap">{t(lang, "oo.doneCap")}</div>
-            <div className="af-result-lv">{score}/{items.length}</div>
-            <p className="af-result-blurb">{t(lang, "oo.doneBlurb")}</p>
-            <ContinueNudge onContinue={onBack} /><SupportEndCard store={store} />
-            <button className="af-q-next af-result-go" onClick={onBack}>{t(lang, "common.backCatalog")} <ArrowRight size={16} /></button>
-          </div>
-        )}
+const sentenceCard = (o, lang) => ({
+  q: (
+    <div className="af-oddout">
+      {o.sentences.map((s, i) => (
+        <p key={i} className="af-oddout-s"><span className="af-oddout-n">{ROMAN[i]}</span>{s}</p>
+      ))}
+    </div>
+  ),
+  opts: o.sentences.map((_, i) => t(lang, "oo.sentence", { r: ROMAN[i] })), ans: o.ans, tr: o.tr, en: o.en,
+});
+const QUIZ = {
+  restate: { src: RESTATE, stat: "Anlamca En Yakın Cümle", icon: Replace, s: "rs", card: (r) => ({ q: r.stem, opts: r.opts, ans: r.ans, tr: r.tr, en: r.en }) },
+  oddout: { src: ODDOUT, stat: "Akışı Bozan Cümle", icon: Filter, s: "oo", card: sentenceCard },
+  oddxray: { src: ODDXRAY, stat: "Akışı Bozan X-Ray", icon: ScanSearch, s: "ox", card: sentenceCard },
+  dialogue: { src: DIALOGUE, stat: "Diyalog Tamamlama", icon: MessageSquare, s: "dl", card: (d) => ({
+    q: (
+      <div className="af-dialogue">
+        {d.lines.map((ln, i) => (
+          <p key={i} className={"af-dlg-line" + (i === d.blankIndex ? " is-blank" : "")}>
+            <span className="af-dlg-sp">{ln.sp}:</span>
+            <span className="af-dlg-t">{i === d.blankIndex ? "____" : ln.t}</span>
+          </p>
+        ))}
       </div>
-    </>
-  );
-}
-
-
-/* shared : small deck runner for YDS-style single-question modules
-   (each item = one MCQ). Mirrors RestateRoom/OddoutRoom exactly. */
-function DeckRoom({ title, sub, empty, quizItems, items, prefix, store, award, onBack, hint, doneCap }) {
+    ), opts: d.opts, ans: d.ans, tr: d.tr, en: d.en }) },
+  paracomp: { src: PARACOMP, stat: "Paragraf Tamamlama", icon: AlignLeft, s: "pcm", card: (p) => ({
+    q: (
+      <p className="af-paracomp-p">
+        {p.text.split("----").flatMap((seg, i) => i === 0
+          ? [<span key={"s" + i}>{seg}</span>]
+          : [<span key={"g" + i} className="af-paracomp-gap"> ____ </span>, <span key={"s" + i}>{seg}</span>])}
+      </p>
+    ), opts: p.opts, ans: p.ans, tr: p.tr, en: p.en }) },
+  translate: { src: TRANSLATE, stat: "Çeviri", icon: LanguagesIcon, s: "tl", card: (x, lang) => ({
+    q: (
+      <div className="af-translate">
+        <div className="af-tr-dir">{x.dir === "tr2en" ? t(lang, "tl.tr2en") : t(lang, "tl.en2tr")}</div>
+        <div className="af-tr-source">{x.source}</div>
+      </div>
+    ), opts: x.opts, ans: x.ans, tr: x.tr, en: x.en }) },
+};
+const DECK_N = 10;
+/* 10 soruluk oturumlar: önce çözülmemişler gelir, her doğru ANINDA kaydedilir,
+   yanlış yapılan soru havuzda kalıp geri gelir. Yarıda çıkmak ilerlemeyi silmez. */
+export function DeckRoom({ kind, level, store, award, onBack, exam, field }) {
   const lang = useLang();
+  const { src, stat, icon: Icon, s: key, card } = QUIZ[kind];
+  const info = MODULE_INFO[kind];
+  const items = useMemo(() => poolFor(src, level, exam, field), [src, level, exam, field]);
+  const isDone = (x) => !!store.state.done[kind + ":" + x.id];
+  const [round, setRound] = useState(0);
   const [phase, setPhase] = useState("quiz"); // quiz -> done
   const [score, setScore] = useState(0);
+  const set = useMemo(() => pickSession(items, isDone, DECK_N), [items, round]); // eslint-disable-line react-hooks/exhaustive-deps
+  const quizItems = useMemo(() => set.map((x) => card(x, lang)), [set, card, lang]);
+  const solved = items.filter(isDone).length;
   return (
     <>
-      <ModuleBar title={title} sub={sub} onBack={onBack} />
+      <ModuleBar title={pick(lang, info.name, info.name_en)} sub={pick(lang, info.sub, info.sub_en)} onBack={onBack}
+        right={items.length ? <span className="af-modbar-count" title={t(lang, "deck.poolTitle")}>{solved}/{items.length}</span> : null} />
       <div className="af-substage">
         {items.length === 0 ? (
-          <div className="af-empty"><AlertTriangle size={14} /> {empty}</div>
+          <div className="af-empty"><AlertTriangle size={14} /> {t(lang, "deck.empty")}</div>
         ) : phase === "quiz" ? (
-          <MCQRunner items={quizItems} award={award} store={store} points={16}
-            footer={hint}
-            onFinish={(ok) => {
-              setScore(ok);
-              items.forEach((it) => store.markDone(prefix + ":" + it.id));
-              store.touchStreak();
-              setPhase("done");
-            }} />
+          <MCQRunner key={round} items={quizItems} award={award} store={store} points={kind === "oddxray" ? 20 : 16} statKey={stat}
+            footer={<div className="af-restate-hint"><Icon size={13} /> {t(lang, key + ".hint")}</div>}
+            onAnswer={(ok, i) => { if (ok) store.markDone(kind + ":" + set[i].id); }}
+            onFinish={(ok) => { setScore(ok); store.touchStreak(); setPhase("done"); }} />
         ) : (
           <div className="af-result">
-            <div className="af-result-cap">{doneCap}</div>
-            <div className="af-result-lv">{score}/{items.length}</div>
-            <p className="af-result-blurb">{t(lang, "deck.doneBlurb")}</p>
-            <ContinueNudge onContinue={onBack} /><SupportEndCard store={store} />
-            <button className="af-q-next af-result-go" onClick={onBack}>{t(lang, "common.backCatalog")} <ArrowRight size={16} /></button>
+            <div className="af-result-cap">{t(lang, key + ".doneCap")}</div>
+            <div className="af-result-lv">{score}/{set.length}</div>
+            <p className="af-result-blurb">{solved >= items.length ? t(lang, "deck.allDone", { n: items.length }) : t(lang, "deck.left", { n: items.length - solved })}</p>
+            <SupportEndCard store={store} />
+            <div className="af-result-row">
+              <button className="af-q-next" onClick={() => { setRound((r) => r + 1); setPhase("quiz"); }}>{t(lang, "deck.more", { n: Math.min(DECK_N, items.length) })} <ArrowRight size={16} /></button>
+              <button className="af-ghost" onClick={onBack}>{t(lang, "common.backCatalog")}</button>
+            </div>
           </div>
         )}
       </div>
@@ -2341,120 +2047,120 @@ function DeckRoom({ title, sub, empty, quizItems, items, prefix, store, award, o
 }
 
 /* ============================================================
-   DIALOGUE  (two-person dialogue completion — YDS)
+   BAĞLAÇ SAVAŞLARI — 10 yarım cümle, 90 saniye, tek dokunuş.
 ============================================================ */
-export function DialogueRoom({ level, store, award, onBack, exam, field }) {
+const WAR_N = 10, WAR_SEC = 90;
+export function ConnectorRoom({ level, store, award, onBack }) {
   const lang = useLang();
-  const items = useMemo(() => {
-    let f = DIALOGUE.filter((d) => !level || lvIndex(d.lv) <= lvIndex(level));
-    f = byField(f, exam, field);
-    return f.length ? f : DIALOGUE;
-  }, [level, exam, field]);
-  const quizItems = useMemo(
-    () => items.map((d) => ({
-      q: (
-        <div className="af-dialogue">
-          {d.lines.map((ln, i) => (
-            <p key={i} className={"af-dlg-line" + (i === d.blankIndex ? " is-blank" : "")}>
-              <span className="af-dlg-sp">{ln.sp}:</span>
-              <span className="af-dlg-t">{i === d.blankIndex ? "____" : ln.t}</span>
-            </p>
-          ))}
-        </div>
-      ),
-      opts: d.opts, ans: d.ans, tr: d.tr, en: d.en,
-    })),
-    [items]
+  const info = MODULE_INFO.connector;
+  const items = useMemo(() => poolFor(CONNECTOR, level), [level]);
+  const isDone = (x) => !!store.state.done["connector:" + x.id];
+  const [round, setRound] = useState(0);
+  const [phase, setPhase] = useState("ready"); // ready -> play -> done
+  const [i, setI] = useState(0);
+  const [picked, setPicked] = useState(null);
+  const [log, setLog] = useState([]);
+  const [used, setUsed] = useState(0);
+  const left = useTimer(WAR_SEC, phase === "play");
+  const nextRef = useRef(null);
+  // şıklar her turda yer değiştirir: ezberlenen harf değil, mantık olsun
+  const set = useMemo(() => pickSession(items, isDone, WAR_N).map((x) => {
+    const order = shuffle(x.opts.map((_, k) => k));
+    return { ...x, opts: order.map((k) => x.opts[k]), ans: order.indexOf(x.ans) };
+  }), [items, round]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => clearTimeout(nextRef.current), []);
+  function finish() { clearTimeout(nextRef.current); setUsed(WAR_SEC - left); store.touchStreak(); setPhase("done"); }
+  useEffect(() => { if (phase === "play" && left === 0) finish(); }, [phase, left]); // eslint-disable-line react-hooks/exhaustive-deps
+  function start() { setRound((r) => r + 1); setI(0); setPicked(null); setLog([]); setPhase("play"); }
+  function choose(k) {
+    if (picked !== null) return;
+    const x = set[i], ok = k === x.ans;
+    setPicked(k); setLog((l) => [...l, { id: x.id, k }]);
+    award(12, ok); store.recordStat("Bağlaç", ok);
+    if (ok) store.markDone("connector:" + x.id);
+    nextRef.current = setTimeout(() => { if (i + 1 < set.length) { setI(i + 1); setPicked(null); } else finish(); }, ok ? 650 : 1700);
+  }
+  const bar = <ModuleBar title={pick(lang, info.name, info.name_en)} sub={pick(lang, info.sub, info.sub_en)} onBack={onBack}
+    right={phase === "play" ? <span className={"af-ti-clock" + (left <= 15 ? " is-up" : "")}><Timer size={14} /> {mmss(left)}</span> : null} />;
+  if (phase === "ready") return (
+    <>{bar}
+      <div className="af-substage"><div className="af-result">
+        <Swords size={34} className="af-result-trophy" />
+        <h2 className="af-war-title">{t(lang, "cw.title")}</h2>
+        <p className="af-result-blurb">{t(lang, "cw.lede", { n: Math.min(WAR_N, items.length), s: WAR_SEC })}</p>
+        <button className="af-q-next af-result-go" onClick={start}><Play size={16} /> {t(lang, "cw.start")}</button>
+      </div></div>
+    </>
   );
-  return <DeckRoom title={pick(lang, MODULE_INFO.dialogue.name, MODULE_INFO.dialogue.name_en)} sub={pick(lang, MODULE_INFO.dialogue.sub, MODULE_INFO.dialogue.sub_en)}
-    empty={t(lang, "dl.empty")}
-    quizItems={quizItems} items={items} prefix="dialogue" doneCap={t(lang, "dl.doneCap")}
-    store={store} onBack={onBack} award={award}
-    hint={<div className="af-restate-hint"><MessageSquare size={13} /> {t(lang, "dl.hint")}</div>} />;
-}
-
-/* ============================================================
-   PARACOMP  (paragraph completion — YDS)
-============================================================ */
-export function ParacompRoom({ level, store, award, onBack, exam, field }) {
-  const lang = useLang();
-  const items = useMemo(() => {
-    let f = PARACOMP.filter((p) => !level || lvIndex(p.lv) <= lvIndex(level));
-    f = byField(f, exam, field);
-    return f.length ? f : PARACOMP;
-  }, [level, exam, field]);
-  const quizItems = useMemo(
-    () => items.map((p) => {
-      const parts = p.text.split("----");
-      return {
-        q: (
-          <p className="af-paracomp-p">
-            {parts.flatMap((seg, i) =>
-              i === 0
-                ? [<span key={"s" + i}>{seg}</span>]
-                : [<span key={"g" + i} className="af-paracomp-gap"> ____ </span>, <span key={"s" + i}>{seg}</span>]
-            )}
+  if (phase === "play") {
+    const x = set[i], shown = picked !== null ? x.opts[x.ans] : null;
+    return (
+      <>{bar}
+        <div className="af-substage af-war">
+          <div className="af-war-bar"><i style={{ width: (left / WAR_SEC) * 100 + "%" }} className={left <= 15 ? "is-low" : ""} /></div>
+          <div className="af-q-prog">{t(lang, "common.question", { i: i + 1, n: set.length })}</div>
+          <p className="af-war-s" aria-live="polite">
+            {x.left} <span className={"af-war-gap" + (picked === null ? "" : picked === x.ans ? " is-ok" : " is-no")}>{shown || "\u2003\u2003\u2003\u2003"}</span>{x.right.startsWith(",") ? "" : " "}{x.right}
           </p>
-        ),
-        opts: p.opts, ans: p.ans, tr: p.tr, en: p.en,
-      };
-    }),
-    [items]
-  );
-  return <DeckRoom title={pick(lang, MODULE_INFO.paracomp.name, MODULE_INFO.paracomp.name_en)} sub={pick(lang, MODULE_INFO.paracomp.sub, MODULE_INFO.paracomp.sub_en)}
-    empty={t(lang, "pcm.empty")}
-    quizItems={quizItems} items={items} prefix="paracomp" doneCap={t(lang, "pcm.doneCap")}
-    store={store} onBack={onBack} award={award}
-    hint={<div className="af-restate-hint"><AlignLeft size={13} /> {t(lang, "pcm.hint")}</div>} />;
-}
-
-/* ============================================================
-   TRANSLATE  (best translation — YDS)
-============================================================ */
-export function TranslateRoom({ level, store, award, onBack, exam, field }) {
-  const lang = useLang();
-  const items = useMemo(() => {
-    let f = TRANSLATE.filter((x) => !level || lvIndex(x.lv) <= lvIndex(level));
-    f = byField(f, exam, field);
-    return f.length ? f : TRANSLATE;
-  }, [level, exam, field]);
-  const quizItems = useMemo(
-    () => items.map((x) => ({
-      q: (
-        <div className="af-translate">
-          <div className="af-tr-dir">{x.dir === "tr2en" ? t(lang, "tl.tr2en") : t(lang, "tl.en2tr")}</div>
-          <div className="af-tr-source">{x.source}</div>
+          <div className="af-war-opts">
+            {x.opts.map((o, k) => (
+              <button key={k} disabled={picked !== null} onClick={() => choose(k)}
+                className={"af-war-opt" + (picked === null ? "" : k === x.ans ? " is-ok" : k === picked ? " is-no" : " is-dim")}>{o}</button>
+            ))}
+          </div>
         </div>
-      ),
-      opts: x.opts, ans: x.ans, tr: x.tr, en: x.en,
-    })),
-    [items, lang]
+      </>
+    );
+  }
+  const right = log.filter((r) => set.find((x) => x.id === r.id).ans === r.k).length;
+  return (
+    <>{bar}
+      <div className="af-substage">
+        <div className="af-result">
+          <div className="af-result-cap">{log.length < set.length ? t(lang, "cw.timeUp") : t(lang, "cw.doneCap", { s: used })}</div>
+          <div className="af-result-lv">{right}/{set.length}</div>
+          <SupportEndCard store={store} />
+          <div className="af-result-row">
+            <button className="af-q-next" onClick={start}>{t(lang, "cw.again")} <RotateCcw size={15} /></button>
+            <button className="af-ghost" onClick={onBack}>{t(lang, "common.backCatalog")}</button>
+          </div>
+        </div>
+        <div className="af-war-review">
+          {set.map((x) => {
+            const r = log.find((l) => l.id === x.id), ok = r && r.k === x.ans;
+            return (
+              <div key={x.id} className={"af-war-rev " + (ok ? "is-ok" : "is-no")}>
+                <p className="af-war-rev-s">{x.left} <b>{x.opts[x.ans]}</b>{x.right.startsWith(",") ? "" : " "}{x.right}</p>
+                <p className="af-war-rev-x">{!r ? t(lang, "mk.blank") + " · " : !ok ? <s>{x.opts[r.k]}</s> : null}{!ok && r ? " · " : ""}{exTr(lang, x)}</p>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </>
   );
-  return <DeckRoom title={pick(lang, MODULE_INFO.translate.name, MODULE_INFO.translate.name_en)} sub={pick(lang, MODULE_INFO.translate.sub, MODULE_INFO.translate.sub_en)}
-    empty={t(lang, "tl.empty")}
-    quizItems={quizItems} items={items} prefix="translate" doneCap={t(lang, "tl.doneCap")}
-    store={store} onBack={onBack} award={award}
-    hint={<div className="af-restate-hint"><LanguagesIcon size={13} /> {t(lang, "tl.hint")}</div>} />;
 }
-
 
 /* ============================================================
    TOEFL INTEGRATED  (multi-stage simulator)
    read (3:00) -> listen (lecture TTS) -> respond (write/speak)
    -> AI 0-30 score (reuses speak / scoreWithAI / analyzeWriting).
 ============================================================ */
-// soft per-phase countdown: counts down to 0 and stops; never blocks.
-function useTimer(totalSec, running) {
+// yumuşak geri sayım. Duvar saatine bakar: sekme arkaya atılsa ya da telefon kilitlense de süre akar.
+export function useTimer(totalSec, running) {
   const [left, setLeft] = useState(totalSec);
-  useEffect(() => { setLeft(totalSec); }, [totalSec, running]);
   useEffect(() => {
+    setLeft(totalSec);
     if (!running) return;
-    const id = setInterval(() => setLeft((l) => (l > 0 ? l - 1 : 0)), 1000);
-    return () => clearInterval(id);
-  }, [running]);
+    const end = Date.now() + totalSec * 1000;
+    const tick = () => setLeft(Math.max(0, Math.ceil((end - Date.now()) / 1000)));
+    const id = setInterval(tick, 250);
+    document.addEventListener("visibilitychange", tick);
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", tick); };
+  }, [totalSec, running]);
   return left;
 }
-const mmss = (s) => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+export const mmss = (s) => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
 function extractScore(txt, scale = 30) {
   if (!txt) return null;
   let m = txt.match(new RegExp("(\\d{1,2})\\s*/\\s*" + scale));
@@ -2479,22 +2185,9 @@ export function ToeflIntegratedRoom({ level, store, award, onBack }) {
         {TOEFL_INTEGRATED.length === 0 ? (
           <div className="af-empty"><AlertTriangle size={14} /> {t(lang, "ti.empty")}</div>
         ) : null}
-        <div className="af-grid">
-          {items.map((x) => {
-            const done = !!store.state.done["toeflint:" + x.id];
-            return (
-              <button key={x.id} className="af-card" onClick={() => setOpen(x)}>
-                <div className="af-card-top">
-                  <span className="af-card-icon af-ic-toeflint"><Layers size={20} /></span>
-                  <span className="af-card-tag">{x.lv}</span>
-                </div>
-                <div className="af-card-name">{x.reading.title}{done ? <Check size={14} className="af-done-badge" /> : null}</div>
-                <div className="af-card-desc">{x.type === "speaking" ? t(lang, "ti.speaking") : t(lang, "ti.writing")} · {x.topic}</div>
-                <div className="af-card-go">{t(lang, "common.start")} <ArrowRight size={15} /></div>
-              </button>
-            );
-          })}
-        </div>
+        <RowList>
+          {items.map((x) => <Row key={x.id} en lv={x.lv} name={x.reading.title} sub={x.type === "speaking" ? t(lang, "ti.speaking") : t(lang, "ti.writing")} done={!!store.state.done["toeflint:" + x.id]} onClick={() => setOpen(x)} />)}
+        </RowList>
       </div>
     </>
   );
@@ -2544,7 +2237,7 @@ function ToeflIntegratedItem({ item, store, award, onBack }) {
     setEvaluating(true); setErr(null);
     const aiItem = {
       type: isSpeaking ? "TOEFL Integrated Speaking" : "TOEFL Integrated Writing",
-      exam: ["TOEFL"],
+      exam: ["TOEFL"], brief: true,
       prompt:
         item.prompt +
         "\n\n[READING PASSAGE]\n" + item.reading.body +
@@ -2582,7 +2275,7 @@ function ToeflIntegratedItem({ item, store, award, onBack }) {
 
   return (
     <>
-      <ModuleBar title={item.reading.title} sub={"TOEFL Integrated · " + stageSub} onBack={onBack} />
+      <ModuleBar title={item.reading.title} sub={stageSub} onBack={onBack} />
       <div className="af-substage af-ti">
 
         {phase === "read" ? (
@@ -2686,11 +2379,11 @@ function ToeflIntegratedItem({ item, store, award, onBack }) {
           </>
         ) : (
           <div className="af-result">
-            <div className="af-result-cap">{(isSpeaking ? t(lang, "ti.speaking") : t(lang, "ti.writing")).toUpperCase()} · TOEFL INTEGRATED</div>
+            <div className="af-result-cap">{isSpeaking ? t(lang, "ti.speaking") : t(lang, "ti.writing")}</div>
             <div className="af-result-lv">{result && result.score != null ? result.score + "/30" : "—"}</div>
             {result && result.offline ? <div className="af-band-cap">{t(lang, "ti.offlineCap")}</div> : <div className="af-band-cap">{t(lang, "ti.aiCap")}</div>}
             <div className="af-ai-out af-ti-feedback">{result ? result.raw : ""}</div>
-            <ContinueNudge onContinue={onBack} /><SupportEndCard store={store} />
+            <SupportEndCard store={store} />
             <button className="af-q-next af-result-go" onClick={onBack}>{t(lang, "ti.others")} <ArrowRight size={16} /></button>
           </div>
         )}
@@ -2707,36 +2400,13 @@ function ToeflIntegratedItem({ item, store, award, onBack }) {
 const lvOk = (lv, level) => !level || lvIndex(lv) <= lvIndex(level);
 function buildMockPool(level, lang) {
   const pool = [];
-  CLOZE.filter((c) => lvOk(c.lv, level)).forEach((c) => {
-    c.blanks.forEach((b) => pool.push({
-      type: "Boşluk Doldurma", opts: b.opts, ans: b.ans, tr: b.tr, en: b.en,
-      q: (<div className="af-mock-q"><p className="af-mock-passage">{c.text}</p><p className="af-mock-ask">{t(lang, "cl.q", { n: b.n })}</p></div>),
-    }));
-  });
-  RESTATE.filter((r) => lvOk(r.lv, level)).forEach((r) =>
-    pool.push({ type: "Anlamca En Yakın Cümle", q: r.stem, opts: r.opts, ans: r.ans, tr: r.tr, en: r.en }));
-  ODDOUT.filter((o) => lvOk(o.lv, level)).forEach((o) =>
-    pool.push({
-      type: "Akışı Bozan Cümle", opts: o.sentences.map((_, i) => t(lang, "oo.sentence", { r: ROMAN[i] })), ans: o.ans, tr: o.tr, en: o.en,
-      q: (<div className="af-oddout">{o.sentences.map((s, i) => <p key={i} className="af-oddout-s"><span className="af-oddout-n">{ROMAN[i]}</span>{s}</p>)}</div>),
-    }));
-  DIALOGUE.filter((d) => lvOk(d.lv, level)).forEach((d) =>
-    pool.push({
-      type: "Diyalog Tamamlama", opts: d.opts, ans: d.ans, tr: d.tr, en: d.en,
-      q: (<div className="af-dialogue">{d.lines.map((ln, i) => <p key={i} className={"af-dlg-line" + (i === d.blankIndex ? " is-blank" : "")}><span className="af-dlg-sp">{ln.sp}:</span><span className="af-dlg-t">{i === d.blankIndex ? "____" : ln.t}</span></p>)}</div>),
-    }));
-  PARACOMP.filter((p) => lvOk(p.lv, level)).forEach((p) => {
-    const parts = p.text.split("----");
-    pool.push({
-      type: "Paragraf Tamamlama", opts: p.opts, ans: p.ans, tr: p.tr, en: p.en,
-      q: (<p className="af-paracomp-p">{parts.flatMap((seg, i) => i === 0 ? [<span key={"s" + i}>{seg}</span>] : [<span key={"g" + i} className="af-paracomp-gap"> ____ </span>, <span key={"s" + i}>{seg}</span>])}</p>),
-    });
-  });
-  TRANSLATE.filter((x) => lvOk(x.lv, level)).forEach((x) =>
-    pool.push({
-      type: "Çeviri", opts: x.opts, ans: x.ans, tr: x.tr, en: x.en,
-      q: (<div className="af-translate"><div className="af-tr-dir">{x.dir === "tr2en" ? t(lang, "tl.tr2en") : t(lang, "tl.en2tr")}</div><div className="af-tr-source">{x.source}</div></div>),
-    }));
+  for (const { src, stat } of Object.values(CLOZE_KIND))
+    src.filter((c) => lvOk(c.lv, level)).forEach((c) => c.blanks.forEach((b, k) => pool.push({
+      type: stat, opts: b.opts, ans: b.ans, tr: b.tr, en: b.en,
+      q: (<div className="af-mock-q"><ClozePassage item={c} at={k} reveal={false} /><p className="af-mock-ask">{t(lang, "cl.q", { n: b.n })}</p></div>),
+    })));
+  for (const { src, stat, card } of Object.values(QUIZ))
+    src.filter((x) => lvOk(x.lv, level)).forEach((x) => pool.push({ type: stat, ...card(x, lang) }));
   GRAMMAR.filter((g) => lvOk(g.lv, level)).forEach((g) =>
     g.items.forEach((it) => pool.push({ type: "Gramer", q: it.q, opts: it.opts, ans: it.ans, tr: it.tr, en: it.en })));
   return pool;
@@ -2879,7 +2549,7 @@ export function MockRoom({ level, store, onBack }) {
         <div className="af-result-lv">{correct}/{questions.length}</div>
         <div className="af-band-cap">{t(lang, "mk.summary", { p: pct, e: mmss(elapsed), t: mmss(totalSec) })}</div>
       </div>
-      <ContinueNudge onContinue={onBack} /><SupportEndCard store={store} />
+      <SupportEndCard store={store} />
       <div className="af-mock-breakdown">
         <div className="af-mock-bd-cap">{t(lang, "mk.byType")}</div>
         {Object.entries(breakdown).map(([ty, b]) => (
@@ -2933,22 +2603,9 @@ export function ParaphraseRoom({ level, store, award, onBack }) {
         {PARAPHRASE.length === 0 ? (
           <div className="af-empty"><AlertTriangle size={14} /> {t(lang, "pr.empty")}</div>
         ) : null}
-        <div className="af-grid">
-          {items.map((p) => {
-            const done = !!store.state.done["paraphrase:" + p.id];
-            return (
-              <button key={p.id} className="af-card" onClick={() => setOpen(p)}>
-                <div className="af-card-top">
-                  <span className="af-card-icon af-ic-paraphrase"><RefreshCw size={20} /></span>
-                  <span className="af-card-tag">{p.lv}</span>
-                </div>
-                <div className="af-card-name">{pick(lang, p.instruction, p.instruction_en)}{done ? <Check size={14} className="af-done-badge" /> : null}</div>
-                <div className="af-card-desc">{p.source.slice(0, 56)}{p.source.length > 56 ? "…" : ""}</div>
-                <div className="af-card-go">{t(lang, "common.write")} <ArrowRight size={15} /></div>
-              </button>
-            );
-          })}
-        </div>
+        <RowList>
+          {items.map((p) => <Row key={p.id} en lv={p.lv} name={p.source} sub={pick(lang, p.instruction, p.instruction_en)} done={!!store.state.done["paraphrase:" + p.id]} onClick={() => setOpen(p)} />)}
+        </RowList>
       </div>
     </>
   );
@@ -2968,7 +2625,7 @@ function ParaphraseItem({ item, store, award, onBack }) {
     if (answer.split(/\s+/).filter(Boolean).length < 3) { setErr(t(lang, "pr.needMore")); return; }
     setEvaluating(true); setErr(null);
     const aiItem = {
-      type: "Paraphrase", exam: ["TOEFL"],
+      type: "Paraphrase", exam: ["TOEFL"], brief: true,
       prompt:
         "SOURCE SENTENCE:\n" + item.source +
         "\n\nREQUIRED TRANSFORMATION:\n" + pick(lang, item.instruction, item.instruction_en) +
@@ -3023,7 +2680,7 @@ function ParaphraseItem({ item, store, award, onBack }) {
             <div className="af-band-cap">{result.offline ? t(lang, "ti.offlineCap") : t(lang, "ti.aiCap")}</div>
             <div className="af-ai-out af-ti-feedback">{result.raw}</div>
             <div className="af-pp-sample"><span className="af-write-cap">{t(lang, "pr.sample")}</span> {item.sample}</div>
-            <ContinueNudge onContinue={onBack} /><SupportEndCard store={store} />
+            <SupportEndCard store={store} />
             <button className="af-q-next af-result-go" onClick={onBack}>{t(lang, "pr.others")} <ArrowRight size={16} /></button>
           </div>
         )}
@@ -3068,22 +2725,9 @@ export function ErrorHuntRoom({ level, store, award, onBack }) {
         {ERRORHUNT.length === 0 ? (
           <div className="af-empty"><AlertTriangle size={14} /> {t(lang, "eh.empty")}</div>
         ) : null}
-        <div className="af-grid">
-          {items.map((e) => {
-            const done = !!store.state.done["errorhunt:" + e.id];
-            return (
-              <button key={e.id} className="af-card" onClick={() => setOpen(e)}>
-                <div className="af-card-top">
-                  <span className="af-card-icon af-ic-errorhunt"><Scan size={20} /></span>
-                  <span className="af-card-tag">{e.lv}</span>
-                </div>
-                <div className="af-card-name">{e.text.slice(0, 48)}…{done ? <Check size={14} className="af-done-badge" /> : null}</div>
-                <div className="af-card-desc">{t(lang, "eh.nHidden", { n: e.errors.length })}</div>
-                <div className="af-card-go">{t(lang, "common.find")} <ArrowRight size={15} /></div>
-              </button>
-            );
-          })}
-        </div>
+        <RowList>
+          {items.map((e) => <Row key={e.id} en lv={e.lv} name={e.text.split(/\s+/).slice(0, 9).join(" ") + "…"} sub={t(lang, "eh.nHidden", { n: e.errors.length })} done={!!store.state.done["errorhunt:" + e.id]} onClick={() => setOpen(e)} />)}
+        </RowList>
       </div>
     </>
   );
@@ -3129,7 +2773,7 @@ function ErrorHuntItem({ item, store, award, onBack }) {
               else if (isErr) cls += " is-missed";
               else if (selected.includes(idx)) cls += " is-wrong";
             } else if (selected.includes(idx)) cls += " is-sel";
-            return <span key={idx} className={cls} onClick={() => toggle(idx)}>{w}</span>;
+            return <React.Fragment key={idx}><span className={cls} onClick={() => toggle(idx)}>{w}</span>{" "}</React.Fragment>;
           })}
         </p>
 
@@ -3146,7 +2790,7 @@ function ErrorHuntItem({ item, store, award, onBack }) {
                 </div>
               ))}
             </div>
-            <ContinueNudge onContinue={onBack} /><SupportEndCard store={store} />
+            <SupportEndCard store={store} />
             <button className="af-q-next af-result-go" onClick={onBack}>{t(lang, "eh.others")} <ArrowRight size={16} /></button>
           </div>
         )}

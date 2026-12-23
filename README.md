@@ -1,8 +1,16 @@
 # ApexFlow
-Gamified İngilizce sınav hazırlık uygulaması (Türkçe arayüz). Vite + React, tek dosya build.
+IELTS, TOEFL, YDS ve YÖKDİL hazırlık uygulaması (arayüz Türkçe ve İngilizce).
+Vite + React, çıktı tek dosya: `dist/index.html`.
 
-## Yayın (Netlify)
-Repoyu Netlify'a bağla; netlify.toml ayarları otomatik gelir (build: `npm run build`,
-publish: `dist`). Sonraki her push otomatik yayınlanır.
+```
+npm install
+npm run dev      # geliştirme
+npm test         # ölçüm motoru, tekrar algoritması, renk paleti, metinler
+npm run build    # -> dist/index.html
+```
 
-İçerik (kelimeler vb.) ayrı bir content.json ile yönetilir; kod değişmeden büyür.
+## Yayın (Cloudflare Workers)
+`main`'e giden her push otomatik derlenir ve yayınlanır. Ayarlar `wrangler.jsonc` içinde.
+
+İçerik (kelimeler vb.) ayrı bir `content.json` ile yönetilir; kod değişmeden büyür.
+Proje kuralları ve mimari: `CLAUDE.md`.

@@ -2,7 +2,7 @@
    APEXFLOW :: LIB  (engine — state, persistence, SRS, speech)
 ============================================================ */
 import { useState, useEffect, useRef, useCallback } from "react";
-import { BANDS, VOCAB, LISTENING, ARTICLES, CLOZE, RESTATE, ODDOUT, DIALOGUE, PARACOMP, TRANSLATE, TOEFL_INTEGRATED, PARAPHRASE, ERRORHUNT, GRAMMAR, WRITING } from "./catalog.js";
+import { BANDS, VOCAB, LISTENING, ARTICLES, CLOZE, RESTATE, ODDOUT, DIALOGUE, PARACOMP, TRANSLATE, TOEFL_INTEGRATED, PARAPHRASE, ERRORHUNT, GRAMMAR, WRITING, ACLOZE, ODDXRAY, CONNECTOR, lvIndex } from "./catalog.js";
 
 // === DESTEK LİNKİ (Lemon Squeezy checkout) ===
 // Boş string ise tüm destek arayüzü (header ikonu, Ayarlar bölümü, bitiş kartı) render edilmez.
@@ -45,8 +45,9 @@ function defaultState() {
     achievementsSeeded: false,
     topicStats: {},          // grammar topicId -> { seen, correct }  (Konu Kütüphanesi)
     weeklyLog: {},           // "YYYY-MM-DD" -> questions solved that day
+    speaking: { runs: [] },  // Konuşma Sınavı ölçümleri (ses KAYDEDİLMEZ, yalnız sayılar)
     daily: { date: null, vocab: 0, xp: 0, grammar: 0, listening: 0, writing: 0 },
-    settings: { sound: true, rate: 0.95, apiKey: "", theme: "dark", contentUrl: "", lang: "tr" },
+    settings: { sound: true, rate: 0.95, apiKey: "", theme: "auto", contentUrl: "", lang: "tr" },
   };
 }
 
@@ -68,7 +69,8 @@ function loadState() {
       achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
       achievementsSeeded: !!parsed.achievementsSeeded,
       topicStats: parsed.topicStats || {},
-      weeklyLog: parsed.weeklyLog || {} };
+      weeklyLog: parsed.weeklyLog || {},
+      speaking: { runs: parsed.speaking && Array.isArray(parsed.speaking.runs) ? parsed.speaking.runs : [] } };
   } catch { return defaultState(); }
 }
 
@@ -77,10 +79,20 @@ function persist(state) {
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* quota / private mode */ }
 }
 
-const todayStr = () => new Date().toISOString().slice(0, 10);
+// gün anahtarı kullanıcının kendi saatine göre: Türkiye'de gün 03.00'te değil gece yarısı döner
+export const dayKey = (ms = Date.now()) => {
+  const d = new Date(ms), p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+const todayStr = () => dayKey();
 function dayDiff(a, b) {
   if (!a || !b) return Infinity;
   return Math.round((new Date(b) - new Date(a)) / 86400000);
+}
+// ekranda gösterilecek seri: araya kapatılamayacak kadar gün girdiyse artık 0'dır
+export function liveStreak(s, today = dayKey()) {
+  const d = dayDiff(s.streak && s.streak.last, today), frozen = (s.streakFreeze && s.streakFreeze.available) || 0;
+  return d <= 1 || (d === 2 && frozen > 0) ? s.streak.count : 0;
 }
 // coarse year-week key for the weekly streak-freeze refill
 function weekKey(dateStr) {
@@ -128,16 +140,66 @@ export function schedule(card, grade) {
   return c;
 }
 
-// returns {due:[ids], fresh:[ids], all:[ids]} for a given deck (array of {id})
-export function reviewQueue(srs, deck, maxNew = 12) {
-  const now = Date.now();
-  const due = [], fresh = [];
-  for (const item of deck) {
-    const card = srs[item.id];
-    if (!card) fresh.push(item.id);
-    else if (card.due <= now) due.push(item.id);
+// bir kelimenin kartı: kendi id'si ya da birleştirilmiş ikizinin id'si altında durabilir
+export function cardOf(srs, v) {
+  if (!srs || !v) return undefined;
+  if (srs[v.id]) return srs[v.id];
+  for (const k of v.aka || []) if (srs[k]) return srs[k];
+  return undefined;
+}
+
+// id'den türeyen sabit "karışık" sıra: alfabetik yığılma olmaz, ama sıra her açılışta aynı kalır
+export function stableRank(id) {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); }
+  h ^= h >>> 16; h = Math.imul(h, 2246822507); h ^= h >>> 13; h = Math.imul(h, 3266489909); h ^= h >>> 16;
+  return h >>> 0;
+}
+
+export const VOCAB_SESSION = 24, VOCAB_NEW = 14;
+/* Bir oturumluk kelime destesi.
+   - Vakti gelen kartlar SEVİYEDEN BAĞIMSIZ gelir (seviye değişince eski kelimeler kaybolmaz).
+   - Oturum en çok `size` kart: uzun aradan dönene yüzlerce kart yığılmaz. Önce hâlâ
+     hatırlanma ihtimali yüksek olanlar (gecikmesi aralığına göre küçük olanlar) gelir.
+   - Yeni kelimelerin ~%70'i kendi seviyesinden, kalanı bir alttan; alfabetik değil. */
+export function buildVocabSession(srs, pool, level, { size = VOCAB_SESSION, maxNew = VOCAB_NEW, now = Date.now() } = {}) {
+  const lv = Math.max(0, lvIndex(level));
+  const due = [], waiting = [], own = [], below = [];
+  for (const v of pool) {
+    const card = cardOf(srs, v);
+    if (card) {
+      if (card.due <= now) due.push({ id: v.id, late: (now - card.due) / (Math.max(card.interval || 0, 0.01) * 86400000) });
+      else waiting.push({ id: v.id, due: card.due });
+      continue;
+    }
+    const vi = lvIndex(v.lv);
+    if (vi === lv) own.push(v.id);
+    else if (vi === lv - 1) below.push(v.id);
   }
-  return { due, fresh: fresh.slice(0, maxNew), all: [...due, ...fresh.slice(0, maxNew)] };
+  due.sort((a, b) => a.late - b.late);
+  const take = due.slice(0, size).map((x) => x.id);
+  const nNew = due.length > size ? 0 : Math.min(maxNew, size - take.length);
+  const rank = (a, b) => stableRank(a) - stableRank(b);
+  own.sort(rank); below.sort(rank);
+  let nOwn = Math.min(own.length, Math.ceil(nNew * 0.7));
+  const nBelow = Math.min(below.length, nNew - nOwn);
+  nOwn = Math.min(own.length, nNew - nBelow);
+  const fresh = [...own.slice(0, nOwn), ...below.slice(0, nBelow)].sort(rank);
+  const ids = [...take, ...fresh];
+  // yapacak bir şey yoksa serbest tekrar: vakti en yakın kartlar, takvimi BOZMADAN
+  const practice = ids.length === 0;
+  if (practice) ids.push(...waiting.sort((a, b) => a.due - b.due).slice(0, maxNew).map((x) => x.id));
+  return { ids, practice, dueTotal: due.length, freshCount: fresh.length };
+}
+
+/* Soru destelerinden (YDS tipleri) bir oturumluk seçim: önce çözülmemişler, karışık sırada.
+   Doğru yapılan soru "çözüldü" sayılır; yanlış yapılan havuzda kalır ve geri gelir. */
+export function pickSession(items, isDone, n = 10, rnd = Math.random) {
+  const mix = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const open = items.filter((x) => !isDone(x));
+  const set = mix(open).slice(0, n);
+  if (set.length < n) set.push(...mix(items.filter(isDone)).slice(0, n - set.length));
+  return set;
 }
 
 /* ============================================================
@@ -146,24 +208,85 @@ export function reviewQueue(srs, deck, maxNew = 12) {
 export function speechSupported() {
   return typeof window !== "undefined" && "speechSynthesis" in window;
 }
-export function speak(text, { lang = "en-US", rate = 0.95, onend } = {}) {
-  if (!speechSupported()) { onend && onend(); return; }
-  try {
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang; u.rate = rate; u.pitch = 1;
-    const voices = window.speechSynthesis.getVoices();
-    const v = voices.find((x) => x.lang === lang) || voices.find((x) => x.lang.startsWith(lang.slice(0, 2)));
-    if (v) u.voice = v;
-    if (onend) u.onend = onend;
-    window.speechSynthesis.speak(u);
-  } catch { onend && onend(); }
+// cihazdaki en doğal sesi seç (Edge/Chrome'un "Natural/Online" sesleri > Google > sistem)
+const VOICE_HINTS = [/natural|neural/i, /online/i, /google (uk|us) english/i, /samantha|daniel|serena|karen|ava|allison/i, /google/i];
+export function pickVoice(voices, lang) {
+  const norm = (x) => (x || "").replace("_", "-").toLowerCase();
+  const exact = voices.filter((v) => norm(v.lang) === norm(lang));
+  const pool = exact.length ? exact : voices.filter((v) => norm(v.lang).startsWith(lang.slice(0, 2).toLowerCase()));
+  if (!pool.length) return null;
+  const score = (v) => { const i = VOICE_HINTS.findIndex((re) => re.test(v.name || "")); return i < 0 ? VOICE_HINTS.length : i; };
+  return [...pool].sort((a, b) => score(a) - score(b))[0];
 }
-export function stopSpeak() { if (speechSupported()) window.speechSynthesis.cancel(); }
+// uzun metni cümlelere böl: Chrome tek parça uzun seslendirmeyi ~15 sn'de kesebiliyor
+export function speechChunks(text, max = 150) {
+  const parts = String(text || "").replace(/\s+/g, " ").match(/[^.!?…]+[.!?…]*["”’')\]]*\s*/g) || [];
+  const out = [];
+  for (let p of parts) {
+    while (p.length > max + 40) {                       // çok uzun tek cümle: virgülden böl
+      const cut = Math.max(p.lastIndexOf(", ", max), p.lastIndexOf("; ", max), p.lastIndexOf(" — ", max));
+      if (cut < 40) break;
+      out.push(p.slice(0, cut + 1)); p = p.slice(cut + 1);
+    }
+    const last = out[out.length - 1];
+    if (last && last.length < 40 && (last + p).length <= max) out[out.length - 1] = last + p;
+    else out.push(p);
+  }
+  return out.map((x) => x.trim()).filter(Boolean);
+}
+let speakToken = 0;
+export function speak(text, { lang = "en-US", rate = 0.95, onend } = {}) {
+  const token = ++speakToken;
+  let ended = false, guard = null;
+  const finish = () => { if (ended || token !== speakToken) return; ended = true; clearTimeout(guard); onend && onend(); };
+  const chunks = speechChunks(text);
+  if (!speechSupported() || !chunks.length) { setTimeout(finish, 0); return; }
+  try {
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    const voice = pickVoice(synth.getVoices(), lang);
+    // bazı cihazlarda "bitti" olayı hiç gelmiyor: tahmini süre dolunca akış yine de ilerlesin
+    const words = String(text).split(/\s+/).length;
+    guard = setTimeout(finish, ((words / (1.9 * rate)) + chunks.length * 0.5 + 6) * 1000);
+    chunks.forEach((c, i) => {
+      const u = new SpeechSynthesisUtterance(c);
+      u.lang = lang; u.rate = rate; u.pitch = 1;
+      if (voice) u.voice = voice;
+      if (i === chunks.length - 1) u.onend = finish;
+      u.onerror = finish;
+      synth.speak(u);
+    });
+  } catch { finish(); }
+}
+// iOS/Safari ilk seslendirmeyi yalnız kullanıcı dokunuşu içinde kabul eder: sessiz bir selamla kilidi aç
+export function primeVoice() {
+  if (!speechSupported()) return;
+  try { const u = new SpeechSynthesisUtterance("ok"); u.volume = 0; u.lang = "en-US"; window.speechSynthesis.speak(u); } catch { /* sessizce geç */ }
+}
+export function stopSpeak() { speakToken++; if (speechSupported()) window.speechSynthesis.cancel(); }
 
 /* ============================================================
    useStore — the persistent app store hook
 ============================================================ */
+// "auto": telefonun/bilgisayarın koyu-açık tercihini izler
+const darkQuery = () => (typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null);
+export function themeOf(settings) {
+  const th = settings && settings.theme;
+  if (th === "light" || th === "dark") return th;
+  const q = darkQuery();
+  return q && !q.matches ? "light" : "dark";
+}
+export function useTheme(settings) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const q = darkQuery(), f = () => tick((n) => n + 1);
+    if (!q || !q.addEventListener) return;
+    q.addEventListener("change", f);
+    return () => q.removeEventListener("change", f);
+  }, []);
+  return themeOf(settings);
+}
+
 export function useStore() {
   const [state, setState] = useState(loadState);
   const stateRef = useRef(state);
@@ -189,10 +312,8 @@ export function useStore() {
       let sf = s.streakFreeze || { available: 1, lastRefill: "", justFroze: false };
       const wk = weekKey(t);
       if (sf.lastRefill !== wk) sf = { ...sf, available: Math.min(2, (sf.available || 0) + 1), lastRefill: wk };
-      if (s.streak.last === t) {
-        return sf === s.streakFreeze ? s : { ...s, streakFreeze: sf };
-      }
       const d = dayDiff(s.streak.last, t);
+      if (d <= 0) return sf === s.streakFreeze ? s : { ...s, streakFreeze: sf };   // aynı gün (ya da saat dilimi geri aldı)
       let count, froze = false;
       if (s.streak.last == null) count = 1;
       else if (d === 1) count = s.streak.count + 1;
@@ -270,12 +391,27 @@ export function useStore() {
 
   const setLevel = useCallback((lv) => update((s) => ({ ...s, level: lv })), [update]);
 
-  const gradeCard = useCallback((cardId, grade) => {
+  const gradeCard = useCallback((cardId, grade, aka) => {
     update((s) => {
-      const card = schedule(s.srs[cardId], grade);
+      const card = schedule(cardOf(s.srs, { id: cardId, aka }), grade);
       return { ...s, srs: { ...s.srs, [cardId]: card } };
     });
   }, [update]);
+
+  // kelimeleri tekrar destesine ekle (Konuşma Sınavı raporundan); zaten destede olana dokunma
+  const addWords = useCallback((ids) => update((s) => {
+    const add = (ids || []).filter((id) => !s.srs[id]);
+    if (!add.length) return s;
+    const srs = { ...s.srs };
+    for (const id of add) srs[id] = newCard();
+    return { ...s, srs };
+  }), [update]);
+
+  // bir konuşma sınavının ölçümlerini geçmişe yaz (en son 60 deneme)
+  const recordSpeaking = useCallback((run) => update((s) => {
+    const runs = [...((s.speaking && s.speaking.runs) || []), run].slice(-60);
+    return { ...s, speaking: { runs } };
+  }), [update]);
 
   const markDone = useCallback((key) => update((s) => ({ ...s, done: { ...s.done, [key]: true } })), [update]);
 
@@ -306,7 +442,7 @@ export function useStore() {
 
   const resetProgress = useCallback(() => setState(defaultState()), []);
 
-  return { state, touchStreak, clearFreezeNotice, award, bumpDaily, addProgress, setDailyGoal, clearGoalCelebration, unlockAchievements, seedAchievements, recordTopic, setLevel, gradeCard, markDone, recordStat, addFocusMinutes, noteSupportShown, dismissSupport, setSetting, resetProgress };
+  return { state, touchStreak, clearFreezeNotice, award, bumpDaily, addProgress, setDailyGoal, clearGoalCelebration, unlockAchievements, seedAchievements, recordTopic, setLevel, gradeCard, markDone, recordStat, addWords, recordSpeaking, addFocusMinutes, noteSupportShown, dismissSupport, setSetting, resetProgress };
 }
 
 /* ============================================================
@@ -383,12 +519,56 @@ export function analyzeWriting(text, item, lang = "tr") {
   return { wc, sc, pc, avgLen, longSentences, linkersUsed, repeats, band, notes, minW };
 }
 
-export const AI_MODEL = "claude-sonnet-4-6";
-export async function scoreWithAI({ text, item, apiKey, model = AI_MODEL, lang = "tr" }) {
+/* Model zinciri: ilki çalışmazsa (ad emekli olduysa / parametre reddedildiyse) sıradaki denenir.
+   Yeni modeller cevaptan önce düşünür ve bu da max_tokens'tan yer: `pad` o payı ekler. */
+export const AI_CHAIN = [
+  { model: "claude-sonnet-5-6", pad: 2400, extra: { output_config: { effort: "low" } } },
+  { model: "claude-sonnet-4-6", pad: 0, extra: {} },
+];
+export async function askClaude({ system, user, apiKey, maxTokens = 1024 }) {
+  let last = null;
+  for (const m of AI_CHAIN) {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true",
+      },
+      body: JSON.stringify({ model: m.model, max_tokens: maxTokens + m.pad, system, messages: [{ role: "user", content: user }], ...m.extra }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const txt = (data.content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
+      if (txt) return txt;
+      last = new Error("API · " + (data.stop_reason || "empty"));
+      continue;
+    }
+    let detail = "";
+    try { const j = await res.json(); detail = (j.error && j.error.message) || ""; } catch (e) { /* gövde yok */ }
+    last = new Error("API " + res.status + (detail ? " · " + detail : ""));
+    if (res.status !== 404 && res.status !== 400) break;   // anahtar/kota sorunu: başka model denemenin anlamı yok
+  }
+  throw last;
+}
+
+export async function scoreWithAI({ text, item, apiKey, lang = "tr" }) {
   const isToefl = item && item.exam && item.exam.includes("TOEFL");
-  const exam = isToefl ? "TOEFL iBT" : (item && item.exam && item.exam.includes("IELTS") ? "IELTS Academic" : "akademik İngilizce (IELTS/TOEFL)");
-  const scale = isToefl ? "0-30 (TOEFL Writing ölçeği)" : "0-9 (IELTS band)";
-  const sys = lang === "en"
+  const isIelts = item && item.exam && item.exam.includes("IELTS");
+  const exam = isToefl && !isIelts ? "TOEFL iBT" : isIelts ? "IELTS Academic" : (lang === "en" ? "academic English" : "akademik İngilizce");
+  const user =
+    "GÖREV TÜRÜ: " + (item ? item.type : "") + "\nSORU: " + (item ? item.prompt : "") +
+    "\n\nÖĞRENCİ CEVABI:\n" + text;
+  // görev kendi çıktı biçimini tarif ediyorsa (Puan: X/30, X/10) rubrik başlıklarını dayatma
+  if (item && item.brief) {
+    const system = lang === "en"
+      ? "You are an experienced " + exam + " examiner. Follow the output format requested in the task exactly. Write feedback in ENGLISH, brief and concrete."
+      : "Sen deneyimli bir " + exam + " değerlendiricisisin. Görevde istenen çıktı biçimine aynen uy. Geri bildirimi TÜRKÇE, kısa ve somut yaz.";
+    return askClaude({ system, user, apiKey });
+  }
+  const scale = isToefl && !isIelts ? "0-5 (TOEFL iBT 2026 yazma rubriği)" : "0-9 (IELTS band)";
+  const system = lang === "en"
     ? "You are an experienced " + exam + " writing examiner. Evaluate how well the student met the task. " +
       "Write all feedback in ENGLISH; use English wrong→right pairs in correction examples. Be brief and concrete. " +
       "Answer with exactly these headings:\n" +
@@ -401,32 +581,7 @@ export async function scoreWithAI({ text, item, apiKey, model = AI_MODEL, lang =
       "1) Tahmini puan [" + scale + "] (tek satır gerekçe)\n" +
       "2) Görev Karşılama\n3) Tutarlılık & Bağdaşıklık\n4) Sözcük Dağarcığı\n" +
       "5) Dilbilgisi & Doğruluk\n6) Düzeltilecek 3 somut hata (yanlış → doğru)\n7) Sonraki sefer için 2 öneri";
-  const user =
-    "GÖREV TÜRÜ: " + (item ? item.type : "") + "\nSORU: " + (item ? item.prompt : "") +
-    "\n\nÖĞRENCİ CEVABI:\n" + text;
-
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-api-key": apiKey,
-      "anthropic-version": "2023-06-01",
-      "anthropic-dangerous-direct-browser-access": "true",
-    },
-    body: JSON.stringify({
-      model,
-      max_tokens: 1024,
-      system: sys,
-      messages: [{ role: "user", content: user }],
-    }),
-  });
-  if (!res.ok) {
-    let detail = "";
-    try { const j = await res.json(); detail = (j.error && j.error.message) || ""; } catch (e) {}
-    throw new Error("API " + res.status + (detail ? " · " + detail : ""));
-  }
-  const data = await res.json();
-  return (data.content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
+  return askClaude({ system, user, apiKey, maxTokens: 1400 });
 }
 
 /* ============================================================
@@ -478,6 +633,7 @@ const _validParaphrase = (p) => _isStr(p.id) && _isStr(p.lv) && _isStr(p.source)
 const _validErrorhunt = (e) => _isStr(e.id) && _isStr(e.lv) && _isStr(e.text) &&
   Array.isArray(e.errors) && e.errors.length >= 1 &&
   e.errors.every((x) => _isStr(x.find) && _isStr(x.fix) && _isStr(x.tr));
+const _validConnector = (c) => _isStr(c.id) && _isStr(c.lv) && _isStr(c.left) && _isStr(c.right) && _validOpts4(c.opts, c.ans);
 const _validGrammar = (g) => _isStr(g.id) && _isStr(g.lv) && _isStr(g.title) && _isStr(g.exp) && _validItems(g.items);
 const _validWriting = (w) => _isStr(w.id) && _isStr(w.lv) && _isStr(w.type) && _isStr(w.prompt) && Number.isInteger(w.minWords);
 
@@ -491,29 +647,68 @@ function mergeById(target, incoming, validate) {
   return n;
 }
 
+/* Kelimeler id'ye göre değil KELİMEYE göre tekilleşir: çekirdek listedeki "water" ile
+   content.json'daki "water" iki ayrı kart olmasın. Aynı kelime + aynı tür ise yeni kart
+   açılmaz; güncel seviye/karşılık alınır, eski id (ve ilerleme) korunur. */
+const _posSet = (pos) => new Set(String(pos || "").toLowerCase().match(/[a-z]+/g) || []);
+const _samePos = (a, b) => { const A = _posSet(a.pos), B = _posSet(b.pos); if (!A.size || !B.size) return true; for (const x of A) if (B.has(x)) return true; return false; };
+const _wkey = (w) => String(w || "").trim().toLowerCase();
+export function mergeVocab(target, incoming) {
+  if (!Array.isArray(incoming)) return 0;
+  const have = new Set(), byWord = new Map();
+  const index = (v) => { have.add(v.id); (v.aka || []).forEach((k) => have.add(k)); const k = _wkey(v.w); if (byWord.has(k)) byWord.get(k).push(v); else byWord.set(k, [v]); };
+  target.forEach(index);
+  let n = 0;
+  for (const item of incoming) {
+    if (!item || !_validVocab(item) || have.has(item.id)) continue;
+    const twin = (byWord.get(_wkey(item.w)) || []).find((x) => _samePos(x, item));
+    if (twin) {
+      twin.aka = [...(twin.aka || []), item.id]; have.add(item.id);
+      twin.lv = item.lv; twin.tr = item.tr; twin.pos = item.pos || twin.pos; if (item.ex) twin.ex = item.ex;
+      continue;
+    }
+    target.push(item); index(item); n++;
+  }
+  return n;
+}
+
+// "no-cache" = "değişti mi?" diye sor; değişmediyse ~1,4 MB yeniden inmez (304).
+// Bağlantı yoksa ya da GitHub yoğunsa tarayıcıdaki son sağlam kopyayla devam et.
+async function fetchContent(url) {
+  try {
+    const res = await fetch(url, { cache: "no-cache" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.json();
+  } catch (e) {
+    let old = null;
+    try { old = await fetch(url, { cache: "force-cache" }); } catch { /* önbellekte de yok */ }
+    if (!old || !old.ok) throw e;
+    return old.json();
+  }
+}
+
 // fetch + merge; mutates the catalog arrays in place (modules read them live)
 export async function loadExternalContent(url) {
-  const report = { vocab: 0, listening: 0, articles: 0, cloze: 0, restate: 0, oddout: 0, dialogue: 0, paracomp: 0, translate: 0, toeflint: 0, paraphrase: 0, errorhunt: 0, grammar: 0, writing: 0, total: 0, error: null };
+  const report = { total: 0, error: null };
   if (!url) { report.error = "no-url"; return report; }
+  const SOURCES = [
+    ["listening", LISTENING, _validListening], ["articles", ARTICLES, _validArticle],
+    ["cloze", CLOZE, _validCloze], ["acloze", ACLOZE, _validCloze],
+    ["restate", RESTATE, _validRestate], ["oddout", ODDOUT, _validOddout], ["oddxray", ODDXRAY, _validOddout],
+    ["dialogue", DIALOGUE, _validDialogue], ["paracomp", PARACOMP, _validParacomp],
+    ["translate", TRANSLATE, _validTranslate], ["connector", CONNECTOR, _validConnector],
+    ["toeflIntegrated", TOEFL_INTEGRATED, _validToeflInt], ["toeflint", TOEFL_INTEGRATED, _validToeflInt],
+    ["paraphrase", PARAPHRASE, _validParaphrase], ["errorhunt", ERRORHUNT, _validErrorhunt],
+    ["grammar", GRAMMAR, _validGrammar], ["writing", WRITING, _validWriting],
+  ];
   try {
-    const res = await fetch(url, { cache: "no-store" });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const data = await res.json();
-    report.vocab = mergeById(VOCAB, data.vocab, _validVocab);
-    report.listening = mergeById(LISTENING, data.listening, _validListening);
-    report.articles = mergeById(ARTICLES, data.articles, _validArticle);
-    report.cloze = mergeById(CLOZE, data.cloze, _validCloze);
-    report.restate = mergeById(RESTATE, data.restate, _validRestate);
-    report.oddout = mergeById(ODDOUT, data.oddout, _validOddout);
-    report.dialogue = mergeById(DIALOGUE, data.dialogue, _validDialogue);
-    report.paracomp = mergeById(PARACOMP, data.paracomp, _validParacomp);
-    report.translate = mergeById(TRANSLATE, data.translate, _validTranslate);
-    report.toeflint = mergeById(TOEFL_INTEGRATED, data.toeflIntegrated, _validToeflInt);
-    report.paraphrase = mergeById(PARAPHRASE, data.paraphrase, _validParaphrase);
-    report.errorhunt = mergeById(ERRORHUNT, data.errorhunt, _validErrorhunt);
-    report.grammar = mergeById(GRAMMAR, data.grammar, _validGrammar);
-    report.writing = mergeById(WRITING, data.writing, _validWriting);
-    report.total = report.vocab + report.listening + report.articles + report.cloze + report.restate + report.oddout + report.dialogue + report.paracomp + report.translate + report.toeflint + report.paraphrase + report.errorhunt + report.grammar + report.writing;
+    const data = await fetchContent(url);
+    report.vocab = mergeVocab(VOCAB, data.vocab);
+    report.total += report.vocab;
+    for (const [key, target, valid] of SOURCES) {
+      const n = mergeById(target, data[key], valid);
+      report[key] = n; report.total += n;
+    }
   } catch (e) { report.error = (e && e.message) || "yükleme hatası"; }
   return report;
 }
