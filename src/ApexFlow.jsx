@@ -3,22 +3,28 @@
    Persistent store + placement gate + catalog routing.
    Session combo/flow lives here; XP/streak/SRS persist via useStore.
 ============================================================ */
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { Styles } from "./styles.jsx";
-import { useStore, loadExternalContent, CONTENT_URL, SUPPORT_URL } from "./lib.js";
+import { useStore, useTheme, loadExternalContent, CONTENT_URL, SUPPORT_URL } from "./lib.js";
+import { skillOf } from "./catalog.js";
 import { LangContext, t } from "./i18n.js";
 import {
   TopHUD, Catalog, Placement, VocabReview, WordListRoom, GrammarHub, TopicLibrary,
   ListeningRoom, WritingStudio, LexicalArena, ReadingMatrix,
-  SyntaxForge, PressureCooker, ArticleRoom, ClozeRoom, RestateRoom, OddoutRoom,
-  DialogueRoom, ParacompRoom, TranslateRoom, ToeflIntegratedRoom, MockRoom,
+  SyntaxForge, PressureCooker, ArticleRoom, ClozeRoom, DeckRoom, ConnectorRoom, ToeflIntegratedRoom, MockRoom,
   ParaphraseRoom, ErrorHuntRoom, FocusBar, SupportContext, SupportModal, ToastContext,
 } from "./modules.jsx";
+import { SpeakExamRoom } from "./speaking.jsx";
+
+const DECKS = ["restate", "oddout", "oddxray", "dialogue", "paracomp", "translate"];
 
 export default function ApexFlow() {
   const store = useStore();
   const { state } = store;
   const lang = (state.settings && state.settings.lang) || "tr";
+
+  // sayfa dili arayüzle aynı olsun: ekran okuyucu doğru okur, büyük harfe çevirmede i→İ olur
+  useEffect(() => { document.documentElement.lang = lang === "en" ? "en" : "tr"; }, [lang]);
 
   const [supportOpen, setSupportOpen] = useState(false);
   const openSupport = SUPPORT_URL ? () => setSupportOpen(true) : null;
@@ -28,11 +34,10 @@ export default function ApexFlow() {
 
   // session-only flow state (resets per module / per session)
   const [combo, setCombo] = useState(0);
-  const [maxCombo, setMaxCombo] = useState(0);
   const [lastGain, setLastGain] = useState(0);
-  const [flash, setFlash] = useState(null); // 'ok' | 'no'
   const gainTimer = useRef(null);
   const flow = combo >= 3;
+  const theme = useTheme(state.settings);
 
   // external content (content.json) — load at startup / on URL change / on manual refresh
   const [contentMsg, setContentMsg] = useState("");
@@ -69,6 +74,7 @@ export default function ApexFlow() {
   // ---- browser History API: back button navigates screens instead of leaving the site ----
   useEffect(() => {
     if (typeof window === "undefined") return;
+    if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
     // seed a base entry for the catalog so the back button has somewhere to land
     if (!window.history.state || !window.history.state.view) {
       window.history.replaceState({ view: "catalog", ctx: {} }, "");
@@ -100,20 +106,17 @@ export default function ApexFlow() {
       const gain = points * (combo >= 3 ? 2 : 1);
       const nc = combo + 1;
       setCombo(nc);
-      setMaxCombo((m) => Math.max(m, nc));
       setLastGain(gain);
-      setFlash("ok");
       store.award(points, true, combo);
       store.touchStreak();
     } else {
       setCombo(0);
       setLastGain(0);
-      setFlash("no");
       store.award(points, false, 0);
     }
     store.addProgress(1);   // every attempt counts toward the daily goal + weekly log
     if (gainTimer.current) clearTimeout(gainTimer.current);
-    gainTimer.current = setTimeout(() => { setLastGain(0); setFlash(null); }, 900);
+    gainTimer.current = setTimeout(() => setLastGain(0), 900);
   }
 
   // gentle, auto-dismissing celebration toasts (achievements, goal, freeze)
@@ -131,9 +134,13 @@ export default function ApexFlow() {
   function applyNav(key, c) {
     setCtx(c || {});
     setView(key);
-    setCombo(0); setLastGain(0); setFlash(null);
+    setCombo(0); setLastGain(0);
   }
+  // modüle girince en üstten başla; ana ekrana dönünce kaldığın karoya in
+  const homeY = useRef(0);
+  useLayoutEffect(() => { window.scrollTo(0, view === "catalog" ? homeY.current : 0); }, [view]);
   function go(key, c = {}) {
+    if (view === "catalog") homeY.current = window.scrollY;
     applyNav(key, c);
     if (typeof window !== "undefined") window.history.pushState({ view: key, ctx: c }, "");
   }
@@ -148,27 +155,21 @@ export default function ApexFlow() {
       if (typeof window !== "undefined") window.history.pushState({ view: "catalog", ctx: {} }, "");
     }
   }
-  function resetSession() { setCombo(0); setMaxCombo(0); setLastGain(0); setFlash(null); }
 
   // ---- placement gate: no level yet => take the test first ----
   if (state.level === null) {
     return (
       <LangContext.Provider value={lang}>
-        <div className={"af-root " + (state.settings.theme === "light" ? "is-light " : "")}>
+        <div className={"af-root is-" + theme}>
           <Styles />
-          <div className="af-bg" />
-          <div className="af-scan" />
-          <div className="af-stage">
-            <Placement onDone={(lv) => { store.setLevel(lv); store.touchStreak(); setView("catalog"); }}
-              onLang={(l) => store.setSetting("lang", l)} />
-          </div>
-          <div className="af-foot">{t(lang, "app.footPlace")}</div>
+          <Placement onDone={(lv) => { store.setLevel(lv); store.touchStreak(); setView("catalog"); window.scrollTo(0, 0); }}
+            onLang={(l) => store.setSetting("lang", l)} />
+          <footer className="af-foot">{t(lang, "app.footPlace")}</footer>
         </div>
       </LangContext.Provider>
     );
   }
 
-  const themeCls = state.settings.theme === "light" ? "is-light " : "";
   const level = ctx.level || state.level;
   const isMock = view === "mock";
 
@@ -176,10 +177,8 @@ export default function ApexFlow() {
     <LangContext.Provider value={lang}>
     <ToastContext.Provider value={pushToast}>
     <SupportContext.Provider value={openSupport}>
-    <div className={"af-root " + themeCls + (flow ? "af-flow " : "") + (flash ? "af-flash-" + flash : "") + (isMock ? "af-mockmode " : "")}>
+    <div className={"af-root is-" + theme}>
       <Styles />
-      <div className="af-bg" />
-      <div className="af-scan" />
 
       {toasts.length ? (
         <div className="af-toasts">
@@ -189,23 +188,21 @@ export default function ApexFlow() {
         </div>
       ) : null}
 
-      {!isMock ? <TopHUD xp={state.xp} combo={combo} maxCombo={maxCombo} flow={flow} lastGain={lastGain} onReset={resetSession} /> : null}
+      {!isMock ? <TopHUD store={store} home={view === "catalog"} combo={combo} flow={flow} lastGain={lastGain} onHome={() => (view === "catalog" ? window.scrollTo(0, 0) : home())} /> : null}
       {!isMock && focus ? <FocusBar remainingMs={remainingMs} distractions={distractions} durationMin={focus.durationMin} onEnd={endFocus} /> : null}
 
-      <div className="af-stage">
-        {view === "catalog" && <Catalog store={store} go={go} content={{ msg: contentMsg, reload: reloadContent }} onFocus={startFocus} />}
+      {view === "catalog" && <Catalog store={store} go={go} content={{ msg: contentMsg, reload: reloadContent }} onFocus={startFocus} />}
+      {view !== "catalog" ? <main className={"af-stage p-" + skillOf(view)}>
         {view === "vocab" && <VocabReview store={store} onBack={home} />}
         {view === "wordlist" && <WordListRoom store={store} onBack={home} />}
         {view === "grammar" && <GrammarHub level={level} store={store} award={award} onBack={home} />}
         {view === "topics" && <TopicLibrary store={store} award={award} onBack={home} initialTopic={ctx.topicId} />}
         {view === "listening" && <ListeningRoom level={level} store={store} award={award} onBack={home} />}
         {view === "articles" && <ArticleRoom level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />}
-        {view === "cloze" && <ClozeRoom level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />}
-        {view === "restate" && <RestateRoom level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />}
-        {view === "oddout" && <OddoutRoom level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />}
-        {view === "dialogue" && <DialogueRoom level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />}
-        {view === "paracomp" && <ParacompRoom level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />}
-        {view === "translate" && <TranslateRoom level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />}
+        {(view === "cloze" || view === "acloze") && <ClozeRoom key={view} kind={view} level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />}
+        {DECKS.includes(view) && <DeckRoom key={view} kind={view} level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />}
+        {view === "connector" && <ConnectorRoom level={level} store={store} award={award} onBack={home} />}
+        {view === "speakexam" && <SpeakExamRoom store={store} award={award} onBack={home} exam={ctx.exam} />}
         {view === "toeflint" && <ToeflIntegratedRoom level={level} store={store} award={award} onBack={home} />}
         {view === "paraphrase" && <ParaphraseRoom level={level} store={store} award={award} onBack={home} />}
         {view === "errorhunt" && <ErrorHuntRoom level={level} store={store} award={award} onBack={home} />}
@@ -215,10 +212,10 @@ export default function ApexFlow() {
         {view === "syntax" && <SyntaxForge onBack={home} award={award} />}
         {view === "speaking" && <PressureCooker onBack={home} award={award} />}
         {view === "mock" && <MockRoom level={level} store={store} onBack={home} />}
-      </div>
+      </main> : null}
 
-      {!isMock ? (
-        <div className="af-foot">{t(lang, "app.foot", { lv: state.level })}</div>
+      {view === "catalog" ? (
+        <footer className="af-foot">{t(lang, "app.foot", { lv: state.level })}</footer>
       ) : null}
 
       {supportOpen ? <SupportModal onClose={() => setSupportOpen(false)} /> : null}

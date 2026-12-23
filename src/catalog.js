@@ -695,6 +695,57 @@ export const WRITING = [
     tips: "Nüanslı bir pozisyon al (kısmen evet/hayır). Karşı argümanı kabul edip çürüt (Admittedly… Nevertheless…). Soyut iddiayı somut örnekle bağla.",
     structure: "Giriş (çerçeve + tez) → Devlet desteği lehine → Karşı görüş + çürütme → Sentez/Sonuç.",
   },
+
+  /* — TOEFL iBT 2026: Write an Email — */
+  {
+    id: "w_t26_laptop", lv: "B2", exam: ["TOEFL"], type: "TOEFL 2026 · E-posta", type_en: "TOEFL 2026 · Email", minWords: 80,
+    prompt: "You borrowed a laptop from the university library for one week. On the second day, the screen stopped working. Write an email to Ms. Alvarez at the equipment desk. In your email: (1) describe what happened to the laptop, (2) explain why you need a working computer this week, (3) ask for a specific solution.",
+    tips: "Üç maddenin üçünü de karşıla; değerlendirmede ilk bakılan bu. Selamlama ve kapanış olsun, ton kibar ama net kalsın. İsteği dolaylı kur: 'Would it be possible to…', 'I would be grateful if…'.",
+    tips_en: "Cover all three points; that is what is checked first. Open and close politely and keep the tone clear. Make the request indirect: 'Would it be possible to…', 'I would be grateful if…'.",
+    structure: "Dear Ms. Alvarez → neden yazdığın (1 cümle) → ne oldu → bu hafta neden lazım → somut istek → teşekkür + isim.",
+    structure_en: "Dear Ms. Alvarez → why you are writing (1 sentence) → what happened → why you need it this week → a specific request → thanks + name.",
+  },
+  {
+    id: "w_t26_groupwork", lv: "B2", exam: ["TOEFL"], type: "TOEFL 2026 · E-posta", type_en: "TOEFL 2026 · Email", minWords: 80,
+    prompt: "You are working on a group project for a history class. One member, Daniel, has missed two meetings and has not sent his part. The presentation is in five days. Write an email to Daniel. In your email: (1) mention the meetings he missed, (2) explain how this affects the group, (3) suggest a way for him to catch up.",
+    tips: "Suçlamadan sitem etmek hedef: 'I noticed that…', 'We were a little worried…'. Arkadaşına yazıyorsun; resmî değil ama saygılı. Öneriyi gün ve iş vererek somutlaştır.",
+    tips_en: "Aim to raise the problem without blaming: 'I noticed that…', 'We were a little worried…'. You are writing to a classmate: not formal, but respectful. Make the suggestion concrete with a day and a task.",
+    structure: "Hi Daniel → fark ettiğin durum → gruba etkisi → öneri (ne, ne zaman) → olumlu kapanış.",
+    structure_en: "Hi Daniel → what you noticed → effect on the group → suggestion (what, when) → a friendly close.",
+  },
+  {
+    id: "w_t26_noise", lv: "C1", exam: ["TOEFL"], type: "TOEFL 2026 · E-posta", type_en: "TOEFL 2026 · Email", minWords: 80,
+    prompt: "Construction next to your dormitory begins at six every morning, and you have final exams in two weeks. Write an email to the housing office. In your email: (1) describe the situation and how long it has lasted, (2) explain how it affects you and other students, (3) propose a realistic compromise.",
+    tips: "C1 farkı uzlaşma önerisinde çıkar: tek taraflı talep yerine iki tarafı düşünen bir çözüm yaz ('Even a later start during the exam period would make a real difference'). Abartma, örnek ver.",
+    tips_en: "The C1 difference shows in the compromise: instead of a one-sided demand, offer something that works for both ('Even a later start during the exam period would make a real difference'). Do not exaggerate; give an example.",
+    structure: "Dear Housing Office → durum + süre → etkisi (sen + diğerleri) → uzlaşma önerisi → cevap beklentisi + isim.",
+    structure_en: "Dear Housing Office → situation + duration → effect (you + others) → compromise → expected reply + name.",
+  },
+  /* — TOEFL iBT 2026: Write for an Academic Discussion — */
+  {
+    id: "w_t26_museums", lv: "B2", exam: ["TOEFL"], type: "TOEFL 2026 · Akademik Tartışma", type_en: "TOEFL 2026 · Academic Discussion", minWords: 100,
+    prompt: "Your professor is teaching a class on cultural policy and writes: \"Many national museums are free, while others charge an entrance fee. Should public museums be free for everyone? Why or why not?\"\n\nMaya: I think they should be free. When there is no ticket, people drop in for half an hour, and that is how habits begin.\n\nTomas: I disagree. Free entry sounds generous, but museums then depend on the government, and their budgets are the first to be cut.\n\nWrite a post that gives your opinion and adds to the discussion.",
+    tips: "Kendi görüşünü ilk cümlede söyle, sonra bir arkadaşın dediğine değin ama tekrarlama: 'While Tomas is right that…, he overlooks…'. Bir gerekçe + bir örnek yeter; liste yapma.",
+    tips_en: "State your view in the first sentence, then refer to a classmate without repeating them: 'While Tomas is right that…, he overlooks…'. One reason plus one example is enough; do not make a list.",
+    structure: "Görüş → bir arkadaşa bağlan → yeni gerekçe + örnek → kısa kapanış.",
+    structure_en: "Your view → link to a classmate → a new reason + example → a short close.",
+  },
+  {
+    id: "w_t26_languages", lv: "C1", exam: ["TOEFL"], type: "TOEFL 2026 · Akademik Tartışma", type_en: "TOEFL 2026 · Academic Discussion", minWords: 100,
+    prompt: "Your professor is teaching a class on education and writes: \"Translation software is now fast, cheap and surprisingly accurate. Should universities still require students to learn a foreign language?\"\n\nAisha: Yes. A language changes how you see the world, and software cannot do that for you.\n\nLeo: I am not convinced. Those hours could go to statistics or programming, which most graduates will use every week.\n\nWrite a post that gives your opinion and adds to the discussion.",
+    tips: "Yeni bir açı getir: maliyet, eşitlik, araştırma, güven. Karşı görüşü önce adil özetle, sonra yanıtla (Admittedly… / That said…). Soyut kalma, bir durum anlat.",
+    tips_en: "Bring a new angle: cost, fairness, research, trust. Summarise the other side fairly before you answer it (Admittedly… / That said…). Avoid staying abstract; describe a situation.",
+    structure: "Tez → karşı görüşü kabul + yanıt → yeni açı + örnek → sonuç cümlesi.",
+    structure_en: "Thesis → concede + answer → a new angle + example → closing line.",
+  },
+  {
+    id: "w_t26_cities", lv: "C1", exam: ["TOEFL"], type: "TOEFL 2026 · Akademik Tartışma", type_en: "TOEFL 2026 · Academic Discussion", minWords: 100,
+    prompt: "Your professor is teaching a class on urban history and writes: \"When an old neighbourhood is restored, rents often rise and long-time residents move out. Is restoration still worth it?\"\n\nPriya: Without restoration these buildings would simply collapse, so doing nothing is not a neutral choice.\n\nMarcus: But a neighbourhood is its people. If they leave, you have saved the walls and lost the place.\n\nWrite a post that gives your opinion and adds to the discussion.",
+    tips: "İki tarafın da haklı olduğu yeri göster, sonra koşullu bir tez kur: 'Restoration is worth it only if…'. Koşullu tez hem nüans hem gramer çeşitliliği kazandırır.",
+    tips_en: "Show where each side has a point, then build a conditional thesis: 'Restoration is worth it only if…'. A conditional thesis gives you both nuance and grammatical range.",
+    structure: "Koşullu tez → her iki tarafın haklı yanı → koşulu somutlaştıran örnek → sonuç.",
+    structure_en: "Conditional thesis → what each side gets right → an example that makes the condition concrete → conclusion.",
+  },
 ];
 
 /* ============================================================
@@ -705,22 +756,22 @@ export const EXAMS = [
     skills: ["Listening", "Reading", "Writing", "Speaking"],
     blurb: "Dört beceri. Reading: T/F/NG, başlık eşleme, cümle yerleştirme. Writing Task 1+2. Speaking üç bölüm.",
     blurb_en: "Four skills. Reading: T/F/NG, heading matching, sentence insertion. Writing Task 1+2. Speaking in three parts.",
-    modules: ["reading", "listening", "writing", "speaking", "lexical"] },
-  { id: "TOEFL", name: "TOEFL iBT", status: "active", scoring: "0–120 (her bölüm 0–30)", scoring_en: "0–120 (0–30 per section)",
-    skills: ["Reading", "Listening", "Speaking", "Writing"],
-    blurb: "Akademik dört beceri; bütünleşik (integrated) konuşma ve yazma görevleri.",
-    blurb_en: "Four academic skills; integrated speaking and writing tasks.",
-    modules: ["toeflint", "paraphrase", "errorhunt", "reading", "listening", "speaking", "writing", "lexical", "mock"] },
+    modules: ["speakexam", "reading", "listening", "writing", "speaking", "lexical", "connector"] },
+  { id: "TOEFL", name: "TOEFL iBT", status: "active", scoring: "1–6 (Ocak 2028'e dek 0–120 karşılığı da verilir)", scoring_en: "1–6 (0–120 equivalent also reported until January 2028)",
+    skills: ["Reading", "Listening", "Writing", "Speaking"],
+    blurb: "21 Ocak 2026'da yenilendi. Konuşma: 7 cümleyi dinle-tekrarla + 4 soruluk mülakat. Yazma: cümle kurma, e-posta, akademik tartışma. Eski bütünleşik (integrated) görevler sınavdan kalktı.",
+    blurb_en: "Redesigned on 21 January 2026. Speaking: listen and repeat 7 sentences + a 4-question interview. Writing: build a sentence, an email, an academic discussion. The old integrated tasks are gone.",
+    modules: ["speakexam", "writing", "listening", "reading", "articles", "paraphrase", "errorhunt", "connector", "lexical", "mock", "toeflint"] },
   { id: "YDS", name: "YDS / e-YDS", status: "active", scoring: "0–100 · 80 soru", scoring_en: "0–100 · 80 questions",
     skills: ["Kelime", "Gramer", "Çeviri", "Okuma"], skills_en: ["Vocabulary", "Grammar", "Translation", "Reading"],
     blurb: "Tamamen çoktan seçmeli — konuşma/yazma/dinleme YOK. Kelime, gramer, cloze, çeviri (TR↔EN), paragraf tamamlama, anlamca en yakın cümle, akışı bozan cümle, diyalog tamamlama.",
     blurb_en: "Fully multiple-choice — NO speaking/writing/listening. Vocabulary, grammar, cloze, translation (TR↔EN), paragraph completion, closest in meaning, irrelevant sentence, dialogue completion.",
-    modules: ["cloze", "restate", "oddout", "dialogue", "paracomp", "translate", "errorhunt", "grammar", "lexical", "articles", "mock"] },
+    modules: ["cloze", "acloze", "connector", "restate", "oddout", "oddxray", "dialogue", "paracomp", "translate", "errorhunt", "grammar", "lexical", "articles", "mock"] },
   { id: "YOKDIL", name: "YÖKDİL (Fen · Sağlık · Sosyal)", name_en: "YÖKDİL (Science · Health · Social)", status: "active", scoring: "0–100 · 80 soru", scoring_en: "0–100 · 80 questions", fieldFilter: true,
     skills: ["Kelime", "Gramer", "Okuma"], skills_en: ["Vocabulary", "Grammar", "Reading"],
     blurb: "YDS formatına benzer; alanına göre (Fen, Sağlık, Sosyal) terim ağırlıklı. Akademik personel ve TUS/DUS dil şartı için de kullanılır.",
     blurb_en: "Similar to the YDS format; terminology-heavy by field (Science, Health, Social). Also used for academic staff and TUS/DUS language requirements.",
-    modules: ["cloze", "restate", "oddout", "dialogue", "paracomp", "translate", "errorhunt", "grammar", "lexical", "articles", "mock"] },
+    modules: ["cloze", "acloze", "connector", "restate", "oddout", "oddxray", "dialogue", "paracomp", "translate", "errorhunt", "grammar", "lexical", "articles", "mock"] },
   { id: "GENEL", name: "Sıfırdan İngilizce", name_en: "English from Scratch", status: "active", scoring: "CEFR A1→C2",
     skills: ["Gramer", "Kelime", "Dinleme", "Okuma"], skills_en: ["Grammar", "Vocabulary", "Listening", "Reading"],
     blurb: "Sınavdan bağımsız temel. Seviye testiyle başla; A1’den ilerle ya da eksik temelini kapat.",
@@ -728,29 +779,45 @@ export const EXAMS = [
     modules: ["grammar", "vocab", "listening", "reading", "mock"] },
 ];
 
+/* Ana ekrandaki gruplar. id aynı zamanda beceri boyasının adıdır (theme.js > PAINT).
+   Yeni modül eklerken buraya da yazılmalı; test her modülün tam bir grupta olduğunu denetler. */
+export const SKILLS = [
+  { id: "kelime", tr: "Kelime", en: "Vocabulary", mods: ["vocab", "wordlist", "lexical"] },
+  { id: "gramer", tr: "Gramer", en: "Grammar", mods: ["grammar", "topics", "cloze", "acloze", "connector", "errorhunt", "syntax"] },
+  { id: "okuma", tr: "Okuma", en: "Reading", mods: ["articles", "reading", "restate", "oddout", "oddxray", "paracomp", "dialogue"] },
+  { id: "ses", tr: "Dinleme ve konuşma", en: "Listening and speaking", mods: ["speakexam", "listening", "speaking"] },
+  { id: "yazma", tr: "Yazma ve çeviri", en: "Writing and translation", mods: ["writing", "paraphrase", "translate", "toeflint"] },
+  { id: "sinav", tr: "Deneme", en: "Mock exam", mods: ["mock"] },
+];
+export const skillOf = (k) => (SKILLS.find((g) => g.mods.includes(k)) || SKILLS[0]).id;
+
 /* module registry: maps a module key -> label + which skill/level band it serves */
 export const MODULE_INFO = {
-  vocab:    { name: "Kelime Hazinesi", sub: "aralıklı tekrar (SRS)", minLv: "A1", name_en: "Vocabulary Vault", sub_en: "spaced repetition (SRS)" },
-  wordlist: { name: "Kelime Listesi", sub: "seviye seviye tüm kelimeler", minLv: "A1", name_en: "Word List", sub_en: "all words, level by level" },
-  grammar:  { name: "Gramer Atölyesi", sub: "seviye seviye dilbilgisi", minLv: "A1", name_en: "Grammar Workshop", sub_en: "grammar, level by level" },
-  topics:   { name: "Konu Kütüphanesi", sub: "müfredat görünümü · konu istatistikleri", minLv: "A1", name_en: "Topic Library", sub_en: "syllabus view · per-topic stats" },
-  listening:{ name: "Dinleme Odası", sub: "sesli metin + sorular", minLv: "A2", name_en: "Listening Room", sub_en: "spoken text + questions" },
-  articles: { name: "Okuma Parçaları", sub: "makale + sorular (kolay format)", minLv: "A2", name_en: "Reading Passages", sub_en: "article + questions (easy format)" },
-  cloze:    { name: "Boşluk Doldurma", sub: "YDS/YÖKDİL cloze", minLv: "B2", name_en: "Gap Fill", sub_en: "YDS/YÖKDİL cloze" },
-  restate:  { name: "Anlamca En Yakın Cümle", sub: "YDS · restatement", minLv: "B2", name_en: "Closest in Meaning", sub_en: "YDS · restatement" },
-  oddout:   { name: "Akışı Bozan Cümle", sub: "YDS · irrelevant sentence", minLv: "B2", name_en: "Irrelevant Sentence", sub_en: "YDS · irrelevant sentence" },
-  dialogue: { name: "Diyalog Tamamlama", sub: "YDS · dialogue completion", minLv: "B2", name_en: "Dialogue Completion", sub_en: "YDS · dialogue completion" },
-  paracomp: { name: "Paragraf Tamamlama", sub: "YDS · paragraph completion", minLv: "B2", name_en: "Paragraph Completion", sub_en: "YDS · paragraph completion" },
-  translate:{ name: "Çeviri", sub: "YDS · translation", minLv: "B2", name_en: "Translation", sub_en: "YDS · translation" },
-  toeflint: { name: "TOEFL Integrated", sub: "oku → dinle → yaz/konuş + AI 0–30 puan", minLv: "B2", name_en: "TOEFL Integrated", sub_en: "read → listen → write/speak + AI 0–30 score" },
-  mock:     { name: "Deneme Sınavı", sub: "tam ekran · süreli karışık test", minLv: "B2", name_en: "Mock Exam", sub_en: "full-screen · timed mixed test" },
-  paraphrase:{ name: "Yeniden Yazım", sub: "C1 cümleyi yapısını değiştirerek kur", minLv: "B2", name_en: "Paraphrase", sub_en: "rebuild a C1 sentence with a new structure" },
-  errorhunt: { name: "Hata Avcısı", sub: "paragraftaki gizli gramer hatalarını bul", minLv: "B2", name_en: "Error Hunt", sub_en: "find the hidden grammar errors in a paragraph" },
-  reading:  { name: "Deductive Reading Matrix", sub: "T/F/NG · başlık · X-Ray", minLv: "B2", name_en: "Deductive Reading Matrix", sub_en: "T/F/NG · headings · X-Ray" },
-  lexical:  { name: "Lexical Arena", sub: "süreli eşanlam atışı", minLv: "B2", name_en: "Lexical Arena", sub_en: "timed synonym sprint" },
-  syntax:   { name: "Syntax Forge", sub: "cümle kurma · Writing", minLv: "B2", name_en: "Syntax Forge", sub_en: "sentence building · Writing" },
-  speaking: { name: "120-sn Pressure Cooker", sub: "konuşma görevi", minLv: "B2", name_en: "120-s Pressure Cooker", sub_en: "speaking task" },
-  writing:  { name: "Yazma Stüdyosu", sub: "görev + rubrik", minLv: "A2", name_en: "Writing Studio", sub_en: "task + rubric" },
+  vocab:    { name: "Kelime Hazinesi", sub: "Unutmadan hemen önce tekrar", minLv: "A1", name_en: "Vocabulary Vault", sub_en: "Review just before you forget" },
+  wordlist: { name: "Kelime Listesi", sub: "Bütün kelimeler, seviye seviye", minLv: "A1", name_en: "Word List", sub_en: "Every word, level by level" },
+  grammar:  { name: "Gramer Atölyesi", sub: "Kısa ders, ardından alıştırma", minLv: "A1", name_en: "Grammar Workshop", sub_en: "A short lesson, then practice" },
+  topics:   { name: "Konu Kütüphanesi", sub: "Konu konu doğruluk oranın", minLv: "A1", name_en: "Topic Library", sub_en: "Your accuracy, topic by topic" },
+  speakexam:{ name: "Konuşma Sınavı", sub: "Görevli sorar, sen konuşursun", minLv: "B1", name_en: "Speaking Exam", sub_en: "An examiner asks, you talk" },
+  listening:{ name: "Dinleme Odası", sub: "Sesli metin ve sorular", minLv: "A2", name_en: "Listening Room", sub_en: "Audio passages with questions" },
+  articles: { name: "Okuma Parçaları", sub: "Makale ve sorular", minLv: "A2", name_en: "Reading Passages", sub_en: "Articles with questions" },
+  cloze:    { name: "Boşluk Doldurma", sub: "YDS, YÖKDİL: paragrafta kelime", minLv: "B2", name_en: "Gap Fill", sub_en: "YDS, YÖKDİL: words in a paragraph" },
+  acloze:   { name: "Yapı Boşlukları", sub: "YDS: paragrafta gramer yapısı", minLv: "B2", name_en: "Structure Gaps", sub_en: "YDS: grammar in a paragraph" },
+  connector:{ name: "Bağlaç Savaşları", sub: "90 saniyede 10 bağlaç", minLv: "B2", name_en: "Connector Wars", sub_en: "10 connectors in 90 seconds" },
+  restate:  { name: "Anlamca En Yakın Cümle", sub: "YDS: aynı anlamı bul", minLv: "B2", name_en: "Closest in Meaning", sub_en: "YDS: find the same meaning" },
+  oddout:   { name: "Akışı Bozan Cümle", sub: "YDS: uymayan cümleyi bul", minLv: "B2", name_en: "Irrelevant Sentence", sub_en: "YDS: find the odd sentence" },
+  oddxray:  { name: "Akışı Bozan X-Ray", sub: "Zor sürüm: konu aynı, mantık bozuk", minLv: "C1", name_en: "Irrelevant Sentence X-Ray", sub_en: "Harder: same topic, broken logic" },
+  dialogue: { name: "Diyalog Tamamlama", sub: "YDS: eksik repliği seç", minLv: "B2", name_en: "Dialogue Completion", sub_en: "YDS: pick the missing line" },
+  paracomp: { name: "Paragraf Tamamlama", sub: "YDS: eksik cümleyi seç", minLv: "B2", name_en: "Paragraph Completion", sub_en: "YDS: pick the missing sentence" },
+  translate:{ name: "Çeviri", sub: "YDS: doğru çeviriyi seç", minLv: "B2", name_en: "Translation", sub_en: "YDS: pick the right translation" },
+  toeflint: { name: "Oku, Dinle, Sentezle", sub: "2026 öncesi TOEFL biçimi, akademik pratik için", minLv: "B2", name_en: "Read, Listen, Synthesise", sub_en: "The pre-2026 TOEFL format, for academic practice" },
+  mock:     { name: "Deneme Sınavı", sub: "Süreli, karışık, tam ekran", minLv: "B2", name_en: "Mock Exam", sub_en: "Timed, mixed, full screen" },
+  paraphrase:{ name: "Yeniden Yazım", sub: "Cümleyi başka bir yapıyla yaz", minLv: "B2", name_en: "Paraphrase", sub_en: "Rewrite with a new structure" },
+  errorhunt: { name: "Hata Avcısı", sub: "Paragraftaki gizli hataları bul", minLv: "B2", name_en: "Error Hunt", sub_en: "Find the hidden errors" },
+  reading:  { name: "Deductive Reading Matrix", sub: "Doğru/yanlış, başlık, cümle yerleştirme", minLv: "B2", name_en: "Deductive Reading Matrix", sub_en: "True/false, headings, insertion" },
+  lexical:  { name: "Lexical Arena", sub: "12 saniyede eşanlam", minLv: "B2", name_en: "Lexical Arena", sub_en: "Synonyms in 12 seconds" },
+  syntax:   { name: "Syntax Forge", sub: "Parçalardan ileri cümle kur", minLv: "B2", name_en: "Syntax Forge", sub_en: "Build advanced sentences" },
+  speaking: { name: "120-sn Pressure Cooker", sub: "2 dakika, hazır kalıplarla", minLv: "B2", name_en: "120-s Pressure Cooker", sub_en: "2 minutes with ready phrases" },
+  writing:  { name: "Yazma Stüdyosu", sub: "Görev, iskelet ve ön puan", minLv: "A2", name_en: "Writing Studio", sub_en: "Task, outline and a rough score" },
 };
 
 /* level-scoped vocab pool: a learner sees words at their level and one below,
@@ -1516,4 +1583,193 @@ export const ERRORHUNT = [
       { find: "argues", fix: "argue", tr: "Özne 'Economists' çoğul → 'argue'.", en: "Subject 'Economists' is plural → 'argue'." },
     ],
   },
+];
+
+/* ============================================================
+   ACLOZE — "Yapı Boşlukları": boşluklar tek kelime değil, bütün bir
+   gramer yapısıdır (having been…, had it not been…, to have done).
+   Şema CLOZE ile aynı; şıklar tam yapı, `tr` + `en` gerekçe.
+============================================================ */
+export const ACLOZE = [
+  {
+    id: "acz_sleep", lv: "B2", field: "saglik", title: "The Night Shift in Your Head",
+    text: "Many students are proud of (1) ____ all night before an exam. Neuroscientists, however, would rather they (2) ____ to bed. During deep sleep, the memories formed during the day are replayed, (3) ____ more firmly fixed in long-term storage. In one common type of experiment, volunteers who were allowed to sleep after learning a list of words remembered more than those who were (4) ____ awake.",
+    blanks: [
+      { n: 1, opts: ["to have studied", "having studied", "to study", "have studied"], ans: 1, tr: "'proud of' bir edatla biter; edattan sonra -ing gelir. İş sınavdan önce bitmiş olduğu için 'having studied'.", en: "'proud of' ends in a preposition, so an -ing form follows; the action is already finished, hence 'having studied'." },
+      { n: 2, opts: ["will go", "have gone", "went", "going"], ans: 2, tr: "'would rather + başka bir özne' yapısında fiil geçmiş biçimde kullanılır: 'would rather they went'. Anlamı şimdiki zamandır.", en: "'would rather + a different subject' takes a past form: 'would rather they went'. The meaning is present." },
+      { n: 3, opts: ["which helps them become", "what helps them become", "that helps them become", "helping them to becoming"], ans: 0, tr: "Virgülden sonra bütün cümleye gönderme yapan ilgi zamiri 'which'tir; 'that' virgülden sonra bu işlevde kullanılmaz.", en: "After a comma, the relative pronoun that refers to the whole clause is 'which'; 'that' cannot do this job." },
+      { n: 4, opts: ["made stay", "let to stay", "made to stay", "making to stay"], ans: 2, tr: "'make someone do' edilgen olunca 'to' geri gelir: 'were made to stay'.", en: "'make someone do' takes back its 'to' in the passive: 'were made to stay'." },
+    ],
+  },
+  {
+    id: "acz_antikythera", lv: "C1", field: "fen", title: "A Machine from the Sea",
+    text: "When divers brought a lump of corroded bronze to the surface near the Greek island of Antikythera in 1901, few suspected what it concealed. (1) ____ for some two thousand years, the fragments looked like ordinary wreckage. It was not until X-ray images were taken in the 1970s (2) ____ the gears hidden inside. The device is now believed (3) ____ to predict eclipses and the positions of the planets. (4) ____ at sea, it would almost certainly have been melted down for its metal, as most ancient bronzes were.",
+    blanks: [
+      { n: 1, opts: ["Having lain under water", "Lying under water", "To have lain under water", "Being lain under water"], ans: 0, tr: "'for some two thousand years' tamamlanmış uzun bir süreyi anlatır; özne ortak olduğu için perfect participle: 'Having lain'.", en: "'for some two thousand years' marks a long completed period; with a shared subject we need the perfect participle 'Having lain'." },
+      { n: 2, opts: ["researchers could count", "when researchers had counted", "which allowed researchers to count", "that researchers were able to count"], ans: 3, tr: "'It was not until … that …' kalıbı: vurgulanan zaman ifadesinden sonra 'that' gelir.", en: "The pattern is 'It was not until … that …': 'that' follows the emphasised time phrase." },
+      { n: 3, opts: ["to be building", "to have been built", "having been built", "that it was built"], ans: 1, tr: "'is believed' + geçmişteki edilgen bir olay = 'to have been built'.", en: "'is believed' plus a past passive event gives 'to have been built'." },
+      { n: 4, opts: ["If it were not lost", "Should it not be lost", "Had it not been lost", "Not having lost"], ans: 2, tr: "Sonuç cümlesi 'would have been melted' → 3. tip koşul. 'If' düşünce devrik olur: 'Had it not been lost'.", en: "The result clause is 'would have been melted', so this is a third conditional; without 'if' it inverts: 'Had it not been lost'." },
+    ],
+  },
+  {
+    id: "acz_caravanserai", lv: "C1", field: "sosyal", title: "A Day's Journey Apart",
+    text: "Along the trade routes of Anatolia, the Seljuks built a chain of fortified inns known as caravanserais. (1) ____ roughly a day's journey apart, they allowed merchants to travel without fear of spending the night in the open. Travellers are said (2) ____ food, shelter and even medical care free of charge for up to three days. Not only (3) ____ trade, but it also carried news, languages and ideas into the heart of the peninsula. (4) ____ these buildings, the history of the region's towns might well have been very different.",
+    blanks: [
+      { n: 1, opts: ["Placing", "Placed", "Having placed", "To place"], ans: 1, tr: "Hanlar yerleştiren değil, yerleştirilen taraf: edilgen anlam veren 'Placed'.", en: "The inns did not place anything; they were placed. The passive participle 'Placed' is needed." },
+      { n: 2, opts: ["to be receiving", "having received", "to have received", "that they received"], ans: 2, tr: "'are said' (şimdi söyleniyor) + geçmişte olan olay = 'to have received'.", en: "'are said' (now) plus an event in the past gives 'to have received'." },
+      { n: 3, opts: ["did the network protect", "the network protected", "has protected the network", "the network did protect"], ans: 0, tr: "Cümle 'Not only' ile başlayınca devrik kurulur: yardımcı fiil öznenin önüne geçer.", en: "A sentence opening with 'Not only' inverts: the auxiliary comes before the subject." },
+      { n: 4, opts: ["Despite", "If not", "Unless", "But for"], ans: 3, tr: "'But for + isim' = 'olmasaydı'. Sonuçtaki 'might have been' bunu doğruluyor.", en: "'But for + noun' means 'if it had not been for'; 'might have been' in the result confirms it." },
+    ],
+  },
+  {
+    id: "acz_crispr", lv: "C1", field: "saglik", title: "Editing the Code",
+    text: "Few techniques have changed biology as quickly as CRISPR. Originally part of the immune system of bacteria, it was turned into a tool (1) ____ scientists can cut DNA at a chosen point. The first treatment based on it, (2) ____ to help patients with sickle-cell disease, was approved in late 2023. (3) ____ the technique may be, it raises difficult questions. Many researchers insist that changes to human embryos (4) ____ until the risks are far better understood.",
+    blanks: [
+      { n: 1, opts: ["by what", "in that", "with which", "whose"], ans: 2, tr: "'cut DNA with a tool' → ilgi cümlesinde edat öne geçer: 'a tool with which'.", en: "'cut DNA with a tool' becomes 'a tool with which' in a formal relative clause." },
+      { n: 2, opts: ["designed", "designing", "which designed", "to be designing"], ans: 0, tr: "Kısaltılmış edilgen ilgi cümlesi: 'which was designed' → 'designed'.", en: "A reduced passive relative clause: 'which was designed' becomes 'designed'." },
+      { n: 3, opts: ["As powerful", "Powerful as", "So powerful", "However powerful as"], ans: 1, tr: "'Sıfat + as + özne + fiil' kalıbı 'her ne kadar … olsa da' demektir: 'Powerful as it may be'.", en: "'Adjective + as + subject + verb' means 'although it is very …': 'Powerful as it may be'." },
+      { n: 4, opts: ["not to be made", "will not have made", "are not being made", "not be made"], ans: 3, tr: "'insist that' bir talep bildirdiğinde fiil yalın kalır (subjunctive): 'not be made'.", en: "When 'insist that' expresses a demand, the verb stays in its base form (subjunctive): 'not be made'." },
+    ],
+  },
+  {
+    id: "acz_bauhaus", lv: "C2", field: "sosyal", title: "Fourteen Years of Bauhaus",
+    text: "Seldom (1) ____ so lasting an influence in so short a time. Founded in Weimar in 1919 and closed under Nazi pressure in 1933, the Bauhaus existed for a mere fourteen years. Its teachers held that a chair should be (2) ____ a machine: economical, honest and free of ornament. (3) ____ the school been allowed to continue in Berlin, its leading figures might never have emigrated; as it was, they carried its ideas to Chicago, Harvard and beyond. Critics, (4) ____, complain that the style's imitators kept the plain surfaces and forgot the reasons for them.",
+    blanks: [
+      { n: 1, opts: ["a school has exerted", "has a school exerted", "did a school exerted", "a school exerted"], ans: 1, tr: "'Seldom' cümle başında olunca devrik kurulur: 'has a school exerted'.", en: "Fronted 'Seldom' triggers inversion: 'has a school exerted'." },
+      { n: 2, opts: ["every bit as functional as", "as functional than", "so functional as", "the more functional as"], ans: 0, tr: "'every bit as … as' eşitlik karşılaştırmasını pekiştirir: 'en az … kadar'.", en: "'every bit as … as' strengthens a comparison of equality." },
+      { n: 3, opts: ["If", "Were", "Should", "Had"], ans: 3, tr: "'been allowed' + 'might never have emigrated' → 3. tip koşulun devrik hâli: 'Had the school been allowed'.", en: "'been allowed' with 'might never have emigrated' signals an inverted third conditional: 'Had the school been allowed'." },
+      { n: 4, opts: ["in their part", "at their part", "for their part", "to their part"], ans: 2, tr: "Deyim: 'for their part' = 'onlara gelince, kendi açılarından'.", en: "The idiom is 'for their part', meaning 'as far as they are concerned'." },
+    ],
+  },
+  {
+    id: "acz_darkmatter", lv: "C2", field: "fen", title: "The Missing Mass",
+    text: "(1) ____ galaxies to consist solely of the stars we can see, their outer regions would fly apart. That they do not suggests the presence of something invisible. What this 'dark matter' is, no one can say; (2) ____ is that it neither emits nor absorbs light. Detectors buried deep underground have been running for decades (3) ____ to show for it, and some physicists have begun to wonder whether the laws of gravity themselves (4) ____. Be that as it may, most still regard an undiscovered particle as the likeliest answer.",
+    blanks: [
+      { n: 1, opts: ["Had", "Were", "If", "Should"], ans: 1, tr: "'Were + özne + to + fiil' = varsayımsal koşul ('If galaxies were to consist …').", en: "'Were + subject + to + verb' is the inverted hypothetical: 'If galaxies were to consist …'." },
+      { n: 2, opts: ["all what can be said with confidence", "that all can be said with confidence", "all that can be said with confidence", "what all can be said with confidence"], ans: 2, tr: "'all'dan sonra 'what' değil 'that' gelir: 'all that can be said'.", en: "'all' is followed by 'that', never by 'what': 'all that can be said'." },
+      { n: 3, opts: ["with little", "without little", "by little", "of little"], ans: 0, tr: "'have little to show for it' = 'elde pek bir sonuç yok'. 'with little to show for it' kalıbı.", en: "'with little to show for it' means having few results despite the effort." },
+      { n: 4, opts: ["might need to rewrite", "might be needed rewriting", "might need being rewritten", "might need rewriting"], ans: 3, tr: "'need + -ing' edilgen anlam taşır: 'yeniden yazılması gerekebilir'.", en: "'need + -ing' has a passive meaning: 'need to be rewritten'." },
+    ],
+  },
+];
+
+/* ============================================================
+   ODDXRAY — "Akışı Bozan X-Ray": ağır akademik paragraf; bozan cümle
+   çoğu zaman gönderimi (it / such / both / the former) boşta kaldığı
+   için ele verir. Şema ODDOUT ile aynı.
+============================================================ */
+export const ODDXRAY = [
+  { id: "oxr_tectonics", lv: "C1", field: "fen", ans: 3,
+    sentences: [
+      "The outer shell of the Earth is divided into rigid plates that move a few centimetres a year.",
+      "Where two of them collide, one may be forced beneath the other in a process known as subduction.",
+      "This descent carries water-rich rock into the mantle, which lowers the melting point of the material above it.",
+      "Such instruments were first installed in Japan, where they give residents several seconds of warning.",
+      "The resulting magma rises and feeds the chains of volcanoes found along these boundaries.",
+    ],
+    tr: "'Such instruments' boşta: önceki cümlelerde hiçbir aletten söz edilmiyor. Ayrıca V'teki 'The resulting magma' doğrudan III'teki erimeye bağlanıyor.",
+    en: "'Such instruments' points to nothing: no instrument has been mentioned. 'The resulting magma' in V follows directly from the melting in III." },
+  { id: "oxr_dissonance", lv: "C1", field: "sosyal", ans: 2,
+    sentences: [
+      "People feel a distinct discomfort when their behaviour contradicts their beliefs.",
+      "Psychologists call this tension cognitive dissonance.",
+      "The former is cheaper to produce, which explains why manufacturers prefer it.",
+      "To reduce the tension, we often adjust the belief rather than the behaviour, since the latter has already happened.",
+      "A smoker, for instance, may persuade himself that the medical evidence is exaggerated.",
+    ],
+    tr: "'The former' iki seçenekten ilkini gösterir ama ortada üretilen iki şey yok. IV'teki 'the tension' ise II'deki 'this tension'ı sürdürüyor.",
+    en: "'The former' needs a pair of things, yet nothing is being produced here. 'The tension' in IV picks up 'this tension' in II." },
+  { id: "oxr_aqueduct", lv: "C1", field: "sosyal", ans: 1,
+    sentences: [
+      "Roman aqueducts delivered water over great distances using nothing but gravity.",
+      "Their recipes, many of which have survived, relied heavily on fish sauce.",
+      "To keep the water flowing, engineers maintained a slope so gentle that it is barely visible to the eye.",
+      "Had the gradient been any steeper, the current would have worn the channel away.",
+      "Where valleys stood in the way, the channel was carried across on tiers of arches.",
+    ],
+    tr: "'Their' zamiri su kemerlerine bağlanıyor ama su kemerlerinin yemek tarifi olmaz. Konu (Roma) aynı kalıyor gibi göründüğü için sinsi bir çeldirici.",
+    en: "'Their' would have to refer to the aqueducts, and aqueducts do not have recipes. It is a sly distractor because the wider topic (Rome) seems to match." },
+  { id: "oxr_plasticity", lv: "C2", field: "saglik", ans: 2,
+    sentences: [
+      "For much of the twentieth century, the adult brain was assumed to be fixed.",
+      "That assumption has not survived the evidence.",
+      "This is why the dose must never be increased without consulting a specialist.",
+      "After a stroke, for example, undamaged regions can gradually take over tasks once performed elsewhere.",
+      "Such reorganisation depends on practice, which is why rehabilitation begins as early as possible.",
+    ],
+    tr: "'the dose' belirli bir ilacı varsayıyor, oysa hiçbir ilaçtan söz edilmedi. IV'teki 'for example' II'deki kanıtı örnekliyor.",
+    en: "'the dose' presupposes a drug, but none has been mentioned. 'For example' in IV illustrates the evidence announced in II." },
+  { id: "oxr_gulfstream", lv: "C1", field: "fen", ans: 3,
+    sentences: [
+      "Ocean currents act as a conveyor belt, moving heat from the tropics towards the poles.",
+      "The best known of them, the Gulf Stream, helps to keep north-western Europe milder than its latitude would suggest.",
+      "It is driven partly by differences in the temperature and saltiness of the water.",
+      "These voyages lasted months, and many of the sailors never returned.",
+      "If melting ice were to dilute the northern Atlantic, this circulation could weaken.",
+    ],
+    tr: "'These voyages' için önceden bir yolculuk anlatılmış olmalı; metin gemileri değil akıntıları anlatıyor. V'teki 'this circulation' I–III'ün özeti.",
+    en: "'These voyages' needs voyages to have been described; the text is about currents, not ships. 'This circulation' in V sums up I–III." },
+  { id: "oxr_behavioural", lv: "C2", field: "sosyal", ans: 1,
+    sentences: [
+      "Classical economics pictured people as calculating machines who always act in their own interest.",
+      "Neither of these paintings, however, was exhibited during the artist's lifetime.",
+      "Behavioural economists have shown that this picture is, at best, incomplete.",
+      "We fear losses more than we value gains of the same size, and we tend to stay with whatever option is presented as the default.",
+      "Governments have begun to exploit the latter tendency, enrolling workers in pension schemes unless they opt out.",
+    ],
+    tr: "Tuzak kelimede: 'pictured / picture' mecaz, 'paintings' gerçek tablo. Ortada iki tablo olmadığı için 'Neither of these' boşta kalıyor.",
+    en: "The trap is lexical: 'pictured / picture' are figurative, 'paintings' is literal. No two paintings exist here, so 'Neither of these' has no referent." },
+  { id: "oxr_cactus", lv: "C1", field: "fen", ans: 4,
+    sentences: [
+      "Desert plants survive less by finding water than by refusing to lose it.",
+      "Cacti open their pores at night, when the cooler air draws out far less moisture.",
+      "The carbon dioxide taken in during those hours is stored and used once the sun rises.",
+      "Thanks to this arrangement, they can keep growing where most plants would wither within days.",
+      "Both species were introduced by settlers and have since become serious pests.",
+    ],
+    tr: "'Both species' iki tür ister; metinde tek tek türler değil, genel olarak kaktüsler anlatılıyor. Konu da su tasarrufundan istilacı türlere kayıyor.",
+    en: "'Both species' needs two named species; the text speaks of cacti in general. The topic also drifts from saving water to invasive plants." },
+  { id: "oxr_pesticide", lv: "C2", field: "fen", ans: 4,
+    sentences: [
+      "A pesticide rarely stops at the insect it was meant for.",
+      "When small fish absorb traces of it, the chemical builds up in their tissue instead of being broken down.",
+      "Birds that feed on them receive a far higher dose than the water itself ever contained.",
+      "This magnification explains how falcons came to lay eggs with shells too thin to survive.",
+      "It was published in instalments before appearing as a single volume.",
+    ],
+    tr: "'It' bir kitabı ya da yazıyı gösteriyor olmalı ama metinde yayımlanan bir şey yok; dilbilgisi olarak en yakın aday 'magnification' da yayımlanamaz.",
+    en: "'It' should refer to a book or article, yet nothing here has been published; the nearest noun, 'magnification', cannot be published either." },
+];
+
+/* ============================================================
+   CONNECTOR — "Bağlaç Savaşları": iki yarım cümle, tek doğru bağlaç.
+   Süreli oyun; şıklar her turda karıştırılır (ans: opts içindeki yer).
+============================================================ */
+export const CONNECTOR = [
+  { id: "cn_evidence", lv: "B2", left: "The evidence was inconclusive;", right: ", the committee postponed its decision.", opts: ["therefore", "nevertheless", "in addition", "on the contrary"], ans: 0, tr: "Kanıt yetersiz, sonuç olarak erteleme: sebep-sonuç.", en: "Weak evidence leads to the delay: cause and result." },
+  { id: "cn_museum", lv: "B2", left: "The museum is small;", right: ", its collection is among the finest in the country.", opts: ["as a result", "however", "for instance", "likewise"], ans: 1, tr: "Küçük olması beklentiyi düşürüyor, devamı onu çürütüyor: zıtlık.", en: "Being small lowers expectations; the rest reverses them: contrast." },
+  { id: "cn_solar", lv: "B2", left: "Solar panels have become cheaper;", right: ", they are easier to install than they used to be.", opts: ["instead", "otherwise", "moreover", "in contrast"], ans: 2, tr: "İki olumlu bilgi üst üste ekleniyor: ekleme.", en: "Two positive points are added together: addition." },
+  { id: "cn_register", lv: "B2", left: "You should register before Friday;", right: ", you will lose your place on the course.", opts: ["similarly", "otherwise", "in other words", "even so"], ans: 1, tr: "Yapmazsan olacak şey: 'yoksa, aksi hâlde'.", en: "What happens if you do not: 'or else'." },
+  { id: "cn_angkor", lv: "B2", left: "Climate has helped to empty some great cities;", right: ", Angkor is thought to have been weakened by long droughts.", opts: ["on the contrary", "nonetheless", "in short", "for instance"], ans: 3, tr: "Genel iddiadan tek bir örneğe geçiliyor.", en: "A general claim is followed by one example." },
+  { id: "cn_match", lv: "B2", left: "The match went ahead", right: "the heavy rain.", opts: ["although", "despite", "because of", "even though"], ans: 1, tr: "Arkasında isim öbeği var → 'despite'. 'although / even though' cümle ister; 'because of' anlamı ters çevirir.", en: "A noun phrase follows, so 'despite'. 'although / even though' need a clause; 'because of' reverses the logic." },
+  { id: "cn_bridge", lv: "B2", left: "The bridge was closed", right: "a crack in one of its supports.", opts: ["in spite of", "because", "so that", "owing to"], ans: 3, tr: "Sebep + isim öbeği → 'owing to'. 'because' tek başına cümle ister.", en: "Reason plus a noun phrase: 'owing to'. 'because' alone needs a clause." },
+  { id: "cn_ferry", lv: "B2", left: "She left home early", right: "she would not miss the ferry.", opts: ["so that", "in case", "as though", "even if"], ans: 0, tr: "Amaç bildiriyor: 'kaçırmasın diye'.", en: "It states a purpose: 'in order not to miss it'." },
+  { id: "cn_crowds", lv: "B2", left: "My brother enjoys crowds and noise;", right: ", I prefer quiet places.", opts: ["as a result", "for example", "by contrast", "in addition"], ans: 2, tr: "İki kişi karşılaştırılıyor, huyları zıt.", en: "Two people with opposite tastes are compared." },
+  { id: "cn_failed", lv: "B2", left: "The first experiment failed;", right: ", the team learned more from it than from any success.", opts: ["otherwise", "even so", "for instance", "therefore"], ans: 1, tr: "'Buna rağmen': beklenmedik olumlu sonuç.", en: "'In spite of that': an unexpected benefit." },
+  { id: "cn_documents", lv: "C1", left: "The author never states her opinion outright;", right: ", she lets the documents speak for themselves.", opts: ["hence", "moreover", "likewise", "rather"], ans: 3, tr: "'Onu yapmıyor, bunun yerine şunu yapıyor' düzeltmesi → 'rather'.", en: "'Not this but that' is corrected with 'rather'." },
+  { id: "cn_irrigation", lv: "C1", left: "The region receives almost no rainfall;", right: ", farming there depends entirely on irrigation.", opts: ["conversely", "consequently", "all the same", "by the same token"], ans: 1, tr: "Yağış yok, bu yüzden sulama şart: sonuç.", en: "No rain, so irrigation is essential: result." },
+  { id: "cn_reform", lv: "C1", left: "Critics called the reform a failure;", right: ", unemployment has fallen every year since it was introduced.", opts: ["accordingly", "in other words", "in fact", "to this end"], ans: 2, tr: "Söylenenin aksini gerçek bir veriyle ortaya koyuyor: 'aslında'.", en: "It corrects a claim with a real fact: 'in fact'." },
+  { id: "cn_drug", lv: "C1", left: "The drug reduced pain in most patients;", right: ", it caused dizziness in roughly one in five.", opts: ["on the other hand", "in other words", "accordingly", "for this reason"], ans: 0, tr: "Madalyonun öteki yüzü: yarar ve zarar yan yana.", en: "The other side of the coin: benefit against harm." },
+  { id: "cn_parking", lv: "C1", left: "The council wants fewer cars in the centre;", right: ", it has doubled the price of parking.", opts: ["nevertheless", "conversely", "by contrast", "to this end"], ans: 3, tr: "'Bu amaçla': önce hedef, sonra ona hizmet eden adım.", en: "'For this purpose': first the aim, then the step that serves it." },
+  { id: "cn_thatsaid", lv: "C1", left: "We may never identify the author of the text;", right: ", we can say a good deal about where it was written.", opts: ["in particular", "that said", "for this reason", "likewise"], ans: 1, tr: "Önce sınırı kabul edip sonra yumuşatıyor: 'yine de, bununla birlikte'.", en: "It admits a limit and then softens it: 'having said that'." },
+  { id: "cn_wolves", lv: "C1", left: "Wolves keep deer numbers in check;", right: ", they allow young trees to grow back.", opts: ["on the contrary", "even so", "in doing so", "alternatively"], ans: 2, tr: "'Bunu yaparak': ilk eylem ikinciyi beraberinde getiriyor.", en: "'By doing this': the first action brings about the second." },
+  { id: "cn_satnav", lv: "C1", left: "Reading a map trains spatial memory,", right: "following a satnav appears to weaken it.", opts: ["provided that", "whereas", "so that", "in case"], ans: 1, tr: "İki alışkanlık karşı karşıya konuyor ve arkasından cümle geliyor: 'whereas'.", en: "Two habits are set against each other and a clause follows: 'whereas'." },
+  { id: "cn_portfolio", lv: "C1", left: "Applicants may submit a portfolio;", right: ", they may sit a written examination.", opts: ["consequently", "in contrast", "indeed", "alternatively"], ans: 3, tr: "İki yoldan biri seçilecek: 'ya da bunun yerine'.", en: "One of two routes may be chosen: 'or instead'." },
+  { id: "cn_manuscript", lv: "C1", left: "The manuscript is badly damaged;", right: ", two of its pages are missing altogether.", opts: ["indeed", "nevertheless", "otherwise", "instead"], ans: 0, tr: "Söyleneni daha güçlü bir kanıtla pekiştiriyor: 'nitekim'.", en: "It strengthens the first claim with stronger evidence: 'indeed'." },
+  { id: "cn_insofar", lv: "C2", left: "The findings are valid only", right: "the sample reflects the wider population.", opts: ["lest", "albeit", "insofar as", "whereupon"], ans: 2, tr: "'…dığı ölçüde': geçerliliğin sınırını çiziyor.", en: "'to the extent that': it limits how far the claim holds." },
+  { id: "cn_lest", lv: "C2", left: "He spoke in a whisper", right: "he should wake the child.", opts: ["whereas", "lest", "insofar as", "provided that"], ans: 1, tr: "'…mesin diye': olumsuz amaç. Arkasından 'should' gelmesi ipucu.", en: "'for fear that': a negative purpose. The 'should' that follows is the clue." },
+  { id: "cn_albeit", lv: "C2", left: "The excavation was a success,", right: "a modest one.", opts: ["lest", "whereby", "notwithstanding", "albeit"], ans: 3, tr: "'her ne kadar … da olsa': fiilsiz kısa bir çekince ekliyor.", en: "'although it was': it adds a short reservation without a verb." },
+  { id: "cn_notwithstanding", lv: "C2", left: "The objections of two members", right: ", the motion was carried.", opts: ["notwithstanding", "insofar as", "lest", "whereas"], ans: 0, tr: "İsim öbeğinden SONRA gelebilen tek seçenek: 'itirazlara rağmen'.", en: "The only option that can follow its noun phrase: 'despite the objections'." },
+  { id: "cn_whereby", lv: "C2", left: "They devised a system", right: "every household contributed one day of labour a month.", opts: ["whereas", "lest", "whereby", "albeit"], ans: 2, tr: "'ki onun sayesinde / ona göre': sistemin nasıl işlediğini anlatıyor.", en: "'by which': it explains how the system worked." },
+  { id: "cn_whereupon", lv: "C2", left: "The king demanded their surrender,", right: "the defenders closed the gates.", opts: ["whereby", "whereupon", "insofar as", "lest"], ans: 1, tr: "'bunun üzerine': hemen ardından gelen tepki.", en: "'immediately after which': a reaction that follows at once." },
 ];

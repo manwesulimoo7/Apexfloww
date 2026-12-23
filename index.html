@@ -1,15 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="tr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>ApexFlow — IELTS / TOEFL Terminal</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet" />
+    <title>ApexFlow: IELTS, TOEFL, YDS ve YÖKDİL çalış</title>
+    <meta name="description" content="Kelime, gramer, okuma, dinleme ve gerçekten dinleyen bir konuşma sınavı. Ücretsiz ve reklamsız." />
+    <meta name="theme-color" content="#133398" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-8 -7 56 56'%3E%3Crect x='-8' y='-7' width='56' height='56' rx='11' fill='%23133398'/%3E%3Cpath fill-rule='evenodd' d='M12.5 10.5a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0-15 0zM15.4 12.6a4.6 4.6 0 1 1 9.2 0a4.6 4.6 0 1 1-9.2 0zM3.5 24a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0-15 0zM6.4 26.1a4.6 4.6 0 1 1 9.2 0a4.6 4.6 0 1 1-9.2 0zM21.5 24a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0-15 0zM24.4 26.1a4.6 4.6 0 1 1 9.2 0a4.6 4.6 0 1 1-9.2 0z' fill='%23fff'/%3E%3Cpath d='M2 36c4.5-4 7.5-4 12 0s7.5 4 12 0 7.5-4 12 0' fill='none' stroke='%2351DEEB' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
     <style>
-      html,body,#root{margin:0;padding:0;background:#070b11;min-height:100%;}
-      body{-webkit-font-smoothing:antialiased;}
+      /* uygulama açılana kadar kobalt zemin: beyaz ya da siyah parlama olmaz */
+      html, body { margin: 0; padding: 0; background: #133398; }
+      #root:empty::before { content: ""; position: fixed; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-8 -7 56 56'%3E%3Crect x='-8' y='-7' width='56' height='56' rx='11' fill='%23133398'/%3E%3Cpath fill-rule='evenodd' d='M12.5 10.5a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0-15 0zM15.4 12.6a4.6 4.6 0 1 1 9.2 0a4.6 4.6 0 1 1-9.2 0zM3.5 24a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0-15 0zM6.4 26.1a4.6 4.6 0 1 1 9.2 0a4.6 4.6 0 1 1-9.2 0zM21.5 24a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0-15 0zM24.4 26.1a4.6 4.6 0 1 1 9.2 0a4.6 4.6 0 1 1-9.2 0z' fill='%23fff'/%3E%3Cpath d='M2 36c4.5-4 7.5-4 12 0s7.5 4 12 0 7.5-4 12 0' fill='none' stroke='%2351DEEB' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") center / 96px no-repeat; }
     </style>
   </head>
   <body>

@@ -1,7 +1,7 @@
 # ApexFlow — Proje Rehberi (Claude Code için)
 
 Gamified İngilizce sınav hazırlık (IELTS/TOEFL/YDS/YÖKDİL) ve başlangıç İngilizcesi
-öğrenme uygulaması. Arayüz dili **Türkçe**.
+öğrenme uygulaması. Arayüz varsayılan **Türkçe**, isteğe bağlı İngilizce.
 
 ## Mimari
 - Vite + React 18 + lucide-react. **Tailwind YOK.**
@@ -12,9 +12,22 @@ Gamified İngilizce sınav hazırlık (IELTS/TOEFL/YDS/YÖKDİL) ve başlangıç
   - Uygulama açılışta uzak bir `content.json` çeker ve içeriği **BİRLEŞTİRİR**
     (asla silmez, id ile tekilleştirir, bozuk kayıtları sessizce eler). Yeni
     kelime/makale eklemek için KOD DEĞİŞMEZ; sadece content.json güncellenir.
-- `src/lib.js` — durum + persistence (localStorage), SRS (SM-2), TTS, AI puanlama.
-- `src/modules.jsx` — tüm React bileşenleri.
-- `src/styles.jsx` — tema (koyu + açık).
+- `src/lib.js` — durum + persistence (localStorage), SRS (SM-2) ve oturum kurucular, TTS, AI puanlama.
+- `src/modules.jsx` — ana ekran ve modüller (Konuşma Sınavı hariç).
+- `src/i18n.js` — bütün arayüz metinleri (tr + en aynı anahtarlar).
+- **Görünüm:** `src/theme.js` (renkler) → `src/styles.jsx` (CSS) → `src/cini.jsx` (logo, üç top, hafta dalgası, soru topları).
+- **Konuşma Sınavı:** `src/speaking.jsx` (ekranlar), `src/speech.js` (saf ölçüm: ses → duraklama, kelime
+  düzeyi, bağlaç, tekrar puanı), `src/mic.js` (kayıt + tarayıcı tanıması), `src/speakbank.js` (sorular).
+- `tests/` — `npm test` (node:test, ek paket yok).
+
+## Tasarım dili: "Çini"
+- Üç biçim: **karo** (kare, ince derz), **top** (daire), **dalga**. Logo çintemanidir: üç top "Apex", dalga "Flow".
+  Toplar ve dalga süs değil göstergedir (ana ekranda bugün ve hafta, sınavda ses).
+- Her rengin tek işi var: `act` dokunulan/seçili, `turq` ilerleme ve ses, `good` doğru, `bad` dikkat, `gold` kazanılan.
+  Hex kodu yalnız `theme.js`'te durur; CSS'te değişken kullan.
+- Beceri boyaları (`PAINT`) eşit açıklıkta; yeni renk eklerken bunu koru.
+- Yazı en az 13px, kontrast en az 4,5:1. Büyük harfli etiket, gölge ve gradyan yok.
+- Arayüz Gabarito, İngilizce metin Literata (`.en` ya da `var(--serif)`). Yazı tipleri gömülü (`src/fonts`, OFL).
 
 ## Kurallar
 - Çıktı her zaman tek `index.html` olmalı; `npm run build` hatasız çalışmalı.
@@ -23,11 +36,16 @@ Gamified İngilizce sınav hazırlık (IELTS/TOEFL/YDS/YÖKDİL) ve başlangıç
 - Cevap mekaniği: tıklama değiştirilebilir → "Kontrol et" → doğru/yanlış + açıklama.
 - İçerik şeması: vocab {id, lv, w, pos, tr, ex}; lv A1–C2; çoktan seçmeli `ans` 0'dan başlar.
 - Kelime kartı `ex` (örnek cümle) alanını her zaman tırnak içinde gösterir → `ex` boş bırakılmamalı.
+- Yeni modül: `MODULE_INFO` + `SKILLS` (catalog.js), `MODULE_ICON` (modules.jsx), yol (ApexFlow.jsx).
+- Yeni metin: `i18n.js`'e hem tr hem en; yer tutucular aynı olmalı. Hepsini test denetler.
+- Konuşma ölçümünde dürüst ol: telaffuz ve hata sayısı ölçülmez, band tahmini verilmez;
+  `RESEARCH` sabitleri Seedhouse vd. 2014'ten gelir, değiştirirken kaynağa bak.
 - Mobil okunur, sade biçimlendirme. Bileşen metinlerinde akıcı, sade Türkçe.
 
 ## Build & Yayın
 ```
 npm install
+npm test           # renk kontrastı, SRS, ölçüm motoru, metinler
 npm run build      # -> dist/index.html
 ```
 Hosting **Cloudflare Workers** (static assets). Repo kökündeki `wrangler.jsonc`
