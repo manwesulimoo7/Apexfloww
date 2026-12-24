@@ -47,3 +47,28 @@ export function makeTr(i, liste, rnd = Math.random) {
   return { opts, ans: opts.indexOf(tr) };
 }
 export const chipsOf = (en) => en.replace(/["“”]/g, "").split(/\s+/);
+
+/* harf tamamlama (TOEFL "Complete the Words"): ilk cümle tam kalır, sonra her ikinci kelimenin ikinci yarısı silinir, toplam 10 kelime.
+   Tek harfliler, özel adlar ve sözlükte bulunmayan kelimeler atlanır; onun yerine bir sonraki kelime alınır. */
+export function harfKur(metin, d, N = 10) {
+  const ilk = /[.!?]["”’']?\s/.exec(metin); if (!ilk) return null;
+  const son = ilk.index + ilk[0].length, par = metin.slice(son).split(/([A-Za-z]+(?:[-'’][A-Za-z]+)*)/), s = [], m = [metin.slice(0, son)];
+  let n = 0;
+  par.forEach((x, k) => {
+    if (k % 2 === 0) { m.push(x); return; }
+    n++;
+    if (s.length < N && n % 2 === 0) {
+      const ozel = /^[A-Z]/.test(x) && !/[.!?]["”’']?\s*["“‘']?$/.test(k > 1 ? par[k - 1] : ". "), e = d ? findAll(d, x) : [];
+      if (x.length > 1 && !/[-'’]/.test(x) && !ozel && (!d || e.length)) {
+        const al = Math.floor(x.length / 2), once = par.slice(Math.max(0, k - 4), k).join("").trim().split(/\s+/).slice(-3).join(" "), sonra = par.slice(k + 1, k + 5).join("").trim().split(/\s+/).slice(0, 3).join(" ");
+        s.push({ q: `… ${once} ${x.slice(0, al)}____ ${sonra} …`, on: x.slice(0, al), a: x.slice(al), e: x.toLowerCase() + (e[0] ? ": " + e[0].tr.split(",").map((y) => y.trim()).filter((y) => y && y[0] !== "(" && y.length < 26).slice(0, 2).join(", ") : "") });
+        m.push(`{${s.length - 1}}`); return;
+      }
+      n--;
+    }
+    m.push(x);
+  });
+  return s.length === N ? { tur: "harf", m: m.join(""), s } : null;
+}
+/* kitaptan alınacak parça: kendi başına okunur, konuşmasız, 60-120 kelime */
+export const parcaUygun = (p) => { const n = p.split(/\s+/).length; return n >= 60 && n <= 120 && !/["“”‘#\n*_]|\d{2,}|--/.test(p) && /^[A-Z]/.test(p) && /[.!?]$/.test(p); };

@@ -1,31 +1,37 @@
 /* ============================================================
    APEXFLOW :: CÜMLE ANTRENMANI — çevirili cümle bankası
-   Dört çalışma: dinle yaz, cümleyi kur, boşluğu doldur, doğru çeviriyi bul.
-   Sıra düzey başına saklanır; aynı cümle ikinci kez gelmez.
+   Beş çalışma: dinle yaz, cümleyi kur, boşluğu doldur, doğru çeviriyi bul,
+   harfleri tamamla (kitaplardan alınan parçalarla, yeni TOEFL'daki görev).
+   Sıra düzey başına saklanır; banka bitmeden aynı cümle yeniden gelmez.
 ============================================================ */
 import React, { useState, useEffect } from "react";
-import { Volume2, Headphones, Hammer, PencilLine, Languages, Check, ArrowRight, Snail, X } from "lucide-react";
+import { Volume2, Headphones, Hammer, PencilLine, Languages, Check, ArrowRight, Snail, X, SpellCheck, BookOpen } from "lucide-react";
 import { LEVELS } from "./catalog.js";
 import { speak, stopSpeak, primeVoice, speechSupported } from "./lib.js";
 import { alignRepeat } from "./speech.js";
 import { useLang, t } from "./i18n.js";
-import { load, loadSentences, findAll, dictNow, loadDict } from "./kaynak.js";
-import { makeGap, makeTr, chipsOf, shuffle } from "./soru.js";
+import { load, loadLibrary, loadSentences, findAll, dictNow, loadDict } from "./kaynak.js";
+import { makeGap, makeTr, chipsOf, shuffle, harfKur } from "./soru.js";
+import { isRight } from "./sinav.js";
+import { Harfler } from "./deneme.jsx";
 import { Dots } from "./cini.jsx";
 import { ModuleBar, lvCls } from "./modules.jsx";
 import { useLoad, Loading, WordSheet, useKapat } from "./kelime.jsx";
 
-export const KIPLER = [["dikte", Headphones], ["kur", Hammer], ["bosluk", PencilLine], ["ceviri", Languages]];
+export const KIPLER = [["dikte", Headphones], ["kur", Hammer], ["bosluk", PencilLine], ["ceviri", Languages], ["harf", SpellCheck]];
+export const parcaDuzeyi = (lv) => ({ B2: "B2", C1: "C1", C2: "C1" }[lv] || "B1");
 const N = 10, DOSYA = 1000;
 const sayi = (n, lang) => n.toLocaleString(lang === "en" ? "en-GB" : "tr-TR");
 
 export function SentenceRoom({ store, award, go, onBack, ctx }) {
   const lang = useLang(), { state } = store;
   const [lv, setLv] = useState(state.level || "A1"), [kip, setKip] = useState((ctx && ctx.kip) || "dikte"), [run, setRun] = useState(null);
-  const dizin = useLoad(() => load("cumle/dizin.json"), []);
+  const dizin = useLoad(() => load("cumle/dizin.json"), []), parca = useLoad(() => load("parca/dizin.json").catch(() => null), []);
   const c = state.cumle || { at: {}, n: 0, ok: 0 };
   const kapa = useKapat(!!run, () => setRun(null));
-  const basla = () => { const n = dizin.v.n[lv]; primeVoice(); setRun({ lv, kip, start: ((c.at || {})[lv] || 0) % n, n, key: Date.now() }); };
+  const plv = parcaDuzeyi(lv), harfte = kip === "harf", pn = parca.v ? parca.v.n[plv] : 0, pat = (c.at || {})["h:" + plv] || 0;
+  const basla = () => { if (harfte) { setRun({ kip, lv: plv, start: pat % pn, key: Date.now() }); return; } const n = dizin.v.n[lv]; primeVoice(); setRun({ lv, kip, start: ((c.at || {})[lv] || 0) % n, n, key: Date.now() }); };
+  if (run && run.kip === "harf") return <HarfTuru key={run.key} {...run} store={store} award={award} go={go} onBack={kapa} onMore={basla} />;
   if (run) return <Session key={run.key} {...run} store={store} award={award} go={go} onBack={kapa} onMore={basla} />;
   const top = dizin.v ? Object.values(dizin.v.n).reduce((a, b) => a + b, 0) : 0, at = (c.at || {})[lv] || 0;
   return (
@@ -34,11 +40,11 @@ export function SentenceRoom({ store, award, go, onBack, ctx }) {
       {!dizin.v ? <Loading err={dizin.err} retry={dizin.retry} /> : (
         <div className="sx-ready">
           <div><span className="sx-cap">{t(lang, "cm.level")}</span><div className="lvs">{LEVELS.map((l) => <button key={l.id} className={"lvb " + lvCls(l.id) + (lv === l.id ? " is-on" : "")} aria-pressed={lv === l.id} aria-label={l.id} onClick={() => setLv(l.id)}><span>{l.id}</span></button>)}</div>
-            <p className="fine">{t(lang, "cm.at", { a: sayi(Math.min(at, dizin.v.n[lv]), lang), n: sayi(dizin.v.n[lv], lang), lv })}</p></div>
+            <p className="fine">{harfte ? (pn ? t(lang, "cm.atH", { a: sayi(Math.min(pat, pn), lang), n: sayi(pn, lang), lv: plv }) : "") : t(lang, "cm.at", { a: sayi(Math.min(at, dizin.v.n[lv]), lang), n: sayi(dizin.v.n[lv], lang), lv })}</p></div>
           <div><span className="sx-cap">{t(lang, "cm.mode")}</span>
             <div className="sx-modes" style={{ marginTop: 0 }}>{KIPLER.map(([k, Icon]) => <button key={k} className={"sx-mode cm-k" + (kip === k ? " is-on" : "")} aria-pressed={kip === k} onClick={() => setKip(k)}><Icon /><span className="sx-mode-t"><b>{t(lang, "cm." + k)}</b><small>{t(lang, "cm." + k + "S")}</small></span>{kip === k ? <Check size={18} style={{ background: "none", padding: 0, width: 20, height: 20, color: "var(--act-txt)" }} /> : null}</button>)}</div></div>
           {kip === "dikte" && !speechSupported() ? <p className="sx-warn">{t(lang, "cm.noVoice")}</p> : null}
-          <button className="af-q-next sx-go" onClick={basla}>{t(lang, "cm.go", { n: N })} <ArrowRight size={18} /></button>
+          <button className="af-q-next sx-go" disabled={harfte && !pn} onClick={basla}>{harfte ? t(lang, "cm.goH") : t(lang, "cm.go", { n: N })} <ArrowRight size={18} /></button>
           {c.n ? <p className="fine">{t(lang, "cm.total", { n: sayi(c.n, lang), p: Math.round((100 * c.ok) / c.n) })}</p> : null}
         </div>
       )}
@@ -76,6 +82,26 @@ function Session({ lv, kip, start, n, store, award, go, onBack, onMore }) {
       <div className="q-top"><Dots n={veri.v.length} at={i} hist={hist} /></div>
       <T key={i} it={it} kip={it.k || kip} lang={lang} onAnswer={(d) => cevap(d, it)} onWord={dokun} onNext={() => { stopSpeak(); if (i + 1 < veri.v.length) setI(i + 1); else setBitti(true); }} last={i + 1 >= veri.v.length} />
       {soz ? <WordSheet word={soz.w} list={soz.list} store={store} go={go} ctx={{ ex: it.en }} onClose={() => setSoz(null)} /> : null}
+    </>
+  );
+}
+/* harfleri tamamla: kitaptan bir parça, on eksik kelime */
+function HarfTuru({ lv, start, store, award, go, onBack, onMore }) {
+  const lang = useLang(), [ans, setAns] = useState({}), [bak, setBak] = useState(false);
+  const v = useLoad(async () => {
+    const [l, d, lib] = await Promise.all([load(`parca/${lv}-${Math.floor(start / 100)}.json`), loadDict().catch(() => null), loadLibrary().catch(() => [])]);
+    const [id, b, p, metin] = l[start % 100] || l[0]; return { g: harfKur(metin, d) || harfKur(metin, null), id, b, p, kitap: lib.find((x) => x.id === id) };
+  }, []);
+  const bas = <ModuleBar title={t(lang, "cm.harf")} sub={lv} onBack={onBack} />;
+  if (!v.v) return <>{bas}<Loading err={v.err} retry={v.retry} /></>;
+  const { g, id, b, p, kitap } = v.v, dogru = g.s.map((q, i) => isRight({ ...q, tur: "harf" }, ans[i])), n = dogru.filter(Boolean).length;
+  const kontrol = () => { setBak(true); dogru.forEach((ok) => { award(5, ok); store.recordStat("cumle", ok); }); store.addSentences("h:" + lv, 1, g.s.length, n); window.scrollTo(0, 0); };
+  return (
+    <>{bas}
+      {bak ? <p className="cm-s"><b>{t(lang, "cm.harfN", { d: n, n: g.s.length })}</b></p> : <p className="lead">{t(lang, "cm.harfHow")}</p>}
+      <Harfler g={g} no={0} ans={ans} set={(k, x) => setAns((a) => ({ ...a, [k]: x }))} bak={bak} lang={lang} />
+      {!bak ? <button className="af-q-next" disabled={!Object.values(ans).some(Boolean)} onClick={kontrol}>{t(lang, "common.check")} <Check size={16} /></button>
+        : <div className="af-result-row is-left"><button className="af-q-next" autoFocus onClick={onMore}>{t(lang, "cm.harfNext")} <ArrowRight size={16} /></button>{kitap ? <button className="af-ghost" onClick={() => go("kitaplik", { kitap: id, b, p })}><BookOpen size={16} /> {t(lang, "cm.harfBook", { b: lang === "en" ? kitap.ad : kitap.tr })}</button> : null}</div>}
     </>
   );
 }

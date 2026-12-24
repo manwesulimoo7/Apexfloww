@@ -111,6 +111,13 @@ test("cümleden boşluk sorusu: cevap cümlede, seçenekler farklı, eşanlamlı
   assert.deepEqual(Q.chipsOf('He said, "Go now."'), ["He", "said,", "Go", "now."]);
 });
 
+test("harf tamamlama: ilk cümle tam kalır, on kelimenin ikinci yarısı silinir, metin geri kurulabilir", () => {
+  const p = "The house was old. Nobody had lived in it for many years, and the garden around it was full of tall grass. One evening a small light appeared behind Mary at the window, and the people of the village began to talk about it again.";
+  const g = Q.harfKur(p, null); assert.equal(g.s.length, 10); assert.ok(g.m.startsWith("The house was old. Nobody {0} lived {1} it"), g.m);
+  assert.equal(g.m.replace(/\{(\d+)\}/g, (_, i) => g.s[i].on + g.s[i].a), p); assert.ok(g.s.every((x) => x.a.length >= x.on.length && x.on.length + x.a.length > 1)); assert.ok(!g.s.some((x) => /^(M|Mary)$/.test(x.on + x.a)));
+  assert.deepEqual([g.s[0].on, g.s[0].a], ["h", "ad"]); assert.ok(S.isRight({ ...g.s[0], tur: "harf" }, "AD ") && !S.isRight({ ...g.s[0], tur: "harf" }, "a")); assert.equal(Q.harfKur("One two. Three four five.", null), null);
+  const z = { tur: "dizi", o: ["the bus", "I", "took", "take"], a: ["I took the bus."] }; assert.ok(S.isRight(z, [1, 2, 0])); assert.ok(!S.isRight(z, [1, 3, 0]) && !S.isRight(z, []));
+});
 test("kitap kapakları: yazı her zeminde en az 7:1", () => {
   const lum = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   for (const [ad, [zemin, yazi]] of Object.entries(COVER)) { const [a, b] = [lum(zemin), lum(yazi)].sort((x, y) => y - x); assert.ok((a + 0.05) / (b + 0.05) >= 7, `${ad}: ${((a + 0.05) / (b + 0.05)).toFixed(1)}`); }

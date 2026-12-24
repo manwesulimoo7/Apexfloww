@@ -8,13 +8,18 @@ export function flatQs(ex) {   // bütün soruları tek sıraya diz: { q, o, a, 
   return out;
 }
 export function isRight(q, v) {
-  if (v == null || v === "") return false;
-  return q.tur === "fill" ? q.a.some((a) => sade(a) === sade(v)) : v === q.a;
+  if (bosMu(v)) return false;
+  if (q.tur === "fill") return q.a.some((a) => sade(a) === sade(v));
+  if (q.tur === "harf") return String(v).trim().toLowerCase() === q.a.toLowerCase();      // ETS: eksik harflerin hepsi doğru olmalı
+  if (q.tur === "dizi") return q.a.some((a) => sade(a) === sade(diziMetin(q, v)));
+  return v === q.a;
 }
+export const diziMetin = (q, v) => (Array.isArray(v) ? v.map((i) => q.o[i]).join(" ") : "");
+export const bosMu = (v) => v == null || v === "" || (Array.isArray(v) && !v.length);
 export function scoreExam(ex, ans) {
   const qs = flatQs(ex), ad = ex.s ? ex.b.map((b) => [b.ad, b.en]) : ex.bolum.map((b) => [b.ad, b.ad]), bol = ad.map(() => ({ d: 0, n: 0 }));
   let d = 0, bos = 0;
-  for (const q of qs) { const v = ans[q.no]; bol[q.bol].n++; if (v == null || v === "") bos++; else if (isRight(q, v)) { d++; bol[q.bol].d++; } }
+  for (const q of qs) { const v = ans[q.no]; bol[q.bol].n++; if (bosMu(v)) bos++; else if (isRight(q, v)) { d++; bol[q.bol].d++; } }
   return { d, bos, y: qs.length - d - bos, n: qs.length, bol, puan: ex.puan ? Math.round(d * ex.puan * 100) / 100 : null };
 }
 /* ÖSYM 2026 YDS kılavuzundaki düzey aralıkları */
