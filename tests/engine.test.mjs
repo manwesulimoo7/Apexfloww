@@ -46,11 +46,12 @@ test("aynı kelime iki kart olmaz; seviye güncellenir, eski ilerleme korunur", 
 test("içerik: ağ yoksa tarayıcıdaki kopya kullanılır; toeflint anahtarı okunur", async () => {
   const calls = [];
   const item = { id: "ti_test_x", type: "writing", lv: "B2", topic: "t", reading: { title: "t", body: "b" }, lecture: { body: "b" }, prompt: "p", keyPoints: ["k"] };
-  globalThis.fetch = async (u, o) => { calls.push(o.cache); if (o.cache === "no-cache") throw new TypeError("offline"); return { ok: true, json: async () => ({ toeflint: [item] }) }; };
-  const r = await L.loadExternalContent("https://x/y.json");
-  assert.deepEqual(calls, ["no-cache", "force-cache"]); assert.equal(r.error, null); assert.equal(r.toeflint, 1);
+  globalThis.fetch = async (u, o) => { calls.push([u, o.cache].join(" ")); if (o.cache === "no-cache") throw new TypeError("offline"); return { ok: true, json: async () => (u.includes("kelime-ek") ? { vocab: [{ id: "ek_x", lv: "C2", w: "ekkelimesi", pos: "n.", tr: "x", ex: "x" }] } : { toeflint: [item] }) }; };
+  const r = await L.loadExternalContent("https://x/content.json");
+  assert.deepEqual(calls, ["https://x/content.json no-cache", "https://x/content.json force-cache", "https://x/kaynak/kelime-ek.json no-cache", "https://x/kaynak/kelime-ek.json force-cache"]);
+  assert.equal(r.error, null); assert.equal(r.toeflint, 1); assert.equal(r.ek, 1, "ek kelime dosyası da birleşir");
   globalThis.fetch = async () => { throw new TypeError("offline"); };
-  assert.equal((await L.loadExternalContent("https://x/y.json")).error, "offline");
+  assert.equal((await L.loadExternalContent("https://x/content.json")).error, "offline");
 });
 test("AI: model adı emekli olursa sıradakine geçer, anahtar hatasında durur", async () => {
   const seen = [];

@@ -5,8 +5,8 @@
 ============================================================ */
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { Styles } from "./styles.jsx";
-import { useStore, useTheme, loadExternalContent, CONTENT_URL, SUPPORT_URL } from "./lib.js";
-import { skillOf } from "./catalog.js";
+import { useStore, useTheme, loadExternalContent, restoreCards, CONTENT_URL, SUPPORT_URL } from "./lib.js";
+import { MODULE_INFO, skillOf } from "./catalog.js";
 import { LangContext, t } from "./i18n.js";
 import {
   TopHUD, Catalog, Placement, VocabReview, WordListRoom, GrammarHub, TopicLibrary,
@@ -15,12 +15,29 @@ import {
   ParaphraseRoom, ErrorHuntRoom, FocusBar, SupportContext, SupportModal, ToastContext,
 } from "./modules.jsx";
 import { SpeakExamRoom } from "./speaking.jsx";
+import { HomeBody } from "./ev.jsx";
+import { LibraryRoom } from "./kitaplik.jsx";
+import { DictRoom } from "./sozluk.jsx";
+import { SentenceRoom } from "./cumle.jsx";
+import { ExamRoom } from "./deneme.jsx";
+import { MissRoom, PlanRoom, LinksRoom } from "./program.jsx";
+import { acikPencere } from "./kelime.jsx";
+import { HataSiniri } from "./hata.jsx";
 
 const DECKS = ["restate", "oddout", "oddxray", "dialogue", "paracomp", "translate"];
+
+// sayfa yenilenince aynı ekranda kal (tarayıcı geçmişi hangi ekranda olduğunu bilir)
+function acilis() {
+  const s = typeof window !== "undefined" && window.history.state;
+  return s && s.view && MODULE_INFO[s.view] ? { view: s.view, ctx: s.ctx || {} } : { view: "catalog", ctx: {} };
+}
 
 export default function ApexFlow() {
   const store = useStore();
   const { state } = store;
+  // sözlükten eklenmiş kelimeler ilk çizimden önce havuzda olsun
+  const hazir = useRef(false);
+  if (!hazir.current) { hazir.current = true; restoreCards(state); }
   const lang = (state.settings && state.settings.lang) || "tr";
 
   // sayfa dili arayüzle aynı olsun: ekran okuyucu doğru okur, büyük harfe çevirmede i→İ olur
@@ -29,8 +46,10 @@ export default function ApexFlow() {
   const [supportOpen, setSupportOpen] = useState(false);
   const openSupport = SUPPORT_URL ? () => setSupportOpen(true) : null;
 
-  const [view, setView] = useState("catalog");
-  const [ctx, setCtx] = useState({});
+  const yer = useRef(null);
+  if (!yer.current) yer.current = acilis();
+  const [view, setView] = useState(yer.current.view);
+  const [ctx, setCtx] = useState(yer.current.ctx);
 
   // session-only flow state (resets per module / per session)
   const [combo, setCombo] = useState(0);
@@ -76,12 +95,13 @@ export default function ApexFlow() {
     if (typeof window === "undefined") return;
     if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
     // seed a base entry for the catalog so the back button has somewhere to land
-    if (!window.history.state || !window.history.state.view) {
+    if (!window.history.state || !window.history.state.view || !MODULE_INFO[window.history.state.view]) {
       window.history.replaceState({ view: "catalog", ctx: {} }, "");
     }
     const onPop = (e) => {
-      const st = e.state && e.state.view ? e.state : { view: "catalog", ctx: {} };
-      applyNav(st.view, st.ctx || {});
+      const st = e.state && e.state.view ? e.state : { view: "catalog", ctx: {} }, c = st.ctx || {};
+      if ((st.sheet || 0) > acikPencere()) { window.history.back(); return; }   // kapanmış bir pencerenin kaydı: atla
+      if (st.view !== yer.current.view || JSON.stringify(c) !== JSON.stringify(yer.current.ctx)) applyNav(st.view, c);   // yalnız pencere kapandıysa ekran (ve seri) yerinde kalır
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -114,6 +134,7 @@ export default function ApexFlow() {
       setLastGain(0);
       store.award(points, false, 0);
     }
+    store.bumpDaily("m:" + view);   // program hangi modülün çalışıldığını buradan bilir
     store.addProgress(1);   // every attempt counts toward the daily goal + weekly log
     if (gainTimer.current) clearTimeout(gainTimer.current);
     gainTimer.current = setTimeout(() => setLastGain(0), 900);
@@ -132,6 +153,7 @@ export default function ApexFlow() {
   // shared screen switch — keeps the original session resets in one place so
   // go(), home() and popstate (browser back) all behave identically.
   function applyNav(key, c) {
+    yer.current = { view: key, ctx: c || {} };
     setCtx(c || {});
     setView(key);
     setCombo(0); setLastGain(0);
@@ -171,7 +193,7 @@ export default function ApexFlow() {
   }
 
   const level = ctx.level || state.level;
-  const isMock = view === "mock";
+  const isMock = view === "mock" || (view === "deneme" && ctx.id);
 
   return (
     <LangContext.Provider value={lang}>
@@ -191,8 +213,18 @@ export default function ApexFlow() {
       {!isMock ? <TopHUD store={store} home={view === "catalog"} combo={combo} flow={flow} lastGain={lastGain} onHome={() => (view === "catalog" ? window.scrollTo(0, 0) : home())} /> : null}
       {!isMock && focus ? <FocusBar remainingMs={remainingMs} distractions={distractions} durationMin={focus.durationMin} onEnd={endFocus} /> : null}
 
-      {view === "catalog" && <Catalog store={store} go={go} content={{ msg: contentMsg, reload: reloadContent }} onFocus={startFocus} />}
+      <HataSiniri yer={view + JSON.stringify(ctx)} lang={lang} onHome={view === "catalog" ? null : home}>
+      {view === "catalog" && <Catalog store={store} go={go} content={{ msg: contentMsg, reload: reloadContent }} onFocus={startFocus} home={<HomeBody store={store} go={go} />} />}
       {view !== "catalog" ? <main className={"af-stage p-" + skillOf(view)}>
+        {view === "kitaplik" && <div><LibraryRoom store={store} ctx={ctx} go={go} award={award} onBack={home} /></div>}
+        {view === "deneme" && <div className={ctx.id ? "" : "dar"}><ExamRoom store={store} ctx={ctx} go={go} award={award} onBack={home} /></div>}
+        {["sozluk", "cumle", "defter", "program", "linkler"].includes(view) ? <div className="dar">
+          {view === "sozluk" && <DictRoom store={store} ctx={ctx} go={go} onBack={home} />}
+          {view === "cumle" && <SentenceRoom store={store} ctx={ctx} go={go} award={award} onBack={home} />}
+          {view === "defter" && <MissRoom store={store} go={go} award={award} onBack={home} />}
+          {view === "program" && <PlanRoom store={store} go={go} onBack={home} />}
+          {view === "linkler" && <LinksRoom onBack={home} />}
+        </div> : null}
         {view === "vocab" && <VocabReview store={store} onBack={home} />}
         {view === "wordlist" && <WordListRoom store={store} onBack={home} />}
         {view === "grammar" && <GrammarHub level={level} store={store} award={award} onBack={home} />}
@@ -213,6 +245,7 @@ export default function ApexFlow() {
         {view === "speaking" && <PressureCooker onBack={home} award={award} />}
         {view === "mock" && <MockRoom level={level} store={store} onBack={home} />}
       </main> : null}
+      </HataSiniri>
 
       {view === "catalog" ? (
         <footer className="af-foot">{t(lang, "app.foot", { lv: state.level })}</footer>

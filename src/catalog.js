@@ -782,17 +782,24 @@ export const EXAMS = [
 /* Ana ekrandaki gruplar. id aynı zamanda beceri boyasının adıdır (theme.js > PAINT).
    Yeni modül eklerken buraya da yazılmalı; test her modülün tam bir grupta olduğunu denetler. */
 export const SKILLS = [
-  { id: "kelime", tr: "Kelime", en: "Vocabulary", mods: ["vocab", "wordlist", "lexical"] },
+  { id: "kelime", tr: "Kelime", en: "Vocabulary", mods: ["vocab", "sozluk", "wordlist", "lexical"] },
   { id: "gramer", tr: "Gramer", en: "Grammar", mods: ["grammar", "topics", "cloze", "acloze", "connector", "errorhunt", "syntax"] },
-  { id: "okuma", tr: "Okuma", en: "Reading", mods: ["articles", "reading", "restate", "oddout", "oddxray", "paracomp", "dialogue"] },
+  { id: "okuma", tr: "Okuma", en: "Reading", mods: ["kitaplik", "articles", "reading", "restate", "oddout", "oddxray", "paracomp", "dialogue"] },
   { id: "ses", tr: "Dinleme ve konuşma", en: "Listening and speaking", mods: ["speakexam", "listening", "speaking"] },
-  { id: "yazma", tr: "Yazma ve çeviri", en: "Writing and translation", mods: ["writing", "paraphrase", "translate", "toeflint"] },
-  { id: "sinav", tr: "Deneme", en: "Mock exam", mods: ["mock"] },
+  { id: "yazma", tr: "Yazma ve çeviri", en: "Writing and translation", mods: ["cumle", "writing", "paraphrase", "translate", "toeflint"] },
+  { id: "sinav", tr: "Sınava hazırlık", en: "Exam prep", mods: ["deneme", "defter", "program", "mock", "linkler"] },
 ];
 export const skillOf = (k) => (SKILLS.find((g) => g.mods.includes(k)) || SKILLS[0]).id;
 
 /* module registry: maps a module key -> label + which skill/level band it serves */
 export const MODULE_INFO = {
+  kitaplik: { name: "Kitaplık", sub: "Kelimeye dokun, anlamı gelsin", minLv: "A1", name_en: "Library", sub_en: "Tap a word, see its meaning" },
+  sozluk: { name: "Sözlük", sub: "Anlam, kullanım, gerçek örnekler", minLv: "A1", name_en: "Dictionary", sub_en: "Meaning, usage, real examples" },
+  cumle: { name: "Cümle Antrenmanı", sub: "Dinle yaz, kur, tamamla, çevir", minLv: "A1", name_en: "Sentence Training", sub_en: "Dictation, building, gaps, translation" },
+  deneme: { name: "Tam Denemeler", sub: "Gerçek sınav biçimi ve süresi", minLv: "B1", name_en: "Full Mock Tests", sub_en: "Real exam format and timing" },
+  defter: { name: "Yanlış Defteri", sub: "Yanlışların geri gelir, öğrenince silinir", minLv: "A1", name_en: "Mistake Notebook", sub_en: "Mistakes return until you learn them" },
+  program: { name: "Programım", sub: "Sınavına göre günlük çalışma", minLv: "A1", name_en: "My Plan", sub_en: "Daily work for your exam" },
+  linkler: { name: "Resmî Kaynaklar", sub: "Sınav kurumlarının ücretsiz materyalleri", minLv: "A1", name_en: "Official Resources", sub_en: "Free materials from the exam bodies" },
   vocab:    { name: "Kelime Hazinesi", sub: "Unutmadan hemen önce tekrar", minLv: "A1", name_en: "Vocabulary Vault", sub_en: "Review just before you forget" },
   wordlist: { name: "Kelime Listesi", sub: "Bütün kelimeler, seviye seviye", minLv: "A1", name_en: "Word List", sub_en: "Every word, level by level" },
   grammar:  { name: "Gramer Atölyesi", sub: "Kısa ders, ardından alıştırma", minLv: "A1", name_en: "Grammar Workshop", sub_en: "A short lesson, then practice" },

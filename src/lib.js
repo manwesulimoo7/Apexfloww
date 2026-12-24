@@ -46,6 +46,15 @@ function defaultState() {
     topicStats: {},          // grammar topicId -> { seen, correct }  (Konu Kütüphanesi)
     weeklyLog: {},           // "YYYY-MM-DD" -> questions solved that day
     speaking: { runs: [] },  // Konuşma Sınavı ölçümleri (ses KAYDEDİLMEZ, yalnız sayılar)
+    kitap: {},               // kitapId -> { c: bölüm, p: paragraf, ok: [biten bölümler], t }
+    okunan: 0,               // bitirilen bölümlerdeki toplam kelime
+    kart: {},                // sözlükten/kitaptan eklenen, hazır destede olmayan kelimeler: id -> kelime kaydı
+    baglam: {},              // kelime id -> { ex, src }: kelimeyi hangi cümlede yakaladın
+    cumle: { at: {}, n: 0, ok: 0 },   // cümle bankasında düzey başına sıra, çözülen, doğru
+    yanlis: {},              // Yanlış Defteri: anahtar -> { q, o, a, e, en, c, k, n, r, due }
+    deneme: { runs: [], open: null }, // tam denemeler: sonuçlar ve yarım kalan sınav
+    plan: null,              // { sinav, tarih, dk }
+    sonKelime: [],           // sözlükte son bakılanlar
     daily: { date: null, vocab: 0, xp: 0, grammar: 0, listening: 0, writing: 0 },
     settings: { sound: true, rate: 0.95, apiKey: "", theme: "auto", contentUrl: "", lang: "tr" },
   };
@@ -70,7 +79,11 @@ function loadState() {
       achievementsSeeded: !!parsed.achievementsSeeded,
       topicStats: parsed.topicStats || {},
       weeklyLog: parsed.weeklyLog || {},
-      speaking: { runs: parsed.speaking && Array.isArray(parsed.speaking.runs) ? parsed.speaking.runs : [] } };
+      speaking: { runs: parsed.speaking && Array.isArray(parsed.speaking.runs) ? parsed.speaking.runs : [] },
+      kitap: parsed.kitap || {}, okunan: parsed.okunan || 0, kart: parsed.kart || {}, baglam: parsed.baglam || {}, yanlis: parsed.yanlis || {},
+      cumle: { ...defaultState().cumle, ...(parsed.cumle || {}) },
+      deneme: { runs: parsed.deneme && Array.isArray(parsed.deneme.runs) ? parsed.deneme.runs : [], open: (parsed.deneme && parsed.deneme.open) || null },
+      plan: parsed.plan || null, sonKelime: Array.isArray(parsed.sonKelime) ? parsed.sonKelime : [] };
   } catch { return defaultState(); }
 }
 
@@ -210,12 +223,15 @@ export function speechSupported() {
 }
 // cihazdaki en doğal sesi seç (Edge/Chrome'un "Natural/Online" sesleri > Google > sistem)
 const VOICE_HINTS = [/natural|neural/i, /online/i, /google (uk|us) english/i, /samantha|daniel|serena|karen|ava|allison/i, /google/i];
-export function pickVoice(voices, lang) {
+// ses: "f1" / "m1" / "m2" — diyaloglarda konuşanlar ayrışsın diye cinsiyetine uyan ses aranır, bulunamazsa perde değişir
+const CINS = { f: /female|samantha|zira|jenny|libby|sonia|aria|susan|karen|kate|hazel|serena|moira|tessa|natasha|emma|ava|michelle/i, m: /\bmale|daniel|david|guy|ryan|james|george|mark|thomas|alex|fred|liam|william|christopher|eric|roger|oliver/i };
+export function pickVoice(voices, lang, ses) {
   const norm = (x) => (x || "").replace("_", "-").toLowerCase();
   const exact = voices.filter((v) => norm(v.lang) === norm(lang));
   const pool = exact.length ? exact : voices.filter((v) => norm(v.lang).startsWith(lang.slice(0, 2).toLowerCase()));
   if (!pool.length) return null;
-  const score = (v) => { const i = VOICE_HINTS.findIndex((re) => re.test(v.name || "")); return i < 0 ? VOICE_HINTS.length : i; };
+  const uy = ses ? CINS[ses[0]] : null, karsi = ses ? CINS[ses[0] === "f" ? "m" : "f"] : null;
+  const score = (v) => { const i = VOICE_HINTS.findIndex((re) => re.test(v.name || "")); return (i < 0 ? VOICE_HINTS.length : i) - (uy && uy.test(v.name || "") ? 20 : 0) + (karsi && karsi.test(v.name || "") && !(uy && uy.test(v.name || "")) ? 10 : 0); };
   return [...pool].sort((a, b) => score(a) - score(b))[0];
 }
 // uzun metni cümlelere böl: Chrome tek parça uzun seslendirmeyi ~15 sn'de kesebiliyor
@@ -235,7 +251,7 @@ export function speechChunks(text, max = 150) {
   return out.map((x) => x.trim()).filter(Boolean);
 }
 let speakToken = 0;
-export function speak(text, { lang = "en-US", rate = 0.95, onend } = {}) {
+export function speak(text, { lang = "en-US", rate = 0.95, onend, voice: ses } = {}) {
   const token = ++speakToken;
   let ended = false, guard = null;
   const finish = () => { if (ended || token !== speakToken) return; ended = true; clearTimeout(guard); onend && onend(); };
@@ -244,13 +260,13 @@ export function speak(text, { lang = "en-US", rate = 0.95, onend } = {}) {
   try {
     const synth = window.speechSynthesis;
     synth.cancel();
-    const voice = pickVoice(synth.getVoices(), lang);
+    const voice = pickVoice(synth.getVoices(), lang, ses);
     // bazı cihazlarda "bitti" olayı hiç gelmiyor: tahmini süre dolunca akış yine de ilerlesin
     const words = String(text).split(/\s+/).length;
     guard = setTimeout(finish, ((words / (1.9 * rate)) + chunks.length * 0.5 + 6) * 1000);
     chunks.forEach((c, i) => {
       const u = new SpeechSynthesisUtterance(c);
-      u.lang = lang; u.rate = rate; u.pitch = 1;
+      u.lang = lang; u.rate = rate; u.pitch = { f1: 1.1, m1: 0.9, m2: 0.78 }[ses] || 1;
       if (voice) u.voice = voice;
       if (i === chunks.length - 1) u.onend = finish;
       u.onerror = finish;
@@ -409,9 +425,57 @@ export function useStore() {
 
   // bir konuşma sınavının ölçümlerini geçmişe yaz (en son 60 deneme)
   const recordSpeaking = useCallback((run) => update((s) => {
-    const runs = [...((s.speaking && s.speaking.runs) || []), run].slice(-60);
-    return { ...s, speaking: { runs } };
+    const runs = [...((s.speaking && s.speaking.runs) || []), run].slice(-60), r = rollDaily(s);
+    return { ...r, speaking: { runs }, daily: { ...r.daily, konus: (r.daily.konus || 0) + 1 } };
   }), [update]);
+
+  /* ---------- kitaplık, sözlük, cümle, deneme, plan ---------- */
+  const setBook = useCallback((id, v) => update((s) => {
+    const old = (s.kitap || {})[id] || {};
+    if (old.c === v.c && old.p === v.p) return s;
+    return { ...s, kitap: { ...(s.kitap || {}), [id]: { ...old, ...v, t: Date.now() } } };
+  }), [update]);
+  const finishChapter = useCallback((id, bi, words) => update((s) => {
+    const old = (s.kitap || {})[id] || { c: bi, p: 0 }, ok = old.ok || [];
+    if (ok.includes(bi)) return s;
+    const r = rollDaily(s);
+    return { ...r, okunan: (s.okunan || 0) + words, kitap: { ...(s.kitap || {}), [id]: { ...old, ok: [...ok, bi], t: Date.now() } }, daily: { ...r.daily, read: (r.daily.read || 0) + words } };
+  }), [update]);
+  // soru dışı çalışma (okuma, dikte) için XP: doğruluk oranına karışmaz, günlük hedefe sayılır
+  const addXp = useCallback((n, soru = 3) => { update((s) => { const r = rollDaily(s); return { ...r, xp: r.xp + n, daily: { ...r.daily, xp: r.daily.xp + n } }; }); addProgress(soru); }, [update, addProgress]);
+  // sözlükten ya da kitaptan kelime ekle: hazır destede varsa onun kartı açılır, yoksa kendi kartı oluşur
+  const addCard = useCallback((k, baglam) => {
+    const w = String(k.w).trim(), v = VOCAB.find((x) => x.w.toLowerCase() === w.toLowerCase());
+    const kart = v ? null : { id: "u-" + w.toLowerCase().replace(/\s+/g, "-"), lv: k.lv || "B2", w, pos: k.pos || "", tr: k.tr, ex: k.ex || w };
+    if (kart) mergeVocab(VOCAB, [kart]);
+    const id = v ? v.id : kart.id;
+    update((s) => ({ ...s,
+      kart: kart ? { ...(s.kart || {}), [id]: kart } : s.kart,
+      srs: cardOf(s.srs, v || kart) ? s.srs : { ...s.srs, [id]: newCard() },
+      baglam: baglam && baglam.ex ? { ...(s.baglam || {}), [id]: baglam } : s.baglam }));
+  }, [update]);
+  const addSentences = useCallback((lv, adim, n, ok) => update((s) => {
+    const c = s.cumle || { at: {}, n: 0, ok: 0 }, r = rollDaily(s);
+    return { ...r, cumle: { at: { ...c.at, [lv]: ((c.at || {})[lv] || 0) + adim }, n: (c.n || 0) + n, ok: (c.ok || 0) + ok }, daily: { ...r.daily, cumle: (r.daily.cumle || 0) + n } };
+  }), [update]);
+  // Yanlış Defteri: yanlış yapılan soru yazılır; iki kez üst üste doğru bilinince silinir
+  const logMiss = useCallback((m) => update((s) => {
+    const y = { ...(s.yanlis || {}) }, old = y[m.k];
+    y[m.k] = { ...m, n: ((old && old.n) || 0) + 1, r: 0, t: Date.now(), due: Date.now() + 10 * 60000 };
+    const ids = Object.keys(y);
+    if (ids.length > 300) ids.sort((a, b) => y[a].t - y[b].t).slice(0, ids.length - 300).forEach((k) => delete y[k]);
+    return { ...s, yanlis: y };
+  }), [update]);
+  const hitMiss = useCallback((k, dogru) => update((s) => {
+    const y = { ...(s.yanlis || {}) }, m = y[k]; if (!m) return s;
+    const r = rollDaily(s);
+    if (dogru && m.r >= 1) delete y[k]; else y[k] = { ...m, r: dogru ? m.r + 1 : 0, n: m.n + (dogru ? 0 : 1), due: Date.now() + (dogru ? 3 * 86400000 : 86400000) };
+    return { ...r, yanlis: y, daily: { ...r.daily, defter: (r.daily.defter || 0) + 1 } };
+  }), [update]);
+  const setExam = useCallback((open) => update((s) => ({ ...s, deneme: { runs: (s.deneme && s.deneme.runs) || [], open } })), [update]);
+  const finishExam = useCallback((run) => update((s) => { const r = rollDaily(s); return { ...r, deneme: { runs: [...((s.deneme && s.deneme.runs) || []), run].slice(-60), open: null }, daily: { ...r.daily, deneme: (r.daily.deneme || 0) + 1 } }; }), [update]);
+  const seen = useCallback((w) => update((s) => ((s.sonKelime || [])[0] === w ? s : { ...s, sonKelime: [w, ...(s.sonKelime || []).filter((x) => x !== w)].slice(0, 24) })), [update]);
+  const setPlan = useCallback((plan) => update((s) => ({ ...s, plan })), [update]);
 
   const markDone = useCallback((key) => update((s) => ({ ...s, done: { ...s.done, [key]: true } })), [update]);
 
@@ -442,7 +506,7 @@ export function useStore() {
 
   const resetProgress = useCallback(() => setState(defaultState()), []);
 
-  return { state, touchStreak, clearFreezeNotice, award, bumpDaily, addProgress, setDailyGoal, clearGoalCelebration, unlockAchievements, seedAchievements, recordTopic, setLevel, gradeCard, markDone, recordStat, addWords, recordSpeaking, addFocusMinutes, noteSupportShown, dismissSupport, setSetting, resetProgress };
+  return { state, touchStreak, clearFreezeNotice, award, bumpDaily, addProgress, setDailyGoal, clearGoalCelebration, unlockAchievements, seedAchievements, recordTopic, setLevel, gradeCard, markDone, recordStat, addWords, recordSpeaking, setBook, finishChapter, addXp, addCard, addSentences, logMiss, hitMiss, setExam, finishExam, setPlan, seen, addFocusMinutes, noteSupportShown, dismissSupport, setSetting, resetProgress };
 }
 
 /* ============================================================
@@ -710,5 +774,9 @@ export async function loadExternalContent(url) {
       report[key] = n; report.total += n;
     }
   } catch (e) { report.error = (e && e.message) || "yükleme hatası"; }
+  // C1/C2 boşluğunu kapatan ek kelimeler: aynı deponun kaynak/ klasöründe
+  try { report.ek = mergeVocab(VOCAB, (await fetchContent(url.replace(/content\.json.*$/, "kaynak/kelime-ek.json"))).vocab); report.total += report.ek; } catch { /* yoksa ana içerikle devam */ }
   return report;
 }
+// kullanıcının sözlükten eklediği kelimeler açılışta havuza katılır: tekrar destesi ve liste onları da görür
+export function restoreCards(state) { mergeVocab(VOCAB, Object.values((state && state.kart) || {})); }

@@ -66,3 +66,16 @@ const ramp = (m) => LEVEL_RAMP[m].map((c, i) => `--cv${i + 1}:${c};--ci${i + 1}:
 const paint = (m) => Object.entries(PAINT[m]).map(([k, v]) => `--p-${k}:${v};`).join("");
 export const themeVars = (m) => vars(m === "light" ? LIGHT : DARK) + ramp(m) + paint(m);
 export const stageVars = vars(STAGE) + vars(PLATE);
+
+/* Kitap kapakları: her biri küçük bir çini pano. Kapak bir nesnedir, açık ve koyu temada aynı kalır.
+   [zemin, yazı ve ana çizgi, ikinci renk, küçük vurgu] */
+export const COVER = {
+  kobalt: ["#133398", "#FFFFFF", "#51DEEB", "#F5C54B"],
+  gece: ["#0A1541", "#FFFFFF", "#4886E5", "#FFA28D"],
+  beyaz: ["#FFFFFF", "#133398", "#09B4BB", "#D93B26"],
+  turkuaz: ["#87E3E4", "#101E4B", "#FFFFFF", "#D93B26"],
+  zumrut: ["#A6E2B5", "#0B3B2A", "#00844A", "#FFFFFF"],
+  mercan: ["#FFC0AF", "#4A1420", "#D93B26", "#FFFFFF"],
+  yaldiz: ["#F1CC62", "#101E4B", "#FFFFFF", "#1541B6"],
+  leylak: ["#DEC3FF", "#2A1657", "#FFFFFF", "#1541B6"],
+};
