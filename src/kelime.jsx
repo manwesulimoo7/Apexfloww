@@ -128,7 +128,7 @@ export function WordSheet({ word, phrase, list, store, go, ctx, onClose }) {
   const jump = (w) => { const e = d && findAll(d, w)[0]; if (e) { setPath([...path, e]); if (box.current) box.current.scrollTop = 0; } };
   const leave = (k, c) => { stopSpeak(); go(k, c); };
   return (
-    <aside className="sheet" role="dialog" aria-label={now ? now.w : word}>
+    <div className="sheet" role="dialog" aria-label={now ? now.w : word}>
       <div className="sheet-top">
         {phrase && phrase !== now ? <button className="sheet-ph" onClick={() => setPath([...path, phrase])}><span>{t(lang, "sz.phrase")}</span> <b className="en">{phrase.w}</b></button> : <span className="sheet-form">{now && word.toLowerCase() !== now.w.toLowerCase() ? <><span className="en">{word}</span></> : null}</span>}
         <button className="af-modal-x" onClick={close} aria-label={t(lang, "common.close")}><X size={19} /></button>
@@ -140,7 +140,7 @@ export function WordSheet({ word, phrase, list, store, go, ctx, onClose }) {
         )}
         {now ? <button className="wi-open" onClick={() => leave("sozluk", { w: now.w })}>{t(lang, "sz.open")} <ArrowUpRight size={15} /></button> : null}
       </div>
-    </aside>
+    </div>
   );
 }
 
