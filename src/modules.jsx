@@ -5,11 +5,15 @@ import {
   Crosshair, Sparkles, Volume2, RefreshCw, GraduationCap, PenLine, ListChecks, BookMarked,
   Headphones, Repeat, Star, Lock, ChevronRight, RotateCw, Trophy, Pause, Sun, Moon, FileText,
   Replace, Filter, MessageSquare, AlignLeft, Languages as LanguagesIcon, ClipboardList, Heart,
-  AudioLines, Puzzle, Swords, ScanSearch, Snowflake,
+  AudioLines, Puzzle, Swords, ScanSearch, Snowflake, Library, BookA, TextCursorInput, NotebookPen, CalendarCheck, Compass, Search, Ear,
 } from "lucide-react";
 import { Mark, Balls, WeekWave, Dots } from "./cini.jsx";
 import { tierFor, speak, stopSpeak, speechSupported, buildVocabSession, pickSession, cardOf, analyzeWriting, scoreWithAI, themeOf, dayKey, liveStreak, SUPPORT_URL } from "./lib.js";
+import { loadLibrary } from "./kaynak.js";
+import { KarneDugmesi } from "./karne.jsx";
 import { useLang, t, pick, exTr, tagLabel, qtypeLabel, badgeCatLabel, fieldLabel, rankFor } from "./i18n.js";
+import { shuffle } from "./soru.js";
+export { shuffle };
 import {
   LEXICAL, PASSAGES, SYNTAX, SPEAKING,
   LEVELS, LV_ORDER, lvIndex, levelMeta,
@@ -34,14 +38,6 @@ function Highlight({ text, phrases, cls }) {
       )}
     </>
   );
-}
-export function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
 }
 // YÖKDİL field filter: only active when entered via YOKDIL with a chosen field.
 // Items without a field default to "genel". Falls back to the full list if empty.
@@ -699,7 +695,7 @@ export function PressureCooker({ onBack, award }) {
    shared : MCQ runner (used by grammar + listening)
 ============================================================ */
 // statKey: verilirse her cevap Gelişim Raporu'na işlenir. onAnswer(doğruMu, soruSırası)
-function MCQRunner({ items, award, points = 15, onFinish, header, footer, store, onAnswer, statKey }) {
+export function MCQRunner({ items, award, points = 15, onFinish, header, footer, store, onAnswer, statKey, miss }) {
   const lang = useLang();
   const pushToast = useToast();
   const [i, setI] = useState(0);
@@ -717,6 +713,9 @@ function MCQRunner({ items, award, points = 15, onFinish, header, footer, store,
     setHist((h) => [...h, correct]);
     award(points, correct);
     if (statKey && store) store.recordStat(statKey, correct);
+    // miss(i): sorunun Yanlış Defteri kaydı. Yanlışta yazılır; defterdeki bir soru başka yerde doğru yapılırsa o da sayılır
+    const m = miss && store ? miss(i) : null;
+    if (m) { if (!correct) store.logMiss(m); else if ((store.state.yanlis || {})[m.k]) store.hitMiss(m.k, true); }
     if (onAnswer) onAnswer(correct, i);
   }
   function next() {
@@ -884,7 +883,8 @@ export function Placement({ onDone, onLang }) {
 /* ============================================================
    CATALOG  (v2 home — Learn track + Exam track)
 ============================================================ */
-const MODULE_ICON = {
+export const MODULE_ICON = {
+  sesler: <Ear size={20} />,
   vocab: <Repeat size={20} />, wordlist: <ListChecks size={20} />, grammar: <GraduationCap size={20} />,
   topics: <Brain size={20} />,
   listening: <Headphones size={20} />, articles: <BookMarked size={20} />, reading: <BookOpen size={20} />,
@@ -894,16 +894,17 @@ const MODULE_ICON = {
   dialogue: <MessageSquare size={20} />, paracomp: <AlignLeft size={20} />, translate: <LanguagesIcon size={20} />,
   toeflint: <Layers size={20} />, mock: <ClipboardList size={20} />,
   paraphrase: <RefreshCw size={20} />, errorhunt: <Scan size={20} />,
+  kitaplik: <Library size={20} />, sozluk: <BookA size={20} />, cumle: <TextCursorInput size={20} />, deneme: <Timer size={20} />, defter: <NotebookPen size={20} />, program: <CalendarCheck size={20} />, linkler: <Compass size={20} />,
   speakexam: <AudioLines size={20} />, acloze: <Puzzle size={20} />, connector: <Swords size={20} />, oddxray: <ScanSearch size={20} />,
 };
-function ModuleTile({ k, ctx, go }) {
+export function ModuleTile({ k, ctx, go, sub }) {
   const lang = useLang();
   const info = MODULE_INFO[k];
   if (!info) return null;
   return (
     <button className={"tile p-" + skillOf(k)} onClick={() => go(k, ctx)}>
       <span className="disc">{MODULE_ICON[k]}</span>
-      <span className="tile-t"><b>{pick(lang, info.name, info.name_en)}</b><small>{pick(lang, info.sub, info.sub_en)}</small></span>
+      <span className="tile-t"><b>{pick(lang, info.name, info.name_en)}</b><small>{sub || pick(lang, info.sub, info.sub_en)}</small></span>
     </button>
   );
 }
@@ -927,6 +928,10 @@ const srsStarted = (s) => Object.values(s.srs || {}).filter((c) => c && c.reps >
 const srsMature = (s) => Object.values(s.srs || {}).filter((c) => c && c.interval >= 21).length;
 const acc = (s) => (s.total > 0 ? s.correct / s.total : 0);
 const spkRuns = (s) => (s.speaking && s.speaking.runs) || [];
+
+const bolumSay = (s) => Object.values(s.kitap || {}).reduce((a, k) => a + ((k && k.ok) || []).length, 0);
+const denemeler = (s) => (s.deneme && s.deneme.runs) || [];
+const sesSay = (s, on) => Object.entries(s.stats || {}).reduce((a, [k, v]) => a + (k.startsWith(on) ? v.c : 0), 0);
 
 // bir kez kazanılan rozet geri kilitlenmez (seri bozulsa, doğruluk düşse, gün dönse bile)
 const isEarned = (b, s) => (s.achievements || []).includes(b.id) || b.test(s);
@@ -992,6 +997,23 @@ const BADGES = [
   { id: "spkflow",   cat: "Konuşma", name: "Akıcı", name_en: "Fluent",               desc: "150+ kelimede 100 kelimeye 2 sn'den az duraklama", desc_en: "150+ words with under 2 s of pauses per 100", ic: <AudioLines size={18} />, test: (s) => spkRuns(s).some((r) => r.w >= 150 && !r.a && r.p != null && r.p < 2) },
   { id: "spkecho",   cat: "Konuşma", name: "Yankı", name_en: "Echo",                 desc: "Dinle & Tekrarla'da 30/35", desc_en: "Score 30/35 in Listen and Repeat", ic: <Repeat size={18} />, test: (s) => spkRuns(s).some((r) => r.m === "repeat" && r.sc >= 30) },
   { id: "spk10",     cat: "Konuşma", name: "Hatip", name_en: "Orator",               desc: "10 konuşma denemesi", desc_en: "10 speaking runs",              ic: <Award size={18} />,         test: (s) => spkRuns(s).length >= 10 },
+  { id: "ear50",     cat: "Konuşma", name: "İnce Kulak", name_en: "Fine Ear",         desc: "Ses Laboratuvarı'nda 50 doğru duyma", desc_en: "50 correct answers in the ear test", ic: <Ear size={18} />, test: (s) => sesSay(s, "sk_") >= 50 },
+  { id: "say25",     cat: "Konuşma", name: "Anlaşıldı", name_en: "Loud and Clear",    desc: "Söyleme testinde 25 kelime doğru anlaşılsın", desc_en: "Have 25 words understood in the speaking test", ic: <Mic size={18} />, test: (s) => sesSay(s, "sa_") >= 25 },
+
+  // — Kitap ve cümle —
+  { id: "read1",     cat: "Kitap ve cümle", name: "İlk Sayfa", name_en: "First Page",         desc: "Kitaplıkta ilk bölümünü bitir", desc_en: "Finish your first chapter in the Library", ic: <Library size={18} />, test: (s) => bolumSay(s) >= 1 },
+  { id: "read10",    cat: "Kitap ve cümle", name: "Bölüm Avcısı", name_en: "Chapter Hunter",  desc: "10 kitap bölümü bitir", desc_en: "Finish 10 book chapters", ic: <BookOpen size={18} />, test: (s) => bolumSay(s) >= 10 },
+  { id: "book1",     cat: "Kitap ve cümle", name: "Son Sayfa", name_en: "Last Page",          desc: "Bir kitabı baştan sona bitir", desc_en: "Finish a whole book", ic: <Trophy size={18} />, test: (s) => Object.values(s.kitap || {}).some((k) => k.son) },
+  { id: "read50k",   cat: "Kitap ve cümle", name: "Elli Bin Kelime", name_en: "Fifty Thousand Words", desc: "Kitaplardan 50.000 kelime oku", desc_en: "Read 50,000 words in books", ic: <Gauge size={18} />, test: (s) => (s.okunan || 0) >= 50000 },
+  { id: "own20",     cat: "Kitap ve cümle", name: "Kendi Sözlüğüm", name_en: "My Own Dictionary", desc: "Okurken ya da sözlükten 20 kelime ekle", desc_en: "Add 20 words while reading or from the dictionary", ic: <BookA size={18} />, test: (s) => Object.keys({ ...(s.kart || {}), ...(s.baglam || {}) }).length >= 20 },
+  { id: "sent100",   cat: "Kitap ve cümle", name: "Yüz Cümle", name_en: "Hundred Sentences",  desc: "Cümle Antrenmanı'nda 100 cümle", desc_en: "100 sentences in Sentence Training", ic: <TextCursorInput size={18} />, test: (s) => ((s.cumle && s.cumle.n) || 0) >= 100 },
+  { id: "sent1000",  cat: "Kitap ve cümle", name: "Bin Cümle", name_en: "Thousand Sentences", desc: "Cümle Antrenmanı'nda 1.000 cümle", desc_en: "1,000 sentences in Sentence Training", ic: <Trophy size={18} />, test: (s) => ((s.cumle && s.cumle.n) || 0) >= 1000 },
+
+  // — Deneme —
+  { id: "exam1",     cat: "Deneme", name: "Sınav Havası", name_en: "Exam Mood",               desc: "İlk tam denemeni bitir", desc_en: "Finish your first full mock", ic: <ClipboardList size={18} />, test: (s) => denemeler(s).length >= 1 },
+  { id: "exam70",    cat: "Deneme", name: "Yetmiş Üstü", name_en: "Seventy Plus",             desc: "YDS ya da YÖKDİL denemesinde 70 puan", desc_en: "Score 70 in a YDS or YÖKDİL mock", ic: <Target size={18} />, test: (s) => denemeler(s).some((r) => r.p >= 70 && r.kip === "sinav") },
+  { id: "exam30",    cat: "Deneme", name: "Band 7 Eşiği", name_en: "Band 7 Mark",             desc: "IELTS denemesinde 30 doğru", desc_en: "30 correct in an IELTS mock", ic: <Star size={18} />, test: (s) => denemeler(s).some((r) => /^ielts/.test(r.id) && r.d >= 30 && r.kip === "sinav") },
+  { id: "miss25",    cat: "Deneme", name: "Yanlıştan Dönen", name_en: "Turned Around",        desc: "Yanlış Defteri'nden 25 soru sil", desc_en: "Clear 25 questions from the Mistake Notebook", ic: <NotebookPen size={18} />, test: (s) => (s.silinen || 0) >= 25 },
 
   // — Hacim —
   { id: "q100",      cat: "Hacim", name: "Yüz Soru", name_en: "Hundred Questions",             desc: "100 soru yanıtla", desc_en: "Answer 100 questions",           ic: <ListChecks size={18} />,    test: (s) => s.total >= 100 },
@@ -1007,9 +1029,10 @@ const BADGES = [
 ];
 
 // Gelişim Raporu — per-question-type accuracy (state.stats) + focus minutes (defensive)
-function ProgressReport({ state, onTopic }) {
+function ProgressReport({ state, onTopic, store }) {
   const lang = useLang();
-  const stats = state.stats || {};
+  // ses farkı başına tutulan sayılar raporda iki satırda toplanır: kulak ve söyleme
+  const stats = Object.entries(state.stats || {}).reduce((o, [k, v]) => { const g = /^s[ka]_/.test(k) ? k.slice(0, 2) : k, p = o[g] || { c: 0, t: 0 }; return { ...o, [g]: { c: p.c + ((v && v.c) || 0), t: p.t + ((v && v.t) || 0) } }; }, {});
   const rows = Object.entries(stats).filter(([, v]) => v && v.t > 0).sort((a, b) => b[1].t - a[1].t);
   const focusMin = state.focusMinutes || 0;
   // weak grammar topics: 6+ answers, accuracy below 60%
@@ -1022,6 +1045,7 @@ function ProgressReport({ state, onTopic }) {
   return (
     <section className="af-report">
       <h2>{t(lang, "rep.title")}</h2>
+      {store && state.total > 0 ? <KarneDugmesi store={store} /> : null}
       <div className="xpbox">
         <p><b>{num(state.xp)} XP</b> <span>{next ? t(lang, "rep.toNext", { n: num(Math.max(0, next.xp - state.xp)), b: next.band }) : t(lang, "rep.top")}</span></p>
         <span className="bar is-gold"><i style={{ width: xpPct + "%" }} /></span>
@@ -1104,7 +1128,7 @@ function levelPct(level, state) {
   return Math.round((done / total) * 100);
 }
 
-export function Catalog({ store, go, content = {}, onFocus }) {
+export function Catalog({ store, go, content = {}, onFocus, home }) {
   const lang = useLang();
   const openSupport = useSupport();
   const { state, setLevel, setSetting } = store;
@@ -1150,7 +1174,8 @@ export function Catalog({ store, go, content = {}, onFocus }) {
     const fresh = earnedIds.filter((id) => !have.has(id));
     if (fresh.length) {
       store.unlockAchievements(fresh);
-      fresh.forEach((id) => {
+      if (fresh.length > 2) pushToast(t(lang, "achv.many", { n: fresh.length }));   // üst üste rozet yağmasın
+      else fresh.forEach((id) => {
         const b = BADGES.find((x) => x.id === id);
         if (b) pushToast(t(lang, "achv.unlocked", { name: pick(lang, b.name, b.name_en) }));
       });
@@ -1180,11 +1205,7 @@ export function Catalog({ store, go, content = {}, onFocus }) {
   }, [state.streakFreeze && state.streakFreeze.justFroze]);
 
   const dd = state.daily && state.daily.date === today ? state.daily : { vocab: 0, xp: 0, grammar: 0, listening: 0 };
-  const extra = [["grammar", GraduationCap, "cat.taskGrammar"], ["listening", Headphones, "cat.taskListening"]];
-  const allDone = (dd.vocab || 0) >= 15 && (dd.xp || 0) >= 120 && extra.every(([k]) => (dd[k] || 0) >= 1);
-  const lastRun = [...((state.speaking && state.speaking.runs) || [])].reverse().find((r) => r.v);
   const wall = (mods, ctx) => <div className="wall">{mods.map((k) => <ModuleTile key={k} k={k} ctx={ctx} go={go} />)}</div>;
-  const canSpeak = lvIndex(userLv) >= lvIndex(MODULE_INFO.speakexam.minLv);
   return (
     <main className="home">
       <section className={"hero" + (ringPulse ? " is-pulse" : "")}>
@@ -1215,23 +1236,8 @@ export function Catalog({ store, go, content = {}, onFocus }) {
       </section>
 
       <div className="home-in">
-        <div className="today">
-          {extra.map(([k, Icon, label]) => {
-            const ok = (dd[k] || 0) >= 1;
-            return <button key={k} className={ok ? "is-done" : ""} onClick={() => go(k, { level: userLv })}><span>{ok ? <Check size={15} /> : <Icon size={15} />}</span>{t(lang, label)}</button>;
-          })}
-        </div>
-        {allDone ? <p className="today-done"><Check size={16} /> {t(lang, "cat.dailyDone")}</p> : null}
-
-        {canSpeak ? (
-          <button className="spk" onClick={() => go("speakexam", { level: userLv })}>
-            <span className="disc is-rec"><Mic size={21} /></span>
-            <span className="spk-t"><b>{pick(lang, MODULE_INFO.speakexam.name, MODULE_INFO.speakexam.name_en)}</b>
-              <small>{lastRun ? t(lang, "home.spkLast", { w: lastRun.w, v: lastRun.v }) : t(lang, "home.spk")}</small></span>
-            <ArrowRight size={20} />
-          </button>
-        ) : null}
-
+        <button className="ara is-link" onClick={() => go("sozluk", { odak: 1 })}><Search size={19} /><span>{t(lang, "ev.search")}</span></button>
+        {home}
         <div className="tabs" role="tablist">
           {[["learn", "cat.tabLearn"], ["exam", "cat.tabExam"]].map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "is-on" : ""} onClick={() => setTab(k)}>{t(lang, l)}</button>
@@ -1285,7 +1291,7 @@ export function Catalog({ store, go, content = {}, onFocus }) {
           </section>
         ) : null}
 
-        <ProgressReport state={state} onTopic={(id) => go("topics", { topicId: id })} />
+        <ProgressReport store={store} state={state} onTopic={(id) => go("topics", { topicId: id })} />
         <Badges state={state} />
 
         <section className="settings">
@@ -1328,6 +1334,10 @@ export function Catalog({ store, go, content = {}, onFocus }) {
 ============================================================ */
 export function VocabReview({ store, onBack }) {
   const lang = useLang();
+  // kartı bir kitaptan eklediysen hangi kitapta yakaladığını göster
+  const [lib, setLib] = useState([]);
+  useEffect(() => { if (Object.keys(store.state.baglam || {}).length) loadLibrary().then(setLib).catch(() => {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const bookName = (src) => { const b = lib.find((x) => x.id === src); return b ? (lang === "en" ? b.ad : b.tr) : ""; };
   const { state, gradeCard, touchStreak, bumpDaily } = store;
   const session = useMemo(() => buildVocabSession(state.srs, VOCAB, state.level || "A1"), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [queue, setQueue] = useState(session.ids);
@@ -1382,7 +1392,9 @@ export function VocabReview({ store, onBack }) {
           ) : (
             <div className="af-srs-back">
               <div className="af-srs-tr">{card.tr}</div>
-              <div className="af-srs-ex">“{card.ex}”</div>
+              <div className="af-srs-ex">“{((state.baglam || {})[id] || {}).ex || card.ex}”</div>
+              {(state.baglam || {})[id] && bookName((state.baglam || {})[id].src) ? <div className="af-srs-src"><BookOpen size={14} /> {bookName(state.baglam[id].src)}</div> : null}
+              <button className="af-srs-say" onClick={() => speak(card.w, { rate: 0.9 })}><Volume2 size={16} /> {t(lang, "sz.listen")}</button>
             </div>
           )}
           {show ? (
@@ -1505,7 +1517,7 @@ function GrammarLesson({ lesson, store, award, onBack, startAt }) {
             <button className="af-q-next" onClick={() => setStage("practice")}>{t(lang, "gr.toPractice")} <ArrowRight size={15} /></button>
           </div>
         ) : stage === "practice" ? (
-          <MCQRunner items={lesson.items} award={award} store={store} points={15} statKey="Gramer"
+          <MCQRunner items={lesson.items} award={award} store={store} points={15} statKey="Gramer" miss={(i) => { const q = lesson.items[i]; return { k: "gr:" + lesson.id + ":" + i, q: q.q, o: q.opts, a: q.ans, e: q.tr || "", en: q.en || "", s: "grammar" }; }}
             onAnswer={(c) => store.recordTopic && store.recordTopic(lesson.id, c)}
             onFinish={(ok) => { setScore(ok); store.markDone("grammar:" + lesson.id); store.touchStreak(); store.bumpDaily("grammar"); setStage("done"); }} />
         ) : (
@@ -1876,12 +1888,12 @@ function poolFor(all, level, exam, field) {
    CLOZE + ACLOZE  (paragraf + numaralı boşluklar)
    kind="cloze" kelime boşlukları · kind="acloze" bütün gramer yapıları
 ============================================================ */
-const CLOZE_KIND = {
+export const CLOZE_KIND = {
   cloze: { src: CLOZE, stat: "Boşluk Doldurma" },
   acloze: { src: ACLOZE, stat: "Yapı Boşlukları" },
 };
 // paragrafı çiz: çözülen boşluklar dolu, sıradaki boşluk vurgulu
-function ClozePassage({ item, at, reveal = true }) {
+export function ClozePassage({ item, at, reveal = true }) {
   const parts = item.text.split(/\((\d+)\)\s*_{2,}/);
   return (
     <div className="af-cloze-ref">
@@ -1939,7 +1951,7 @@ function ClozeItem({ kind, item, store, award, onBack }) {
             <button className="af-q-next" onClick={() => setPhase("quiz")}>{t(lang, "cl.toBlanks")} <ArrowRight size={15} /></button>
           </div>
         ) : phase === "quiz" ? (
-          <MCQRunner items={quizItems} award={award} store={store} points={kind === "acloze" ? 20 : 16} statKey={CLOZE_KIND[kind].stat}
+          <MCQRunner items={quizItems} award={award} store={store} points={kind === "acloze" ? 20 : 16} statKey={CLOZE_KIND[kind].stat} miss={(i) => ({ k: kind + ":" + item.id + ":" + i, ref: [kind, item.id, i], s: kind })}
             header={(i, checked) => <ClozePassage item={item} at={checked ? i + 1 : i} />}
             onFinish={(ok) => { setScore(ok); store.markDone(kind + ":" + item.id); store.touchStreak(); setPhase("done"); }} />
         ) : (
@@ -1971,7 +1983,7 @@ const sentenceCard = (o, lang) => ({
   ),
   opts: o.sentences.map((_, i) => t(lang, "oo.sentence", { r: ROMAN[i] })), ans: o.ans, tr: o.tr, en: o.en,
 });
-const QUIZ = {
+export const QUIZ = {
   restate: { src: RESTATE, stat: "Anlamca En Yakın Cümle", icon: Replace, s: "rs", card: (r) => ({ q: r.stem, opts: r.opts, ans: r.ans, tr: r.tr, en: r.en }) },
   oddout: { src: ODDOUT, stat: "Akışı Bozan Cümle", icon: Filter, s: "oo", card: sentenceCard },
   oddxray: { src: ODDXRAY, stat: "Akışı Bozan X-Ray", icon: ScanSearch, s: "ox", card: sentenceCard },
@@ -2025,7 +2037,7 @@ export function DeckRoom({ kind, level, store, award, onBack, exam, field }) {
         {items.length === 0 ? (
           <div className="af-empty"><AlertTriangle size={14} /> {t(lang, "deck.empty")}</div>
         ) : phase === "quiz" ? (
-          <MCQRunner key={round} items={quizItems} award={award} store={store} points={kind === "oddxray" ? 20 : 16} statKey={stat}
+          <MCQRunner key={round} items={quizItems} award={award} store={store} points={kind === "oddxray" ? 20 : 16} statKey={stat} miss={(i) => ({ k: kind + ":" + set[i].id, ref: [kind, set[i].id], s: kind })}
             footer={<div className="af-restate-hint"><Icon size={13} /> {t(lang, key + ".hint")}</div>}
             onAnswer={(ok, i) => { if (ok) store.markDone(kind + ":" + set[i].id); }}
             onFinish={(ok) => { setScore(ok); store.touchStreak(); setPhase("done"); }} />
