@@ -118,6 +118,11 @@ test("harf tamamlama: ilk cümle tam kalır, on kelimenin ikinci yarısı silini
   assert.deepEqual([g.s[0].on, g.s[0].a], ["h", "ad"]); assert.ok(S.isRight({ ...g.s[0], tur: "harf" }, "AD ") && !S.isRight({ ...g.s[0], tur: "harf" }, "a")); assert.equal(Q.harfKur("One two. Three four five.", null), null);
   const z = { tur: "dizi", o: ["the bus", "I", "took", "take"], a: ["I took the bus."] }; assert.ok(S.isRight(z, [1, 2, 0])); assert.ok(!S.isRight(z, [1, 3, 0]) && !S.isRight(z, []));
 });
+test("ses laboratuvarı: en olası tahmin belirler, söylenişi aynı yazılış kabul edilir", () => {
+  const es = { beat: ["beet"], there: ["their", "they're"] };
+  assert.equal(Q.neDuyuldu(["Sheep."], "sheep", "ship").r, "ok"); assert.equal(Q.neDuyuldu(["ship", "sheep"], "sheep", "ship").r, "oteki"); assert.equal(Q.neDuyuldu(["cheap", "sheep"], "sheep", "ship").r, "ok");
+  assert.equal(Q.neDuyuldu(["beet"], "beat", "bit", es).r, "ok"); assert.equal(Q.neDuyuldu(["They’re"], "there", "dare", es).r, "ok"); assert.deepEqual(Q.neDuyuldu(["shape"], "sheep", "ship"), { r: "baska", w: "shape" }); assert.equal(Q.neDuyuldu([], "sheep", "ship").r, "sessiz");
+});
 test("kitap kapakları: yazı her zeminde en az 7:1", () => {
   const lum = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   for (const [ad, [zemin, yazi]] of Object.entries(COVER)) { const [a, b] = [lum(zemin), lum(yazi)].sort((x, y) => y - x); assert.ok((a + 0.05) / (b + 0.05) >= 7, `${ad}: ${((a + 0.05) / (b + 0.05)).toFixed(1)}`); }

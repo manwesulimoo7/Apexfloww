@@ -6,14 +6,14 @@ export const IS = {
   kelime: ["vocab", 6, "vocab", 15], cumle: ["cumle", 6, "cumle", 10], oku: ["kitaplik", 10, "read", 1], defter: ["defter", 5, "defter", 5],
   gramer: ["grammar", 10, "grammar", 1], dinle: ["listening", 8, "listening", 1], konus: ["speakexam", 12, "konus", 1], yaz: ["writing", 25, "writing", 1], deneme: ["deneme", 60, "deneme", 1],
   cloze: ["cloze", 8, "m:cloze", 5], acloze: ["acloze", 8, "m:acloze", 5], restate: ["restate", 8, "m:restate", 8], paracomp: ["paracomp", 9, "m:paracomp", 8], oddout: ["oddout", 9, "m:oddout", 8], dialogue: ["dialogue", 7, "m:dialogue", 8], translate: ["translate", 9, "m:translate", 8],
-  makale: ["articles", 10, "m:articles", 3], baglac: ["connector", 4, "m:connector", 8], matris: ["reading", 15, "m:reading", 4],
+  makale: ["articles", 10, "m:articles", 3], baglac: ["connector", 4, "m:connector", 8], matris: ["reading", 15, "m:reading", 4], sesler: ["sesler", 5, "m:sesler", 10],
 };
 /* haftanın günlerine göre ana iş (pazartesiden başlar) */
 const HAFTA = {
   YDS: ["acloze", "restate", "cloze", "paracomp", "translate", "deneme", "oddout"], YOKDIL: ["cloze", "translate", "acloze", "oddout", "paracomp", "deneme", "restate"],
   IELTS: ["matris", "dinle", "yaz", "konus", "makale", "deneme", "dinle"], TOEFL: ["konus", "makale", "cumle", "yaz", "dinle", "konus", "makale"], GENEL: ["gramer", "dinle", "makale", "gramer", "konus", "oku", "dinle"],
 };
-const IKINCI = { YDS: ["dialogue", "gramer", "oddout", "baglac", "gramer", "restate", "translate"], YOKDIL: ["gramer", "restate", "baglac", "gramer", "translate", "cloze", "paracomp"], IELTS: ["yaz", "baglac", "makale", "dinle", "yaz", "konus", "matris"], TOEFL: ["dinle", "konus", "makale", "dinle", "yaz", "makale", "konus"], GENEL: ["cumle", "gramer", "konus", "dinle", "makale", "gramer", "cumle"] };
+const IKINCI = { YDS: ["dialogue", "gramer", "oddout", "baglac", "gramer", "restate", "translate"], YOKDIL: ["gramer", "restate", "baglac", "gramer", "translate", "cloze", "paracomp"], IELTS: ["yaz", "sesler", "makale", "dinle", "sesler", "konus", "matris"], TOEFL: ["dinle", "sesler", "makale", "dinle", "yaz", "sesler", "konus"], GENEL: ["sesler", "gramer", "konus", "sesler", "makale", "gramer", "sesler"] };
 export const DAKIKA = [20, 40, 60, 90];
 export function gunIsleri(plan, gun, defterVadeli = 0) {
   const p = plan || { sinav: "GENEL", dk: 20 }, s = HAFTA[p.sinav] ? p.sinav : "GENEL", w = (gun.getDay() + 6) % 7, out = [], dk = p.dk || 20;

@@ -72,3 +72,11 @@ export function harfKur(metin, d, N = 10) {
 }
 /* kitaptan alınacak parça: kendi başına okunur, konuşmasız, 60-120 kelime */
 export const parcaUygun = (p) => { const n = p.split(/\s+/).length; return n >= 60 && n <= 120 && !/["“”‘#\n*_]|\d{2,}|--/.test(p) && /^[A-Z]/.test(p) && /[.!?]$/.test(p); };
+
+/* Ses Laboratuvarı: tarayıcının tahminlerinden (en olası önce) hedef mi, çiftin öteki kelimesi mi duyulmuş? es: söylenişi aynı yazılışlar */
+export function neDuyuldu(alts, hedef, oteki, es = {}) {
+  const kelime = (s) => s.toLowerCase().replace(/’/g, "'").replace(/[^a-z0-9' ]/g, " ").split(/\s+/).filter(Boolean), kume = (w) => new Set([w.toLowerCase(), ...(es[w] || [])]);
+  const H = kume(hedef), O = kume(oteki);
+  for (const a of alts) { const w = kelime(a); if (w.some((x) => H.has(x))) return { r: "ok", w: a }; if (w.some((x) => O.has(x))) return { r: "oteki", w: a }; }
+  return { r: alts.length ? "baska" : "sessiz", w: alts[0] || "" };
+}

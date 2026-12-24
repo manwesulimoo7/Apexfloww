@@ -785,7 +785,7 @@ export const SKILLS = [
   { id: "kelime", tr: "Kelime", en: "Vocabulary", mods: ["vocab", "sozluk", "wordlist", "lexical"] },
   { id: "gramer", tr: "Gramer", en: "Grammar", mods: ["grammar", "topics", "cloze", "acloze", "connector", "errorhunt", "syntax"] },
   { id: "okuma", tr: "Okuma", en: "Reading", mods: ["kitaplik", "articles", "reading", "restate", "oddout", "oddxray", "paracomp", "dialogue"] },
-  { id: "ses", tr: "Dinleme ve konuşma", en: "Listening and speaking", mods: ["speakexam", "listening", "speaking"] },
+  { id: "ses", tr: "Dinleme ve konuşma", en: "Listening and speaking", mods: ["speakexam", "sesler", "listening", "speaking"] },
   { id: "yazma", tr: "Yazma ve çeviri", en: "Writing and translation", mods: ["cumle", "writing", "paraphrase", "translate", "toeflint"] },
   { id: "sinav", tr: "Sınava hazırlık", en: "Exam prep", mods: ["deneme", "defter", "program", "mock", "linkler"] },
 ];
@@ -796,6 +796,7 @@ export const MODULE_INFO = {
   kitaplik: { name: "Kitaplık", sub: "Kelimeye dokun, anlamı gelsin", minLv: "A1", name_en: "Library", sub_en: "Tap a word, see its meaning" },
   sozluk: { name: "Sözlük", sub: "Anlam, kullanım, gerçek örnekler", minLv: "A1", name_en: "Dictionary", sub_en: "Meaning, usage, real examples" },
   cumle: { name: "Cümle Antrenmanı", sub: "Dinle yaz, kur, tamamla, çevir", minLv: "A1", name_en: "Sentence Training", sub_en: "Dictation, building, gaps, translation" },
+  sesler: { name: "Ses Laboratuvarı", sub: "ship mi sheep mi? Duy, sonra söyle", minLv: "A1", name_en: "Sound Lab", sub_en: "ship or sheep? Hear it, then say it" },
   deneme: { name: "Tam Denemeler", sub: "Gerçek sınav biçimi ve süresi", minLv: "B1", name_en: "Full Mock Tests", sub_en: "Real exam format and timing" },
   defter: { name: "Yanlış Defteri", sub: "Yanlışların geri gelir, öğrenince silinir", minLv: "A1", name_en: "Mistake Notebook", sub_en: "Mistakes return until you learn them" },
   program: { name: "Programım", sub: "Sınavına göre günlük çalışma", minLv: "A1", name_en: "My Plan", sub_en: "Daily work for your exam" },

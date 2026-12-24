@@ -20,6 +20,7 @@ import { LibraryRoom } from "./kitaplik.jsx";
 import { DictRoom } from "./sozluk.jsx";
 import { SentenceRoom } from "./cumle.jsx";
 import { ExamRoom } from "./deneme.jsx";
+import { SoundRoom } from "./sesler.jsx";
 import { MissRoom, PlanRoom, LinksRoom } from "./program.jsx";
 import { acikPencere } from "./kelime.jsx";
 import { HataSiniri } from "./hata.jsx";
@@ -218,9 +219,10 @@ export default function ApexFlow() {
       {view !== "catalog" ? <main className={"af-stage p-" + skillOf(view)}>
         {view === "kitaplik" && <div><LibraryRoom store={store} ctx={ctx} go={go} award={award} onBack={home} /></div>}
         {view === "deneme" && <div className={ctx.id ? "" : "dar"}><ExamRoom store={store} ctx={ctx} go={go} award={award} onBack={home} /></div>}
-        {["sozluk", "cumle", "defter", "program", "linkler"].includes(view) ? <div className="dar">
+        {["sozluk", "cumle", "sesler", "defter", "program", "linkler"].includes(view) ? <div className="dar">
           {view === "sozluk" && <DictRoom store={store} ctx={ctx} go={go} onBack={home} />}
           {view === "cumle" && <SentenceRoom store={store} ctx={ctx} go={go} award={award} onBack={home} />}
+          {view === "sesler" && <SoundRoom key={(ctx.ses || "") + (ctx.mod || "")} store={store} ctx={ctx} go={go} award={award} onBack={home} />}
           {view === "defter" && <MissRoom store={store} go={go} award={award} onBack={home} />}
           {view === "program" && <PlanRoom store={store} go={go} onBack={home} />}
           {view === "linkler" && <LinksRoom onBack={home} />}

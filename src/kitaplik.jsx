@@ -326,7 +326,7 @@ function ChapterEnd({ b, bi, ps, d, store, go, award, not, ses }) {
   const sabit = useRef(state.srs);                                    // ekledikçe liste kaymasın
   const words = useMemo(() => (d ? chapterWords(d, ps, li, (w) => { const v = vocabOf(w); return !v || !!cardOf(sabit.current, v); }, 12) : []), [d, ps, li]);
   const kelime = b.b[bi][1], son = bi + 1 >= b.b.length;
-  const bitir = () => { store.finishChapter(b.id, bi, kelime); store.addXp(Math.max(10, Math.min(60, Math.round(kelime / 50)))); store.touchStreak(); };
+  const bitir = () => { store.finishChapter(b.id, bi, kelime, b.b.length); store.addXp(Math.max(10, Math.min(60, Math.round(kelime / 50)))); store.touchStreak(); };
   const ekle = (x) => store.addCard({ w: x.w, tr: x.tr, lv: x.lv, ex: x.ex }, { ex: x.ex, src: b.id });
   const kalan = words.filter((x) => !inDeck(state, x.w));
   return (

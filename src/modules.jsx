@@ -5,11 +5,12 @@ import {
   Crosshair, Sparkles, Volume2, RefreshCw, GraduationCap, PenLine, ListChecks, BookMarked,
   Headphones, Repeat, Star, Lock, ChevronRight, RotateCw, Trophy, Pause, Sun, Moon, FileText,
   Replace, Filter, MessageSquare, AlignLeft, Languages as LanguagesIcon, ClipboardList, Heart,
-  AudioLines, Puzzle, Swords, ScanSearch, Snowflake, Library, BookA, TextCursorInput, NotebookPen, CalendarCheck, Compass, Search,
+  AudioLines, Puzzle, Swords, ScanSearch, Snowflake, Library, BookA, TextCursorInput, NotebookPen, CalendarCheck, Compass, Search, Ear,
 } from "lucide-react";
 import { Mark, Balls, WeekWave, Dots } from "./cini.jsx";
 import { tierFor, speak, stopSpeak, speechSupported, buildVocabSession, pickSession, cardOf, analyzeWriting, scoreWithAI, themeOf, dayKey, liveStreak, SUPPORT_URL } from "./lib.js";
 import { loadLibrary } from "./kaynak.js";
+import { KarneDugmesi } from "./karne.jsx";
 import { useLang, t, pick, exTr, tagLabel, qtypeLabel, badgeCatLabel, fieldLabel, rankFor } from "./i18n.js";
 import { shuffle } from "./soru.js";
 export { shuffle };
@@ -883,6 +884,7 @@ export function Placement({ onDone, onLang }) {
    CATALOG  (v2 home — Learn track + Exam track)
 ============================================================ */
 export const MODULE_ICON = {
+  sesler: <Ear size={20} />,
   vocab: <Repeat size={20} />, wordlist: <ListChecks size={20} />, grammar: <GraduationCap size={20} />,
   topics: <Brain size={20} />,
   listening: <Headphones size={20} />, articles: <BookMarked size={20} />, reading: <BookOpen size={20} />,
@@ -926,6 +928,10 @@ const srsStarted = (s) => Object.values(s.srs || {}).filter((c) => c && c.reps >
 const srsMature = (s) => Object.values(s.srs || {}).filter((c) => c && c.interval >= 21).length;
 const acc = (s) => (s.total > 0 ? s.correct / s.total : 0);
 const spkRuns = (s) => (s.speaking && s.speaking.runs) || [];
+
+const bolumSay = (s) => Object.values(s.kitap || {}).reduce((a, k) => a + ((k && k.ok) || []).length, 0);
+const denemeler = (s) => (s.deneme && s.deneme.runs) || [];
+const sesSay = (s, on) => Object.entries(s.stats || {}).reduce((a, [k, v]) => a + (k.startsWith(on) ? v.c : 0), 0);
 
 // bir kez kazanılan rozet geri kilitlenmez (seri bozulsa, doğruluk düşse, gün dönse bile)
 const isEarned = (b, s) => (s.achievements || []).includes(b.id) || b.test(s);
@@ -991,6 +997,23 @@ const BADGES = [
   { id: "spkflow",   cat: "Konuşma", name: "Akıcı", name_en: "Fluent",               desc: "150+ kelimede 100 kelimeye 2 sn'den az duraklama", desc_en: "150+ words with under 2 s of pauses per 100", ic: <AudioLines size={18} />, test: (s) => spkRuns(s).some((r) => r.w >= 150 && !r.a && r.p != null && r.p < 2) },
   { id: "spkecho",   cat: "Konuşma", name: "Yankı", name_en: "Echo",                 desc: "Dinle & Tekrarla'da 30/35", desc_en: "Score 30/35 in Listen and Repeat", ic: <Repeat size={18} />, test: (s) => spkRuns(s).some((r) => r.m === "repeat" && r.sc >= 30) },
   { id: "spk10",     cat: "Konuşma", name: "Hatip", name_en: "Orator",               desc: "10 konuşma denemesi", desc_en: "10 speaking runs",              ic: <Award size={18} />,         test: (s) => spkRuns(s).length >= 10 },
+  { id: "ear50",     cat: "Konuşma", name: "İnce Kulak", name_en: "Fine Ear",         desc: "Ses Laboratuvarı'nda 50 doğru duyma", desc_en: "50 correct answers in the ear test", ic: <Ear size={18} />, test: (s) => sesSay(s, "sk_") >= 50 },
+  { id: "say25",     cat: "Konuşma", name: "Anlaşıldı", name_en: "Loud and Clear",    desc: "Söyleme testinde 25 kelime doğru anlaşılsın", desc_en: "Have 25 words understood in the speaking test", ic: <Mic size={18} />, test: (s) => sesSay(s, "sa_") >= 25 },
+
+  // — Kitap ve cümle —
+  { id: "read1",     cat: "Kitap ve cümle", name: "İlk Sayfa", name_en: "First Page",         desc: "Kitaplıkta ilk bölümünü bitir", desc_en: "Finish your first chapter in the Library", ic: <Library size={18} />, test: (s) => bolumSay(s) >= 1 },
+  { id: "read10",    cat: "Kitap ve cümle", name: "Bölüm Avcısı", name_en: "Chapter Hunter",  desc: "10 kitap bölümü bitir", desc_en: "Finish 10 book chapters", ic: <BookOpen size={18} />, test: (s) => bolumSay(s) >= 10 },
+  { id: "book1",     cat: "Kitap ve cümle", name: "Son Sayfa", name_en: "Last Page",          desc: "Bir kitabı baştan sona bitir", desc_en: "Finish a whole book", ic: <Trophy size={18} />, test: (s) => Object.values(s.kitap || {}).some((k) => k.son) },
+  { id: "read50k",   cat: "Kitap ve cümle", name: "Elli Bin Kelime", name_en: "Fifty Thousand Words", desc: "Kitaplardan 50.000 kelime oku", desc_en: "Read 50,000 words in books", ic: <Gauge size={18} />, test: (s) => (s.okunan || 0) >= 50000 },
+  { id: "own20",     cat: "Kitap ve cümle", name: "Kendi Sözlüğüm", name_en: "My Own Dictionary", desc: "Okurken ya da sözlükten 20 kelime ekle", desc_en: "Add 20 words while reading or from the dictionary", ic: <BookA size={18} />, test: (s) => Object.keys({ ...(s.kart || {}), ...(s.baglam || {}) }).length >= 20 },
+  { id: "sent100",   cat: "Kitap ve cümle", name: "Yüz Cümle", name_en: "Hundred Sentences",  desc: "Cümle Antrenmanı'nda 100 cümle", desc_en: "100 sentences in Sentence Training", ic: <TextCursorInput size={18} />, test: (s) => ((s.cumle && s.cumle.n) || 0) >= 100 },
+  { id: "sent1000",  cat: "Kitap ve cümle", name: "Bin Cümle", name_en: "Thousand Sentences", desc: "Cümle Antrenmanı'nda 1.000 cümle", desc_en: "1,000 sentences in Sentence Training", ic: <Trophy size={18} />, test: (s) => ((s.cumle && s.cumle.n) || 0) >= 1000 },
+
+  // — Deneme —
+  { id: "exam1",     cat: "Deneme", name: "Sınav Havası", name_en: "Exam Mood",               desc: "İlk tam denemeni bitir", desc_en: "Finish your first full mock", ic: <ClipboardList size={18} />, test: (s) => denemeler(s).length >= 1 },
+  { id: "exam70",    cat: "Deneme", name: "Yetmiş Üstü", name_en: "Seventy Plus",             desc: "YDS ya da YÖKDİL denemesinde 70 puan", desc_en: "Score 70 in a YDS or YÖKDİL mock", ic: <Target size={18} />, test: (s) => denemeler(s).some((r) => r.p >= 70 && r.kip === "sinav") },
+  { id: "exam30",    cat: "Deneme", name: "Band 7 Eşiği", name_en: "Band 7 Mark",             desc: "IELTS denemesinde 30 doğru", desc_en: "30 correct in an IELTS mock", ic: <Star size={18} />, test: (s) => denemeler(s).some((r) => /^ielts/.test(r.id) && r.d >= 30 && r.kip === "sinav") },
+  { id: "miss25",    cat: "Deneme", name: "Yanlıştan Dönen", name_en: "Turned Around",        desc: "Yanlış Defteri'nden 25 soru sil", desc_en: "Clear 25 questions from the Mistake Notebook", ic: <NotebookPen size={18} />, test: (s) => (s.silinen || 0) >= 25 },
 
   // — Hacim —
   { id: "q100",      cat: "Hacim", name: "Yüz Soru", name_en: "Hundred Questions",             desc: "100 soru yanıtla", desc_en: "Answer 100 questions",           ic: <ListChecks size={18} />,    test: (s) => s.total >= 100 },
@@ -1006,9 +1029,10 @@ const BADGES = [
 ];
 
 // Gelişim Raporu — per-question-type accuracy (state.stats) + focus minutes (defensive)
-function ProgressReport({ state, onTopic }) {
+function ProgressReport({ state, onTopic, store }) {
   const lang = useLang();
-  const stats = state.stats || {};
+  // ses farkı başına tutulan sayılar raporda iki satırda toplanır: kulak ve söyleme
+  const stats = Object.entries(state.stats || {}).reduce((o, [k, v]) => { const g = /^s[ka]_/.test(k) ? k.slice(0, 2) : k, p = o[g] || { c: 0, t: 0 }; return { ...o, [g]: { c: p.c + ((v && v.c) || 0), t: p.t + ((v && v.t) || 0) } }; }, {});
   const rows = Object.entries(stats).filter(([, v]) => v && v.t > 0).sort((a, b) => b[1].t - a[1].t);
   const focusMin = state.focusMinutes || 0;
   // weak grammar topics: 6+ answers, accuracy below 60%
@@ -1021,6 +1045,7 @@ function ProgressReport({ state, onTopic }) {
   return (
     <section className="af-report">
       <h2>{t(lang, "rep.title")}</h2>
+      {store && state.total > 0 ? <KarneDugmesi store={store} /> : null}
       <div className="xpbox">
         <p><b>{num(state.xp)} XP</b> <span>{next ? t(lang, "rep.toNext", { n: num(Math.max(0, next.xp - state.xp)), b: next.band }) : t(lang, "rep.top")}</span></p>
         <span className="bar is-gold"><i style={{ width: xpPct + "%" }} /></span>
@@ -1266,7 +1291,7 @@ export function Catalog({ store, go, content = {}, onFocus, home }) {
           </section>
         ) : null}
 
-        <ProgressReport state={state} onTopic={(id) => go("topics", { topicId: id })} />
+        <ProgressReport store={store} state={state} onTopic={(id) => go("topics", { topicId: id })} />
         <Badges state={state} />
 
         <section className="settings">

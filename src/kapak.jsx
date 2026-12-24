@@ -45,6 +45,7 @@ const DESEN = {
   prenses: ["leylak", "yelpaze", "yelpaze", "duz"], anne: ["zumrut", "yaprak", "yaprak", "duz"], demiryolu: ["turkuaz", "baklava", "dalga", "serit"], sogutler: ["beyaz", "dalga", "lale", "serit"],
   dunyatarihi: ["yaldiz", "yildiz", "baklava", "dama"], bilim: ["gece", "halka", "halka", "duz"], ermis: ["leylak", "yaprak", "yaprak", "duz"],
 };
+export const desenler = () => Object.keys(DESEN);
 const karma = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 export function desenOf(id) {
   if (DESEN[id]) return DESEN[id];

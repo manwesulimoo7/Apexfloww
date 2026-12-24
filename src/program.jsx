@@ -4,7 +4,7 @@
    İşler kendiliğinden işaretlenir; hiçbir şey elle tıklanmaz.
 ============================================================ */
 import React, { useState, useMemo } from "react";
-import { Check, ArrowRight, CalendarDays, ExternalLink, Repeat, BookOpen, GraduationCap, Headphones, Mic, PenLine, ClipboardList, NotebookPen, TextCursorInput, FileText, Languages } from "lucide-react";
+import { Check, ArrowRight, CalendarDays, ExternalLink, Repeat, BookOpen, GraduationCap, Headphones, Mic, PenLine, ClipboardList, NotebookPen, TextCursorInput, FileText, Languages, Ear } from "lucide-react";
 import { dayKey } from "./lib.js";
 import { useLang, t, pick } from "./i18n.js";
 import { load } from "./kaynak.js";
@@ -14,7 +14,7 @@ import { ModuleBar, MCQRunner, QUIZ, CLOZE_KIND, ClozePassage, SupportEndCard } 
 import { useLoad, Loading, useKapat } from "./kelime.jsx";
 
 export const SINAVLAR = [["YDS", "YDS"], ["YOKDIL", "YÖKDİL"], ["IELTS", "IELTS"], ["TOEFL", "TOEFL iBT"], ["GENEL", null]];
-const SIMGE = { kelime: Repeat, cumle: TextCursorInput, oku: BookOpen, defter: NotebookPen, gramer: GraduationCap, dinle: Headphones, konus: Mic, yaz: PenLine, deneme: ClipboardList, cloze: FileText, acloze: FileText, restate: FileText, paracomp: FileText, oddout: FileText, dialogue: FileText, translate: Languages, makale: BookOpen, baglac: FileText, matris: BookOpen };
+const SIMGE = { kelime: Repeat, cumle: TextCursorInput, oku: BookOpen, defter: NotebookPen, gramer: GraduationCap, dinle: Headphones, konus: Mic, yaz: PenLine, deneme: ClipboardList, cloze: FileText, acloze: FileText, restate: FileText, paracomp: FileText, oddout: FileText, dialogue: FileText, translate: Languages, makale: BookOpen, baglac: FileText, matris: BookOpen, sesler: Ear };
 const vadeli = (state, now = Date.now()) => Object.values(state.yanlis || {}).filter((m) => m.due <= now).length;
 const gunFark = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 86400000);
 const isAdi = (k, lang) => t(lang, "pr.is." + k);

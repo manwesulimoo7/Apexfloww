@@ -80,7 +80,7 @@ function loadState() {
       topicStats: parsed.topicStats || {},
       weeklyLog: parsed.weeklyLog || {},
       speaking: { runs: parsed.speaking && Array.isArray(parsed.speaking.runs) ? parsed.speaking.runs : [] },
-      kitap: parsed.kitap || {}, okunan: parsed.okunan || 0, kart: parsed.kart || {}, baglam: parsed.baglam || {}, yanlis: parsed.yanlis || {},
+      kitap: parsed.kitap || {}, okunan: parsed.okunan || 0, silinen: parsed.silinen || 0, kart: parsed.kart || {}, baglam: parsed.baglam || {}, yanlis: parsed.yanlis || {},
       cumle: { ...defaultState().cumle, ...(parsed.cumle || {}) },
       deneme: { runs: parsed.deneme && Array.isArray(parsed.deneme.runs) ? parsed.deneme.runs : [], open: (parsed.deneme && parsed.deneme.open) || null },
       plan: parsed.plan || null, sonKelime: Array.isArray(parsed.sonKelime) ? parsed.sonKelime : [] };
@@ -435,11 +435,11 @@ export function useStore() {
     if (old.c === v.c && old.p === v.p) return s;
     return { ...s, kitap: { ...(s.kitap || {}), [id]: { ...old, ...v, t: Date.now() } } };
   }), [update]);
-  const finishChapter = useCallback((id, bi, words) => update((s) => {
+  const finishChapter = useCallback((id, bi, words, toplam) => update((s) => {
     const old = (s.kitap || {})[id] || { c: bi, p: 0 }, ok = old.ok || [];
     if (ok.includes(bi)) return s;
     const r = rollDaily(s);
-    return { ...r, okunan: (s.okunan || 0) + words, kitap: { ...(s.kitap || {}), [id]: { ...old, ok: [...ok, bi], t: Date.now() } }, daily: { ...r.daily, read: (r.daily.read || 0) + words } };
+    return { ...r, okunan: (s.okunan || 0) + words, kitap: { ...(s.kitap || {}), [id]: { ...old, ok: [...ok, bi], t: Date.now(), ...(toplam && ok.length + 1 >= toplam ? { son: 1 } : {}) } }, daily: { ...r.daily, read: (r.daily.read || 0) + words } };
   }), [update]);
   // soru dışı çalışma (okuma, dikte) için XP: doğruluk oranına karışmaz, günlük hedefe sayılır
   const addXp = useCallback((n, soru = 3) => { update((s) => { const r = rollDaily(s); return { ...r, xp: r.xp + n, daily: { ...r.daily, xp: r.daily.xp + n } }; }); addProgress(soru); }, [update, addProgress]);
@@ -470,7 +470,7 @@ export function useStore() {
     const y = { ...(s.yanlis || {}) }, m = y[k]; if (!m) return s;
     const r = rollDaily(s);
     if (dogru && m.r >= 1) delete y[k]; else y[k] = { ...m, r: dogru ? m.r + 1 : 0, n: m.n + (dogru ? 0 : 1), due: Date.now() + (dogru ? 3 * 86400000 : 86400000) };
-    return { ...r, yanlis: y, daily: { ...r.daily, defter: (r.daily.defter || 0) + 1 } };
+    return { ...r, yanlis: y, silinen: (s.silinen || 0) + (y[k] ? 0 : 1), daily: { ...r.daily, defter: (r.daily.defter || 0) + 1 } };
   }), [update]);
   const setExam = useCallback((open) => update((s) => ({ ...s, deneme: { runs: (s.deneme && s.deneme.runs) || [], open } })), [update]);
   const finishExam = useCallback((run) => update((s) => { const r = rollDaily(s); return { ...r, deneme: { runs: [...((s.deneme && s.deneme.runs) || []), run].slice(-60), open: null }, daily: { ...r.daily, deneme: (r.daily.deneme || 0) + 1 } }; }), [update]);

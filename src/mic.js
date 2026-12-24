@@ -160,3 +160,23 @@ export async function openMic({ transcribe = true, lang = "en-US" } = {}) {
   }
   return { plan, level, start, stop, close };
 }
+
+/* ---------- tek kelime ---------- */
+export const tanimaVar = () => !!SR;
+// Ses Laboratuvarı: kısa bir dinleme, tarayıcının en olası birkaç tahmini döner
+export function dinleBir({ lang = "en-US", sure = 5500 } = {}) {
+  let rec = null, bitir = () => {};
+  const soz = new Promise((res) => {
+    let over = false, tm = null;
+    const son = (x) => { if (over) return; over = true; clearTimeout(tm); res(x); };
+    bitir = () => { try { rec && rec.abort(); } catch { /* zaten kapalı */ } son({ alts: [], err: "abort" }); };
+    tm = setTimeout(() => { try { rec.stop(); } catch { /* */ } setTimeout(() => son({ alts: [], err: "sessiz" }), 1200); }, sure);
+    try {
+      rec = new SR(); rec.lang = lang; rec.continuous = false; rec.interimResults = false; rec.maxAlternatives = 5;
+      rec.onresult = (e) => { const r = e.results[e.results.length - 1]; son({ alts: Array.from(r, (a) => (a.transcript || "").trim()).filter(Boolean), err: null }); };
+      rec.onerror = (e) => son({ alts: [], err: e.error }); rec.onend = () => setTimeout(() => son({ alts: [], err: "sessiz" }), 200);
+      rec.start();
+    } catch { son({ alts: [], err: "start" }); }
+  });
+  return { soz, dur: () => bitir() };
+}

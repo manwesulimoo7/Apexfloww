@@ -20,7 +20,7 @@ export function Mark({ size = 32 }) {
 
 const TAU = Math.PI * 2;
 // dış daire ile ona alttan teğet iç daire arasındaki hilal; ilerledikçe saat yönünde boyanır
-function crescent(r, ri, p) {
+export function crescent(r, ri, p) {
   const off = r - ri;
   if (p >= 0.999) return `M${-r} 0a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0zM${-ri} ${off}a${ri} ${ri} 0 1 1 ${2 * ri} 0a${ri} ${ri} 0 1 1 ${-2 * ri} 0z`;
   const a = Math.PI / 2 + TAU * p, big = p > 0.5 ? 1 : 0, f = (n) => n.toFixed(2);
@@ -62,12 +62,16 @@ export function Balls({ items }) {
   );
 }
 
-/* days: 7 gün, eskiden yeniye [{ n, letter }]; tepe yüksekliği o günkü soru sayısı */
-export function WeekWave({ days, goal, label }) {
+/* haftanın dalgası: her gün bir tepe, yüksekliği o günkü soru sayısı */
+export function wavePath(days, goal) {
   const W = 358, y0 = 56, s = W / days.length;
   const pts = days.flatMap((d, i) => [[i * s, y0], [i * s + s / 2, y0 - 9 - 37 * Math.min(1, d.n / goal)]]).concat([[W, y0]]);
   const d = pts.reduce((p, [x, y], i) => { if (!i) return `M${x} ${y}`; const [a, b] = pts[i - 1], m = ((a + x) / 2).toFixed(1); return `${p}C${m} ${b.toFixed(1)} ${m} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`; }, "");
-  const now = pts[pts.length - 2];
+  return { W, s, d, now: pts[pts.length - 2] };
+}
+/* days: 7 gün, eskiden yeniye [{ n, letter }] */
+export function WeekWave({ days, goal, label }) {
+  const { W, s, d, now } = wavePath(days, goal);
   return (
     <svg className="wave" viewBox={`0 0 ${W} 88`} role="img" aria-label={label}>
       <path className="wave-b" d={d} transform="translate(0 10)" /><path className="wave-a" d={d} />
