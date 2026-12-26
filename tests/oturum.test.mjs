@@ -74,6 +74,20 @@ test("oturum: atlanan ders bitmiş sayılmaz", () => {
   const son = O.oturumBitir({ ...O.kayitOku(st), acik: { ...O.oturumAc(p, T), gec: 1 } }, T); assert.equal(son.gecmis[0].a, 1);
   assert.equal(O.disBitti({ ...st, ders: { [a.id]: { n: 1 } } }, a), true); assert.deepEqual(O.disYol(a), ["grammar", { id: a.id }]);
 });
+test("sınavını tanı: yalnız sınav seçen yeni kullanıcıya, düzeyi yetiyorsa ve bir kez", () => {
+  const yeni = (o = {}) => bos({ basla: { t: 1, tani: 1 }, ...o });
+  for (const [sinav, tur] of [["YDS", 4], ["YOKDIL", 4]]) { const p = O.oturumPlani(yeni({ plan: { sinav, dk: 20, alan: "fen" } }), K, { now: T }); assert.equal(p.kod, "tani", sinav); assert.equal(p.neden.k, "tani"); assert.equal(p.adimlar.length, tur); assert.ok(p.dk <= 20); if (sinav === "YOKDIL") for (const a of p.adimlar) assert.equal(K.paket.find((d) => d.f === a.f).l.find((x) => x.id === a.id).alan, "fen"); }
+  assert.notEqual(O.oturumPlani(bos({ basla: { t: 0 } }), K, { now: T }).kod, "tani", "eski kullanıcı");
+  assert.notEqual(O.oturumPlani(yeni({ plan: { sinav: "GENEL", dk: 20 } }), K, { now: T }).kod, "tani", "genel İngilizce");
+  assert.equal(O.oturumPlani(yeni({ level: "A2" }), K, { now: T }).neden.k, "temel", "önce temel");
+  assert.notEqual(O.oturumPlani(yeni({ basla: { t: 1, tani: 0 } }), K, { now: T }).kod, "tani", "geçen kullanıcı");
+});
+test("sınavını tanı: sonraki oturum en çok takılınan türden kurulur, gerekçe gerçek sayıdır", () => {
+  const coz = (yanlis) => { const st = bos({ basla: { t: 1, tani: 1 } }), p = O.oturumPlani(st, K, { now: T }), acik = O.oturumAc(p, T); for (const a of p.adimlar) a.js.forEach((j, i) => { const k = O.adres(a, j), ok = i < (yanlis[a.kod] || 0) ? 0 : 1; st.soru[k] = [1, ok, ok, 0, ok]; acik.c[k] = [ok, 0]; }); return { ...st, oturum: O.oturumBitir({ ...O.kayitOku(st), acik }, T) }; };
+  const st = coz({ "p:yapi": 2, "p:kelime": 1 }), g = st.oturum.gecmis[0]; assert.deepEqual([g.kod, g.t["p:yapi"], g.t["p:kelime"]], ["tani", [0, 2], [1, 2]]); assert.deepEqual(st.oturum.say, {}, "sıra kaymaz");
+  const p = O.oturumPlani(st, K, { now: T + GUN }); assert.equal(p.kod, "p:yapi"); assert.deepEqual(p.neden, { k: "taniSon", y: 2, n: 2 });
+  const temiz = coz({}), q = O.oturumPlani(temiz, K, { now: T + GUN }); assert.ok(!Object.keys(temiz.oturum.gecmis[0].t).includes(q.kod), "önce hiç bakılmamış tür: " + q.kod); assert.equal(q.neden.k, "ilk");
+});
 test("cümle bölücü kısaltmada bölmez, kanıtın cümlesini bulur", () => {
   const p = "Dr. Smith left at 5 p.m. on Monday. Was it late? “It was,” said Ms. Lee. The U.S. team, i.e. three people, arrived.", l = G.cumleler(p).map(([a, b]) => p.slice(a, b).trim());
   assert.equal(l.length, 4, JSON.stringify(l)); assert.ok(l[0].startsWith("Dr. Smith") && l[0].endsWith("Monday.")); assert.deepEqual(G.kanitCumle(p, "three people"), [3]); assert.deepEqual(G.kanitCumle(p, "olmayan"), []);

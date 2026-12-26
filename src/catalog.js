@@ -344,8 +344,8 @@ export const LEVELS = [
   { id: "A1", label: "Başlangıç",   blurb: "Sıfırdan. Temel kalıplar, en sık kelimeler, basit cümleler.", label_en: "Beginner",           blurb_en: "From zero. Core patterns, the most frequent words, simple sentences." },
   { id: "A2", label: "Temel",       blurb: "Günlük durumlar, geçmiş zaman, basit bağlaçlar.",              label_en: "Elementary",         blurb_en: "Everyday situations, past tense, simple linkers." },
   { id: "B1", label: "Orta",        blurb: "Fikir belirtme, present perfect, koşul cümleleri.",            label_en: "Intermediate",       blurb_en: "Expressing opinions, present perfect, conditionals." },
-  { id: "B2", label: "Orta-İleri",  blurb: "Akademik okuma, edilgen yapı, sınav temeli (IELTS ~6).",       label_en: "Upper-Intermediate", blurb_en: "Academic reading, passive voice, exam foundation (IELTS ~6)." },
-  { id: "C1", label: "İleri",       blurb: "Yoğun metinler, ince kelime ayrımı, IELTS 7+ / TOEFL 100+.",   label_en: "Advanced",           blurb_en: "Dense texts, fine word distinctions, IELTS 7+ / TOEFL 100+." },
+  { id: "B2", label: "Orta-İleri",  blurb: "Akademik okuma, edilgen yapı, sınav temeli.",       label_en: "Upper-Intermediate", blurb_en: "Academic reading, passive voice, exam foundation." },
+  { id: "C1", label: "İleri",       blurb: "Yoğun metinler, ince kelime ayrımı.",   label_en: "Advanced",           blurb_en: "Dense texts, fine word distinctions." },
   { id: "C2", label: "Usta",        blurb: "Akademik hâkimiyet, deyim ve nüans.",                          label_en: "Mastery",            blurb_en: "Academic command, idiom and nuance." },
 ];
 export const LV_ORDER = LEVELS.map((l) => l.id);

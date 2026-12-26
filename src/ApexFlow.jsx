@@ -9,7 +9,7 @@ import { useStore, useTheme, loadExternalContent, restoreCards, CONTENT_URL, SUP
 import { MODULE_INFO, skillOf } from "./catalog.js";
 import { LangContext, t } from "./i18n.js";
 import {
-  TopHUD, Catalog, Placement, VocabReview, WordListRoom, GrammarHub, TopicLibrary,
+  TopHUD, Catalog, VocabReview, WordListRoom, GrammarHub, TopicLibrary,
   ListeningRoom, LexicalArena, ReadingMatrix,
   SyntaxForge, PressureCooker, ArticleRoom, ClozeRoom, DeckRoom, ConnectorRoom, ToeflIntegratedRoom, MockRoom,
   ParaphraseRoom, ErrorHuntRoom, FocusBar, SupportContext, SupportModal, ToastContext,
@@ -29,6 +29,7 @@ import { DersOdasi } from "./ders.jsx";
 import { YazmaOdasi } from "./yazma.jsx";
 import { TurOdasi } from "./paket.jsx";
 import { BugunKarti, BugunOdasi, OturumSeridi } from "./bugun.jsx";
+import { Baslangic, SeviyeEkrani } from "./baslangic.jsx";
 import { acikPencere } from "./kelime.jsx";
 import { HataSiniri } from "./hata.jsx";
 
@@ -57,6 +58,7 @@ export default function ApexFlow() {
   const yer = useRef(null);
   if (!yer.current) yer.current = acilis();
   const [view, setView] = useState(yer.current.view);
+  const [seviye, setSeviye] = useState(null);                         // "test" | "sec": seviye ekranı açık
   const [ctx, setCtx] = useState(yer.current.ctx);
 
   // session-only flow state (resets per module / per session)
@@ -188,21 +190,21 @@ export default function ApexFlow() {
     }
   }
 
-  // ---- placement gate: no level yet => take the test first ----
-  if (state.level === null) {
+  // ---- ilk açılış akışı ya da sonradan açılan seviye ekranı ----
+  if (!state.basla || seviye) {
     return (
       <LangContext.Provider value={lang}>
         <div className={"af-root is-" + theme}>
           <Styles />
-          <Placement onDone={(lv, s) => { if (s) store.setAlan("test", { lv, ...s, t: Date.now() }); store.setLevel(lv); store.touchStreak(); setView("catalog"); window.scrollTo(0, 0); }}
-            onLang={(l) => store.setSetting("lang", l)} />
+          {!state.basla ? <Baslangic store={store} onBitti={() => { setView("catalog"); window.scrollTo(0, 0); }} />
+            : <SeviyeEkrani store={store} sec={seviye === "sec"} onKapat={() => { setSeviye(null); window.scrollTo(0, 0); }} />}
           <footer className="af-foot">{t(lang, "app.footPlace")}</footer>
         </div>
       </LangContext.Provider>
     );
   }
 
-  const level = ctx.level || state.level;
+  const level = ctx.level || state.level || "B1";                      // seviyesini belirlemeden gezen kullanıcıda listeler ortadan açılır
   const isMock = view === "mock" || (view === "deneme" && ctx.id);
 
   return (
@@ -224,7 +226,7 @@ export default function ApexFlow() {
       {!isMock && focus ? <FocusBar remainingMs={remainingMs} distractions={distractions} durationMin={focus.durationMin} onEnd={endFocus} /> : null}
 
       <HataSiniri yer={view + JSON.stringify(ctx)} lang={lang} onHome={view === "catalog" ? null : home}>
-      {view === "catalog" && <Catalog store={store} go={go} content={{ msg: contentMsg, reload: reloadContent }} onFocus={startFocus} bugun={<BugunKarti store={store} go={go} />} home={<HomeBody store={store} go={go} />} />}
+      {view === "catalog" && <Catalog store={store} go={go} content={{ msg: contentMsg, reload: reloadContent }} onFocus={startFocus} onSeviye={setSeviye} bugun={<BugunKarti store={store} go={go} onSeviye={setSeviye} />} home={<HomeBody store={store} go={go} />} />}
       {view !== "catalog" ? <main className={"af-stage p-" + skillOf(view)}>
         {ctx.oturum ? <OturumSeridi store={store} go={go} /> : null}
         {view === "bugun" && <BugunOdasi store={store} go={go} award={award} onBack={home} />}

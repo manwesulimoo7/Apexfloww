@@ -24,7 +24,7 @@ const OGRENCI = [
 const rasgele = (t) => () => { t |= 0; t = (t + 0x6d2b79f5) | 0; let x = Math.imul(t ^ (t >>> 15), 1 | t); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
 
 export function dene({ plan, level }, { hafta: H = 4, oran: P = 0.7, tohum = 7, yaz } = {}) {
-  let s = { level, plan, srs: {}, done: {}, soru: {}, bec: {}, yanlis: {}, duzelen: [], ders: {}, taslak: {}, speaking: { runs: [] }, oturum: null };
+  let s = { level, plan, basla: { t: 1, tani: plan.sinav === "GENEL" ? 0 : 1 }, srs: {}, done: {}, soru: {}, bec: {}, yanlis: {}, duzelen: [], ders: {}, taslak: {}, speaking: { runs: [] }, oturum: null };
   const r = rasgele(tohum), bas = new Date(2027, 0, 4, 19).getTime(), out = [];                             // pazartesi
   for (let g = 0; g < H * 7; g++) {
     if (g % 7 > 4) continue;                                                                               // hafta sonu dinlenme
@@ -41,13 +41,13 @@ export function dene({ plan, level }, { hafta: H = 4, oran: P = 0.7, tohum = 7, 
         if (!ok) s = yanlisYaz(s, { k, b: a.bec, m: { r: a.r, id: a.id }, kay: [a.r, a.f, a.id, j] }, now);
       }
     }
-    const ana = p.adimlar.find((x) => x.s === "ana"), uyg = p.adimlar.find((x) => x.s === "uyg");
+    const ana = p.adimlar.find((x) => x.s === "ana") || p.adimlar[0], uyg = p.adimlar.find((x) => x.s === "uyg");
     out.push({ g, kod: p.kod, id: ana.id || "", dk: p.dk, tekrar: !!p.tekrar, baska: ana.baska || (ana.metin ? "metin" : ""), ub: uyg && uyg.baska, uyg: uyg ? uyg.id : "-", z: !!p.z, yeni, eski });
     s = { ...s, oturum: oturumBitir({ ...kayitOku(s), acik }, now) };
     if (yaz) console.log(`  gün ${String(g + 1).padStart(2)}  ${p.kod.padEnd(11)} ${String(ana.id || "").padEnd(24)} uyg: ${(uyg ? uyg.id : "-").padEnd(24)} ${String(p.dk).padStart(2)} dk  ${p.neden.k}${ana.baska ? "  [havuz: " + ana.baska + "]" : ""}${ana.metin ? "  [okuma metni]" : ""}${p.tekrar ? "  TEKRAR" : ""}`);
   }
   const say = (f) => out.filter(f), ilk = (f) => { const x = out.find(f); return x ? `gün ${x.g + 1} (${x.kod})` : "yok"; };
-  return { gunler: out, oturum: out.length, yeni: out.reduce((a, x) => a + (x.yeni || 0), 0), ilkTekrar: ilk((x) => x.tekrar || x.eski || x.bos), ilkBaska: ilk((x) => x.baska), dk: Math.round(out.reduce((a, x) => a + (x.dk || 0), 0) / Math.max(1, out.length)), uygsuz: say((x) => x.uyg === "-" && !/^[yk]/.test(x.kod || "y")).length };
+  return { gunler: out, oturum: out.length, yeni: out.reduce((a, x) => a + (x.yeni || 0), 0), ilkTekrar: ilk((x) => x.tekrar || x.eski || x.bos), ilkBaska: ilk((x) => x.baska), dk: Math.round(out.reduce((a, x) => a + (x.dk || 0), 0) / Math.max(1, out.length)), uygsuz: say((x) => x.uyg === "-" && x.kod !== "tani" && !/^[yk]/.test(x.kod || "y")).length };
 }
 
 if (process.argv[1] && import.meta.url.endsWith(path.basename(process.argv[1]))) {

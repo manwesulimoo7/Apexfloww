@@ -79,7 +79,7 @@ export const STRINGS = {
     "pl.pickLede": "Sonradan istediğin zaman değiştirebilir ya da testi çözebilirsin.",
     "pl.backToTest": "Teste dön", "pl.resultCap": "Seviyen",
     "pl.resultScore": "{n} sorudan {c} doğru.",
-    "pl.resultNote": "Bu bir başlangıç noktası, sabit değil. İstediğinde değiştirebilir ya da testi yeniden çözebilirsin.",
+    "pl.resultNote": "Test yalnız dil bilgisini ve kelimeyi ölçtü. Uzun metin okuma, dinleme, yazma ve konuşman hakkında bir şey söylemez. Seviyeni istediğinde değiştirebilirsin.",
     "pl.toCatalog": "Çalışmaya başla",
     /* catalog home */
  "cat.retakeTitle": "Seviyeni değiştir",
@@ -745,7 +745,7 @@ export const STRINGS = {
     "pl.pickLede": "You can change it or take the test at any time.",
     "pl.backToTest": "Back to the test", "pl.resultCap": "Your level",
     "pl.resultScore": "{c} of {n} correct.",
-    "pl.resultNote": "This is a starting point, not a verdict. You can change it or retake the test whenever you like.",
+    "pl.resultNote": "The test measured grammar and vocabulary only. It says nothing about reading long texts, listening, writing or speaking. You can change your level whenever you like.",
     "pl.toCatalog": "Start studying",
  "cat.retakeTitle": "Change your level",
     "cat.days": "{n} days", "cat.themeTitle": "Switch between dark and light",

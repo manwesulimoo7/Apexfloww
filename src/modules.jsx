@@ -773,7 +773,12 @@ export function MCQRunner({ items, award, points = 15, onFinish, header, footer,
 /* ============================================================
    PLACEMENT TEST
 ============================================================ */
-export function Placement({ onDone, onLang }) {
+export function DilSec({ onLang }) {
+  const lang = useLang();
+  return <div className="place-lang">{[["tr", "TR"], ["en", "EN"]].map(([v, l]) => <button key={v} className={lang === v ? "is-on" : ""} aria-pressed={lang === v} onClick={() => onLang(v)}>{l}</button>)}</div>;
+}
+/* ust: ilk açılıştaki adım satırı · sec: doğrudan seviye listesi · onGec: şimdilik geç · onVazgec: seviyesi olan vazgeçerse eskisi durur */
+export function Placement({ onDone, onLang, onGec, onVazgec, sifirdan, ust, sec }) {
   const lang = useLang();
   const [i, setI] = useState(0);
   const [sel, setSel] = useState(null);
@@ -781,7 +786,7 @@ export function Placement({ onDone, onLang }) {
   const [correct, setCorrect] = useState(0);
   const [hist, setHist] = useState([]);
   const [finished, setFinished] = useState(false);
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState(!!sec);
   const pItems = useMemo(() => [...PLACEMENT].sort((a, b) => lvIndex(a.lv) - lvIndex(b.lv)), []);
   const it = pItems[i];
   function pickOpt(idx) { if (!checked) setSel(idx); }       // changeable until you confirm
@@ -804,9 +809,7 @@ export function Placement({ onDone, onLang }) {
     else setFinished(true);
   }
 
-  const langSel = onLang ? (
-    <div className="place-lang">{[["tr", "TR"], ["en", "EN"]].map(([v, l]) => <button key={v} className={lang === v ? "is-on" : ""} aria-pressed={lang === v} onClick={() => onLang(v)}>{l}</button>)}</div>
-  ) : null;
+  const langSel = onLang ? <DilSec onLang={onLang} /> : null;
   const top = (body) => (
     <section className="hero place-hero"><div className="hero-in">
       <div className="place-bar"><span className="hud-brand"><Mark size={36} /> ApexFlow</span>{langSel}</div>
@@ -819,7 +822,7 @@ export function Placement({ onDone, onLang }) {
     return (
       <main className="place">
         {top(<><h1>{t(lang, "pl.pickTitle")}</h1><p>{t(lang, "pl.pickLede")}</p>
-          <button className="hero-link" onClick={() => setPicking(false)}><ChevronLeft size={15} /> {t(lang, "pl.backToTest")}</button></>)}
+          <div className="ba-l"><button className="hero-link" onClick={() => setPicking(false)}>{sec ? null : <ChevronLeft size={15} />} {t(lang, sec ? "ba.test" : "pl.backToTest")}</button>{onVazgec ? <button className="hero-link" onClick={onVazgec}>{t(lang, "common.cancel")}</button> : null}</div></>)}
         <div className="home-in"><RowList>
           {LV_ORDER.map((lv) => { const m = levelMeta(lv); return <Row key={lv} lv={lv} name={pick(lang, m.label, m.label_en)} sub={pick(lang, m.blurb, m.blurb_en)} onClick={() => onDone(lv)} />; })}
         </RowList></div>
@@ -843,8 +846,8 @@ export function Placement({ onDone, onLang }) {
   }
   return (
     <main className="place">
-      {top(i === 0 ? <><h1>{t(lang, "pl.title")}</h1><p>{t(lang, "pl.lede")}</p>
-        <button className="hero-link" onClick={() => setPicking(true)}>{t(lang, "pl.knowLevel")} <ArrowRight size={15} /></button></> : null)}
+      {top(i === 0 ? <><h1>{t(lang, "pl.title")}</h1><p>{t(lang, "pl.lede")}</p>{ust || null}
+        <div className="ba-l"><button className="hero-link" onClick={() => setPicking(true)}>{t(lang, "pl.knowLevel")} <ArrowRight size={15} /></button>{sifirdan ? <button className="hero-link" onClick={() => onDone("A1")}>{t(lang, "ba.zero")} <ArrowRight size={15} /></button> : null}{onGec ? <button className="hero-link" onClick={onGec}>{t(lang, "ba.later")}</button> : null}{onVazgec ? <button className="hero-link" onClick={onVazgec}>{t(lang, "common.cancel")}</button> : null}</div></> : onVazgec ? <button className="hero-link" onClick={onVazgec}>{t(lang, "common.cancel")}</button> : null)}
       <div className="home-in">
       <div className="af-mcq">
         <div className="q-top"><Dots n={pItems.length} at={i} hist={hist} /><span className="af-q-prog">{t(lang, "common.question", { i: i + 1, n: pItems.length })}</span></div>
@@ -1131,15 +1134,16 @@ function levelPct(level, state) {
   return Math.round((done / total) * 100);
 }
 
-export function Catalog({ store, go, content = {}, onFocus, bugun, home }) {
+export function Catalog({ store, go, content = {}, onFocus, bugun, home, onSeviye }) {
   const lang = useLang();
   const openSupport = useSupport();
-  const { state, setLevel, setSetting } = store;
-  const userLv = state.level || "A1";
+  const { state, setSetting } = store;
+  const userLv = state.level || "A1";                                   // seviyesi belirlenmemiş kullanıcıda yalnız listelerin açılış sekmesi
   const [tab, setTab] = useState("learn");
   const [learnLv, setLearnLv] = useState(userLv);
   const [openExam, setOpenExam] = useState(null);
-  const [examField, setExamField] = useState("genel"); // YÖKDİL alan seçimi
+  const [examField, setField] = useState((state.plan && state.plan.sinav === "YOKDIL" && state.plan.alan) || "genel"); // YÖKDİL alanı: programdaki alanla aynı
+  const setExamField = (id) => { setField(id); if (id !== "genel" && state.plan && state.plan.sinav === "YOKDIL") store.setPlan({ ...state.plan, alan: id }); };
 
   const learnModules = useMemo(
     () => Object.keys(MODULE_INFO).filter((k) => !MODULE_INFO[k].gizli && lvIndex(MODULE_INFO[k].minLv) <= lvIndex(learnLv)),
@@ -1210,7 +1214,7 @@ export function Catalog({ store, go, content = {}, onFocus, bugun, home }) {
         <div className="hero-in">
           {bugun}
           <div className="hero-yan">
-            <div className="hero-lv"><p><b>{userLv}</b> {pick(lang, levelMeta(userLv).label, levelMeta(userLv).label_en)}</p><button className="hero-link" onClick={() => setLevel(null)}><RotateCw size={14} /> {t(lang, "cat.retakeTitle")}</button></div>
+            <div className="hero-lv">{state.level ? <p><b>{userLv}</b> {pick(lang, levelMeta(userLv).label, levelMeta(userLv).label_en)}</p> : <p>{t(lang, "ba.noLevel")}</p>}{state.level ? <button className="hero-link" onClick={() => onSeviye("test")}><RotateCw size={14} /> {t(lang, "cat.retakeTitle")}</button> : null}</div>
             <Balls items={[
               { v: goalProgress, goal: goalTarget, label: t(lang, "home.q") },
               { v: dd.vocab || 0, goal: 15, label: t(lang, "home.w") },
@@ -1235,7 +1239,7 @@ export function Catalog({ store, go, content = {}, onFocus, bugun, home }) {
 
         {tab === "learn" ? (
           <>
-            <LevelPick value={learnLv} you={userLv} onChange={setLearnLv} note={(id) => { const p = levelPct(id, state); return p ? t(lang, "common.pct", { p }) : ""; }} />
+            <LevelPick value={learnLv} you={state.level} onChange={setLearnLv} note={(id) => { const p = levelPct(id, state); return p ? t(lang, "common.pct", { p }) : ""; }} />
             <p className="lead"><b>{learnLv}, {pick(lang, levelMeta(learnLv).label, levelMeta(learnLv).label_en)}.</b> {pick(lang, levelMeta(learnLv).blurb, levelMeta(learnLv).blurb_en)}</p>
             <div className="groups">
               {SKILLS.map((g) => {

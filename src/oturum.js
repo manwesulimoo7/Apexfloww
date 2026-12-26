@@ -19,6 +19,14 @@ export const SIRA = {
   YOKDIL: ["p:kelime", "p:okuma", "p:ceviri", "p:cloze", "p:tamamla", "o", "p:paragraf", "p:akis", "d", "p:kelime", "p:okuma", "p:ceviri", "t", "p:tamamla", "o"],
   GENEL: ["d", "o", "d", "l", "o", "d", "y:ge", "o", "d", "k"],
 };
+/* ilk oturum: "sınavını tanı". Sınavda en çok soru gelen türlerden birkaç gerçek soru, [kod, kaç soru];
+   metin ve ses bölünmez, bütün soruları birlikte sorulur. Puan ya da seviye söylemez, sonraki oturumun başlığını seçer. */
+export const TANI = {
+  YDS: [["p:kelime", 2], ["p:yapi", 2], ["p:ceviri", 2], ["p:okuma"]],
+  YOKDIL: [["p:kelime", 3], ["p:tamamla", 2], ["p:ceviri", 2], ["p:okuma"]],
+  IELTS: [["p:tfng"], ["l"]],
+  TOEFL: [["p:gunluk"], ["p:cevap", 3], ["p:dizi", 2]],
+};
 /* bir türün kendi seti bitince: aynı beceriyi ölçen öteki setler */
 const YEDEK = {
   YDS: { kelime: ["YOKDIL:kelime"], yapi: ["YOKDIL:kelime"], cloze: ["YOKDIL:cloze"], tamamla: ["YOKDIL:tamamla"], ceviri: ["YOKDIL:ceviri"], paragraf: ["YOKDIL:paragraf"], akis: ["YOKDIL:akis"], okuma: ["YOKDIL:okuma"] },
@@ -128,31 +136,48 @@ export function oturumPlani(state, K, { now = Date.now(), sinav, alan } = {}) {
   const plan = state.plan || { sinav: "GENEL" }, hedef = sinav || (SIRA[plan.sinav] ? plan.sinav : "GENEL"), lv = state.level || "B1";
   const temel = lvNo(lv) < 2 && hedef !== "GENEL", s = temel ? "GENEL" : hedef, al = s === "YOKDIL" ? alan || alanOf(plan) : null;   // sınav soruları B1'den başlar: önce temel
   const kayit = kayitOku(state), sira = SIRA[s], pos = (kayit.say[s] || 0) % sira.length, son = kayit.gecmis.slice(-2), o = { lv, alan: al };
+  if (!temel && !sinav && taniGerek(state, s)) { const x = taniPlani(state, K, s, o); if (x) return { ...x, hedef }; }
   const z = son.some((x) => x.z) ? null : zayifBeceri(state, becerileri(K, s), 9).find((x) => x.yan8 / x.son8 >= 0.375), ortak = { sinav: s, hedef, alan: al };
   let ana = null, neden = null, yer = pos;
-  if (z) {                                                              // zayıf beceri (son sekizde en az üç yanlış) en çok üç oturumda bir öne geçer
+  const ilk = son[son.length - 1], tk0 = ilk && ilk.kod === "tani" && ilk.s === s && ilk.t ? Object.entries(ilk.t).filter(([, [d, n]]) => n && d / n <= 0.5).sort((p, q) => p[1][0] / p[1][1] - q[1][0] / q[1][1] || q[1][1] - p[1][1])[0] : null;
+  if (tk0) { ana = bul(state, K, s, tk0[0], o); if (ana) neden = { k: "taniSon", y: tk0[1][1] - tk0[1][0], n: tk0[1][1] }; }      // başlangıç çalışmasında en çok takıldığı tür önce gelir
+  if (z && !ana) {                                                      // zayıf beceri (son sekizde en az üç yanlış) en çok üç oturumda bir öne geçer
     const kod = z.b.includes(":") ? null : z.b !== yalinBec(z.b) ? "l" : z.b.startsWith(s.toLowerCase() + "-") ? "p:" + z.b.slice(s.length + 1) : (TURU[s] || {})[z.b] || "o";
     if (kod && !son.some((x) => x.kod === kod)) { ana = bul(state, K, s, kod, { ...o, zayif: yalinBec(z.b) }); if (ana) neden = { k: "zayif", b: z.b, y: z.yan8, n: z.son8 }; }
   }
-  for (let i = 0; !ana && i < sira.length; i++) { yer = (pos + i) % sira.length; ana = bul(state, K, s, sira[yer], o); }
+  const bakilan = yeniGorulen(kayit, s);                                 // başlangıç çalışmasında görülen türler ilk günlerde sırasını bekler
+  for (const gec of bakilan.length ? [1, 0] : [0]) for (let i = 0; !ana && i < sira.length; i++) { yer = (pos + i) % sira.length; if (!gec || !bakilan.includes(sira[yer])) ana = bul(state, K, s, sira[yer], o); }
   let tekrar = 0;
   if (!ana) { ana = eskiSet(state, K, s, sira[pos], o); if (!ana) return null; tekrar = 1; yer = pos; }
   if (!neden) neden = nedenBul(kayit, ana, { s, temel, hedef, tekrar, now });
   const uyg = tekrar ? null : uygulama(state, K, s, ana, o), tk = tekrarAdimi(state, now), sorulu = ana.js;
   const adimlar = [tk, { ...ana, s: "ana" }, sorulu ? { s: "coz", dk: 4 } : null, uyg ? { ...uyg, s: "uyg" } : null].filter(Boolean);
-  return { ...ortak, kod: ana.kod, yer, ...(neden.k === "zayif" ? { z: 1 } : {}), ...(tekrar ? { tekrar: 1 } : {}), neden, dk: adimlar.reduce((a, x) => a + x.dk, 0), adimlar };
+  return { ...ortak, kod: ana.kod, yer, ...(["zayif", "taniSon"].includes(neden.k) ? { z: 1 } : {}), ...(tekrar ? { tekrar: 1 } : {}), neden, dk: adimlar.reduce((a, x) => a + x.dk, 0), adimlar };
+}
+/* "sınavını tanı": yeni kullanıcı sınavını seçtiyse ve bu sınav için henüz yapılmadıysa (basla.tani, baslangic.jsx) */
+export const taniGerek = (state, s) => !!(TANI[s] && state.basla && state.basla.tani && !kayitOku(state).gecmis.some((x) => x.s === s && x.kod === "tani"));
+export function taniPlani(state, K, s, { lv, alan }) {
+  const adimlar = TANI[s].map(([kod, n]) => {
+    const tur = kod.slice(2), x = kod === "l" ? sec(state, metinler(K, "dinleme", s), { lv, kisa: 1, azSoru: 1, az: 2 }) : sec(state, setler(K, s, tur, alan), { lv, az: n || 2 }); if (!x) return null;
+    const js = n && n < x.js.length ? Array.from({ length: n }, (_, i) => x.js[Math.round((i * (x.js.length - 1)) / Math.max(1, n - 1))]) : x.js;      // çeviride iki yön de gelsin diye setin başından ve sonundan
+    return { ...malzeme({ ...x, js }, { en: 99, yedek: false }), s: "tani", kod, sinav: s, bec: x.m.f };
+  }).filter(Boolean);
+  return adimlar.length ? { sinav: s, hedef: s, alan, kod: "tani", yer: 0, neden: { k: "tani" }, dk: adimlar.reduce((a, x) => a + x.dk, 0), adimlar } : null;
 }
 const becerileri = (K, s) => { const b = new Set(); for (const d of K.paket || []) if (d.sinav === s) for (const x of d.l || []) for (const y of x.b || [d.f]) b.add(y); for (const [r, ek] of [["okuma", (y) => y], ["dinleme", dinBec]]) for (const m of K[r] || []) if (s === "GENEL" || (m.sinav || []).includes(s)) for (const y of m.b) b.add(ek(y)); return [...b]; };
 
+/* "sınavını tanı"dan sonraki altı oturumda: orada çözülen türler (önce hiç bakılmamış olanlar gelsin) */
+function yeniGorulen(kayit, s) { const l = kayit.gecmis.filter((x) => x.s === s), i = l.findIndex((x) => x.kod === "tani"); return i < 0 || l.length - i > 6 ? [] : Object.keys(l[i].t || {}); }
 /* gerekçe: önce zayıf beceri (yukarıda), sonra yarım kalan iş, ders sırası, hiç çalışılmamış tür, son çalışma */
 function nedenBul(kayit, ana, { s, temel, hedef, tekrar, now }) {
   if (tekrar) return { k: "tekrar" };
   if (temel) return { k: "temel", s: hedef };
   if (ana.r === "yazma" && ana.a0) return { k: "taslak" };
   if (ana.r === "ders") return { k: ana.ders === "tekrar" ? "dersTekrar" : ana.ders === "yarim" ? "dersYarim" : ana.ders === "teknik" ? "teknik" : "ders" };
-  const eski = [...kayit.gecmis].reverse().find((x) => x.s === s && x.kod === ana.kod && !x.a);          // atlanan iş çalışılmış sayılmaz
+  const eski = [...kayit.gecmis].reverse().find((x) => x.s === s && ((x.kod === ana.kod && !x.a) || (x.kod === "tani" && (x.t || {})[ana.kod])));          // atlanan iş çalışılmış sayılmaz
   if (!eski) return { k: "ilk", kod: ana.kod };
-  return { k: "ara", kod: ana.kod, g: Math.max(0, gunNo(now) - eski.g), d: eski.d, n: eski.n };
+  const [d, n] = eski.kod === "tani" ? eski.t[ana.kod] : [eski.d, eski.n];
+  return { k: "ara", kod: ana.kod, g: Math.max(0, gunNo(now) - eski.g), d, n };
 }
 /* hiç yeni malzeme kalmadı: en uzun süredir görülmeyen set yeniden, sonucu ayrı sayılarak */
 function eskiSet(state, K, s, kod, o) {
@@ -175,6 +200,11 @@ export const disYol = (a) => (a.r === "ders" ? ["grammar", { id: a.id, ...(a.der
 export const adimSonuc = (acik, a) => (a.js || []).map((j) => adres(a, j)).filter((k) => acik.c[k]).map((k) => ({ k, ok: acik.c[k][0], v: acik.c[k][1] }));
 export function oturumBitir(kayit, now = Date.now()) {
   const a = kayit.acik; if (!a) return kayit;
+  if (a.kod === "tani") {                                               // sırayı kaydırmaz; tür tür sonuç bir sonraki planı belirler
+    const t = {}; for (const x of a.adimlar) { const r = adimSonuc(a, x); if (r.length) t[x.kod] = [r.filter((y) => y.ok).length, r.length]; }
+    const l = Object.values(t), top = (i) => l.reduce((x, y) => x + y[i], 0);
+    return { say: kayit.say, gecmis: [...kayit.gecmis, { g: gunNo(now), s: a.sinav, kod: "tani", d: top(0), n: top(1), t }].slice(-80), acik: null };
+  }
   const ana = a.adimlar.find((x) => x.s === "ana"), uyg = a.adimlar.find((x) => x.s === "uyg"), r = adimSonuc(a, ana), y = uyg ? adimSonuc(a, uyg) : [];
   const satir = { g: gunNo(now), s: a.sinav, kod: a.kod, d: r.filter((x) => x.ok).length, n: r.length, yd: y.filter((x) => x.ok).length, yn: y.length, ...(a.z ? { z: 1 } : {}), ...(a.tekrar ? { t: 1 } : {}), ...(a.gec ? { a: 1 } : {}) };
   return { say: a.z ? kayit.say : { ...kayit.say, [a.sinav]: (a.yer + 1) % SIRA[a.sinav].length }, gecmis: [...kayit.gecmis, satir].slice(-80), acik: null };   // zayıf beceri oturumu sırayı kaydırmaz

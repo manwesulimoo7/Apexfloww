@@ -113,6 +113,7 @@ const saat = (s) => { s = Math.max(0, Math.round(s)); return s >= 3600 ? Math.fl
 const baglam = (ex, q) => (ex.m && ex.m[q.p] ? ex.m[q.p].join("\n\n") : "");
 const kanitla = (p, k) => { const y = (k || []).map((x) => [p.indexOf(x), x]).filter(([i]) => i >= 0).sort((a, b) => a[0] - b[0]), out = []; let son = 0; y.forEach(([i, x], j) => { if (i < son) return; out.push(p.slice(son, i), <mark key={j} className="kn">{x}</mark>); son = i + x.length; }); return out.length ? [...out, p.slice(son)] : p; };
 const Metin = ({ ps, n, k }) => <div className="dn-m en" lang="en">{ps.map((p, i) => <p key={i}>{n == null ? kanitla(p, k) : p.split(/(\(\d+\)\s*-{2,})/).map((x, k) => (k % 2 ? <mark key={k} className={x.startsWith("(" + n + ")") ? "is-now" : ""}>{x.replace(/-{2,}/, "____")}</mark> : x))}</p>)}</div>;
+const parcaBosluk = (s) => +(/^\((\d+)\)/.exec(s) || [0, 0])[1];   // "(23) numaralı boşluk" → 23: sorunun adı arayüz dilinde yazılır
 const bosluk = (s) => s.split(/\s*(?:-{4,}|_{4,})/).flatMap((x, i) => (i ? [<span key={"g" + i} className="af-paracomp-gap"> ____</span>, x] : [x]));
 
 /* açıklama: seçtiğin şık neden olmuyor, doğrusu neden doğru, kanıtı nerede, hangi ders, soruyu bildir
@@ -149,13 +150,13 @@ function kanitHarita(p, l) {
 function PageYDS({ id, store, go, ex, qs, ans, set, i, setI, kip, bay, setBay, lang }) {
   const q = qs[i], b = ex.b[q.bol], v = ans[i], [ac, setAc] = useState(false), top = useRef(null);
   useEffect(() => { setAc(false); window.scrollTo(0, 0); }, [i]);
-  const m = q.p ? ex.m[q.p] : null, num = /^\((\d+)\)/.exec(q.q), diyalog = / — [A-Z][a-z]+: /.test(q.q), bak = kip === "calisma" && ac, f = bay.includes(i);
+  const m = q.p ? ex.m[q.p] : null, num = parcaBosluk(q.q), diyalog = / — [A-Z][a-z]+: /.test(q.q), bak = kip === "calisma" && ac, f = bay.includes(i);
   return (
     <div className="dn-in" ref={top}>
       <p className="dn-y"><b>{i + 1}.</b> {pick(lang, b.ad, b.en)}</p>
-      {i === 0 || qs[i - 1].bol !== q.bol ? <p className="fine dn-yo">{b.y}</p> : null}
-      {m ? <Metin ps={m} n={num ? +num[1] : null} k={bak ? q.k : null} /> : null}
-      {num ? <p className="af-q-text">{t(lang, "dn.gap", { n: num[1] })}</p> : diyalog ? <div className="af-dialogue dn-d">{q.q.split(" — ").map((l, k) => { const [sp, ...r] = l.split(": "); return <p key={k} className="af-dlg-line"><span className="af-dlg-sp">{sp}</span><span className="af-dlg-t">{bosluk(r.join(": "))}</span></p>; })}</div>
+      {i === 0 || qs[i - 1].bol !== q.bol ? <p className="fine dn-yo">{pick(lang, b.y, b.ye || b.y)}</p> : null}
+      {m ? <Metin ps={m} n={num || null} k={bak ? q.k : null} /> : null}
+      {num ? <p className="af-q-text">{t(lang, "dn.gap", { n: num })}</p> : diyalog ? <div className="af-dialogue dn-d">{q.q.split(" — ").map((l, k) => { const [sp, ...r] = l.split(": "); return <p key={k} className="af-dlg-line"><span className="af-dlg-sp">{sp}</span><span className="af-dlg-t">{bosluk(r.join(": "))}</span></p>; })}</div>
         : /^\(I\) /.test(q.q) ? <div className="af-oddout dn-d">{q.q.split(/\s*\((I{1,3}|IV|V)\)\s*/).slice(1).reduce((a, x, k, l) => (k % 2 ? a : [...a, [x, l[k + 1]]]), []).map(([r, s]) => <p key={r} className="af-oddout-s"><span className="af-oddout-n">{r}</span>{s}</p>)}</div>
           : <p className="af-q-text">{bosluk(q.q)}</p>}
       <div className="af-mcq-opts">{q.o.map((o, k) => <button key={k} className={"af-mcq-opt" + (bak ? (k === q.a ? " is-correct" : k === v ? " is-wrong" : " is-dim") : k === v ? " is-sel" : "")} disabled={bak} aria-pressed={k === v} onClick={() => set(i, k === v ? null : k)}><span className="af-mcq-key">{"ABCDE"[k]}</span><span>{o}</span></button>)}</div>
@@ -253,8 +254,8 @@ function Result({ id, store, ex, r, qs, ans, onBack, go }) {
         <section className="dn-g"><h2>{t(lang, "dn.review")}</h2>
           <div className="af-seg">{[["yanlis", r.y], ["bos", r.bos], ["hepsi", r.n]].map(([k, n]) => <button key={k} className={"af-seg-btn" + (suz === k ? " is-on" : "")} aria-pressed={suz === k} onClick={() => setSuz(k)}>{t(lang, "dn.f_" + k)} ({n})</button>)}</div>
           {liste.length ? liste.map((q0) => { const q = q0.q || !q0.ses ? q0 : { ...q0, q: q0.ses[0][1] }, v = ans[q.no], bos = bosMu(v); return (
-            <details key={q.no} className="sx-take"><summary><span className="af-mock-rev-n">{q.no + 1}</span><span className="sx-take-q">{bosluk(q.q.length > 150 ? q.q.slice(0, 150) + "…" : q.q)}</span></summary>
-              {q.p ? <Metin ps={ex.m[q.p]} n={/^\((\d+)\)/.test(q.q) ? +/^\((\d+)\)/.exec(q.q)[1] : null} k={q.k} /> : q.q.length > 150 ? <p className="en dn-full">{bosluk(q.q)}</p> : null}
+            <details key={q.no} className="sx-take"><summary><span className="af-mock-rev-n">{q.no + 1}</span><span className="sx-take-q">{parcaBosluk(q.q) ? t(lang, "dn.gap", { n: parcaBosluk(q.q) }) : bosluk(q.q.length > 150 ? q.q.slice(0, 150) + "…" : q.q)}</span></summary>
+              {q.p ? <Metin ps={ex.m[q.p]} n={parcaBosluk(q.q) || null} k={q.k} /> : q.q.length > 150 ? <p className="en dn-full">{bosluk(q.q)}</p> : null}
               <p className="dn-a"><b>{t(lang, "dn.correct")}</b> <span className="en">{dogruMetin(q)}</span></p>{!bos && !isRight(q, v) ? <p className="dn-a is-no"><b>{t(lang, "dn.yours")}</b> <span className="en">{verilen(q, v)}</span></p> : null}
               <Neden id={id} q={q} v={v} go={go} store={store}>{ex.bolum ? <Kanit ex={ex} q={q} /> : null}</Neden></details>); }) : <p className="lead">{t(lang, "dn.noneHere")}</p>}
         </section>
