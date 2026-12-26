@@ -58,7 +58,7 @@ function Hatali({ q, v, onV, bak, no }) {
 
 /* ---------- geri bildirim: doğru cevap, seçtiğin şık neden olmuyor, kanıt, ilgili ders ---------- */
 export function Geri({ e, v, ok, onKanit, go, store, ipucu }) {
-  const lang = useLang(), { q } = e, neden = !ok && q.x && !bosMu(v) ? q.x[v] : null, ders = q.ds || e.ders, cumle = q.tur === "dizi" || q.tur === "fill" || q.tur === "hata";
+  const lang = useLang(), { q } = e, neden = !ok && q.x && !bosMu(v) ? q.x[q.tur === "fill" ? String(v).trim().toLowerCase() : v] : null, ders = q.ds || e.ders, cumle = q.tur === "dizi" || q.tur === "fill" || q.tur === "hata";
   return (
     <div className={"gb " + (ok ? "is-ok" : "is-no")} role="status">
       <p className="gb-h">{ok ? <Check size={19} /> : <X size={19} />} {t(lang, ok ? (ipucu ? "cl2.okHint" : "cl2.ok") : bosMu(v) ? "cl2.blank" : "cl2.no")}</p>

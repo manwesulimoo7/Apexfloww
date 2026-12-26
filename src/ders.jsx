@@ -82,7 +82,7 @@ function Ders({ kay, dizin, store, go, award, onBack, tekrar }) {
       {adim}
       {ev === "anlat" ? <Anlatim d={d} lang={lang} onGec={() => gec("ornek")} />
         : ev === "ornek" ? <Ornek d={d} lang={lang} onGec={() => gec("s1")} />
-          : <><p className="ds-y">{t(lang, "ds.i_" + ev)}</p>{ev === "s3" && d.m3 ? <div className="so-pt en" lang="en">{d.m3.map((x, k) => <p key={k}>{x}</p>)}</div> : null}
+          : <><p className="ds-y">{t(lang, "ds.i_" + ev)}</p>{ev === "s3" && d.m3 ? <div className="so-pt en" lang="en">{d.m3.map((x, k) => <p key={k}>{x}</p>)}</div> : null}{ev === "s3" && d.kaynak ? <p className="fine ds-src">{t(lang, "ok.sources")} {d.kaynak.map(([a, u], k) => <React.Fragment key={k}>{k ? ", " : ""}{u ? <a href={u} target="_blank" rel="noreferrer">{a}</a> : a}</React.Fragment>)}</p> : null}
             <Calisma key={ev} liste={dersListe(d, ev)} store={store} award={award} go={null} kati sonEtiket={ev === "s3" ? undefined : t(lang, "ds.toNext")} onBitti={(s) => { if (ev === "s3") bitir(s); else { kaydet(s); gec(EVRE[i + 1]); } }} /></>}
     </div></>
   );
@@ -96,7 +96,7 @@ export function tekrarSec(d, state) {
 function Anlatim({ d, lang, onGec }) {
   return (
     <div className="ds-a">
-      <p className="ds-h"><Target size={18} /> <span><b>{t(lang, "ds.goal")}</b> {pick(lang, d.h[0], d.h[1])}</span></p>
+      <p className="ds-h"><Target size={18} /> <span><b>{t(lang, "ds.goal")}</b> <Bicim>{pick(lang, d.h[0], d.h[1])}</Bicim></span></p>
       {d.bol.map((b, i) => <section key={i} className="ds-b"><h2>{pick(lang, b.b[0], b.b[1])}</h2>
         {pick(lang, b.p, b.q).split("\n").map((x, k) => <p key={k}><Bicim>{x}</Bicim></p>)}
         {b.t ? <div className="ds-t"><table><thead><tr>{b.t.h.map((x, k) => <th key={k}><Bicim>{lang === "en" ? x.split(" // ")[1] || x.split(" // ")[0] : x.split(" // ")[0]}</Bicim></th>)}</tr></thead><tbody>{b.t.r.map((r, k) => <tr key={k}>{r.map((x, z) => <td key={z}><Bicim>{lang === "en" ? x.split(" // ")[1] || x.split(" // ")[0] : x.split(" // ")[0]}</Bicim></td>)}</tr>)}</tbody></table></div> : null}
