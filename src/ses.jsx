@@ -53,14 +53,14 @@ export const Oynatici = forwardRef(function Oynatici({ ses, kim, aks, ad, tek, g
 
 /* ---------- ses dalgası: her konuşma satırı, uzunluğu kadar yer tutar ----------
    İki konuşan varsa biri yukarı, öteki aşağı çizilir. Çizgi boyları süstür, ses kaydından gelmez; ekranda ölçü diye sunulmaz.
-   Dokununca ya da ok tuşlarıyla o satırdan çalar (sınavda kapalı). isaret: [[satır, soru no, doğru mu]] */
+   Dokununca ya da ok tuşlarıyla o satırdan çalar (sınavda kapalı). isaret: [[satır, soru no, doğru mu]] · ust: hep yukarı çizilecek konuşan */
 const gurultu = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
-export function Dalga({ ses, at, bitti, isaret = [], onSec, onIsaret }) {
+export function Dalga({ ses, at, bitti, isaret = [], onSec, onIsaret, ust }) {
   const lang = useLang(), r = useRef(null), [w, setW] = useState(0), n = ses.length, kisi = [...new Set(ses.map((x) => x[0]))], iki = kisi.length > 1, H = 48, ara = n > 24 ? 2 : 4;
   useLayoutEffect(() => { const el = r.current; if (!el) return; const f = () => setW(Math.floor(el.clientWidth)); f(); const o = new ResizeObserver(f); o.observe(el); return () => o.disconnect(); }, []);
   const soz = ses.map((x) => Math.max(3, x[1].split(" ").length)), top = soz.reduce((a, b) => a + b, 0), en = Math.max(0, w - ara * (n - 1)); let x0 = 0;
   const l = soz.map((k, i) => { const g = (en * k) / top, y = { i, x: x0, g }; x0 += g + ara; return y; }), yer = (e) => { const x = e.clientX - r.current.getBoundingClientRect().left; let k = 0; for (const y of l) if (x >= y.x) k = y.i; return k; };
-  const cubuk = ({ i, x, g }) => { const adet = Math.max(1, Math.floor(g / 4)), adim = g / adet, yon = iki ? (kisi.indexOf(ses[i][0]) % 2 ? 1 : -1) : 0; return Array.from({ length: adet }, (_, k) => { const b = (0.3 + 0.7 * gurultu(i + 1, k + 1)) * (yon ? H / 2 - 2 : H - 6), X = x + adim * (k + 0.5); return yon ? `M${X.toFixed(1)} ${H / 2 + yon}V${(H / 2 + yon * b).toFixed(1)}` : `M${X.toFixed(1)} ${((H - b) / 2).toFixed(1)}V${((H + b) / 2).toFixed(1)}`; }).join(""); };
+  const cubuk = ({ i, x, g }) => { const adet = Math.max(1, Math.floor(g / 4)), adim = g / adet, yon = iki ? ((ust ? ses[i][0] !== ust : kisi.indexOf(ses[i][0]) % 2) ? 1 : -1) : 0; return Array.from({ length: adet }, (_, k) => { const b = (0.3 + 0.7 * gurultu(i + 1, k + 1)) * (yon ? H / 2 - 2 : H - 6), X = x + adim * (k + 0.5); return yon ? `M${X.toFixed(1)} ${H / 2 + yon}V${(H / 2 + yon * b).toFixed(1)}` : `M${X.toFixed(1)} ${((H - b) / 2).toFixed(1)}V${((H + b) / 2).toFixed(1)}`; }).join(""); };
   const son = [], no = !w ? [] : [...isaret].sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([i, n, ok]) => { const y = l[i], x = Math.max(0, Math.min(w - 26, y.x + y.g / 2 - 13)); let k = 0; while (son[k] > x - 3) k++; son[k] = x + 26; return { i, n, ok, x, k }; });      // çakışan numara alt satıra iner
   const tus = (e) => { const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!k) return; e.preventDefault(); onSec(Math.max(0, Math.min(n - 1, (at < 0 ? (k > 0 ? -1 : n) : at) + k))); };
   const ozel = onSec ? { role: "slider", tabIndex: 0, "aria-label": t(lang, "dy.seek"), "aria-valuemin": 1, "aria-valuemax": n, "aria-valuenow": Math.max(1, at + 1), "aria-valuetext": t(lang, "dy.line", { a: Math.max(1, at + 1), b: n }), onClick: (e) => onSec(yer(e)), onKeyDown: tus } : { role: "progressbar", "aria-label": t(lang, "dy.seek"), "aria-valuemin": 0, "aria-valuemax": n, "aria-valuenow": bitti ? n : Math.max(0, at) };

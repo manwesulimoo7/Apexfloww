@@ -1,37 +1,49 @@
 /* ============================================================
    APEXFLOW :: SPEAKING — "Konuşma Sınavı"
    Sınav görevlisi sesli sorar, mikrofon dinler, rapor ölçer.
-   merkez → hazırlık → sınav → rapor
+   merkez → hazırlık → sınav → rapor   (hazırlıktan: örneklerle çalış)
+   Mikrofonsuz da çalışılır: görevli sorar, süre işler, sonunda öğrenci
+   kendini değerlendirir (ornek.jsx). O yolda hiçbir şey ölçülmez.
    Dalga: konuşurken kabarır, susunca düzleşir (canlı ve raporda aynı çizgi)
-   Ölçüm: speech.js · mikrofon: mic.js · sorular: speakbank.js
+   Ölçüm: speech.js · mikrofon: mic.js · sorular: konusma.js (gömülü + içerik deposu)
 ============================================================ */
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Mic, Play, Pause, Square, Check, X, Plus, Copy, Eye, Sparkles, AlertTriangle, Volume2, SkipForward, RotateCcw, FileText, Repeat, MessageSquare, ClipboardList } from "lucide-react";
+import { Mic, MicOff, Play, Pause, Square, Check, X, Plus, Copy, Eye, Sparkles, AlertTriangle, Volume2, SkipForward, RotateCcw, FileText, Repeat, MessageSquare, ClipboardList, ArrowRight, Drama, Lightbulb } from "lucide-react";
 import { speak, stopSpeak, primeVoice, speechSupported, askClaude } from "./lib.js";
 import { useLang, t, pick } from "./i18n.js";
 import { VOCAB, MODULE_INFO } from "./catalog.js";
-import { IELTS_SETS, REPEAT_SETS, INTERVIEWS } from "./speakbank.js";
-import { openMic, micPlan } from "./mic.js";
+import { load } from "./kaynak.js";
+import { GOMULU, DOSYASI, birlestir, adimlar, ornekVar, yeterli } from "./konusma.js";
+import { openMic, micPlan, micYok } from "./mic.js";
 import { summarise, coach, RESEARCH, buildLexicon, levelOf, usedPhrases, alignRepeat, speakingBrief, parseBrief, timing } from "./speech.js";
 import { ModuleBar, SupportEndCard, mmss, useTimer } from "./modules.jsx";
 import { useIzin } from "./izin.jsx";
+import { useLoad } from "./kelime.jsx";
+import { crescent } from "./cini.jsx";
+import { Ipucu, KonuKarti, ObekCalis, ObekSatiri, OrnekAc, Ornekler, OzRapor, SetSonu, sureMetin } from "./ornek.jsx";
 
 const MODES = {
-  full: { icon: ClipboardList, sets: IELTS_SETS, exam: "IELTS", xp: 90 },
-  part2: { icon: FileText, sets: IELTS_SETS, exam: "IELTS", xp: 40 },
-  repeat: { icon: Repeat, sets: REPEAT_SETS, exam: "TOEFL", xp: 35 },
-  interview: { icon: MessageSquare, sets: INTERVIEWS, exam: "TOEFL", xp: 45 },
+  full: { icon: ClipboardList, exam: "IELTS", xp: 90 },
+  part2: { icon: FileText, exam: "IELTS", xp: 40 },
+  repeat: { icon: Repeat, exam: "TOEFL", xp: 35 },
+  interview: { icon: MessageSquare, exam: "TOEFL", xp: 45 },
 };
+/* sınav türünün setleri: gömülü olanlar hemen, örnek cevaplar ve yeni setler içerik deposundan gelince */
+function useSetler(mode) {
+  const f = mode && DOSYASI[mode], y = useLoad(() => (f ? load("konusma/" + f + ".json") : null), [f]);
+  return useMemo(() => ({ l: f ? birlestir(GOMULU[f], y.v && y.v.d) : [], bek: !!f && !y.v && !y.err, err: y.err, retry: y.retry }), [f, y.v, y.err]); // eslint-disable-line react-hooks/exhaustive-deps
+}
 const n1 = (x, lang) => (x == null ? "–" : (Math.round(x * 10) / 10).toLocaleString(lang === "en" ? "en-GB" : "tr-TR"));
 const setName = (s, lang) => pick(lang, s.tr, s.en);
 
 /* ============================================================  MERKEZ  */
-export function SpeakExamRoom({ store, award, onBack, exam }) {
+export function SpeakExamRoom({ store, award, go, onBack, exam }) {
   const lang = useLang();
   const info = MODULE_INFO.speakexam;
-  const [stage, setStage] = useState("hub");   // hub | ready | run | report
-  const [cfg, setCfg] = useState(null);         // { mode, set }
+  const [stage, setStage] = useState("hub");   // hub | ready | ornek | run | report
+  const [cfg, setCfg] = useState(null);         // { mode, set, yok: mikrofonsuz }
   const [answers, setAnswers] = useState([]);
+  const setler = useSetler(cfg && cfg.mode), son = cfg && cfg.set && (setler.l.find((s) => s.id === cfg.set.id) || cfg.set);   // örnekler sınav sürerken inmişse rapor onları görür
   const mic = useRef(null);
   const urls = useRef([]);
   const release = () => { if (mic.current) { mic.current.close(); mic.current = null; } };
@@ -40,16 +52,19 @@ export function SpeakExamRoom({ store, award, onBack, exam }) {
 
   const runs = (store.state.speaking && store.state.speaking.runs) || [];
   const order = Object.keys(MODES).sort((a, b) => (MODES[b].exam === exam) - (MODES[a].exam === exam));
-  function back() { if (stage === "hub") onBack(); else { stopSpeak(); release(); setStage("hub"); } }
+  function back() { if (stage === "hub") onBack(); else { stopSpeak(); release(); setStage(stage === "ornek" ? "ready" : "hub"); window.scrollTo(0, 0); } }
   function finish(list) { release(); list.forEach((a) => a.url && urls.current.push(a.url)); setAnswers(list); setStage("report"); }
 
+  function basla(m, set) { mic.current = m; setCfg({ ...cfg, set, yok: !!m.yok }); setStage("run"); }
+  const yeni = () => { setCfg({ ...cfg, set: null }); setStage("ready"); }, P = { cfg, store, award, answers, onBack, onAgain: yeni };
+
   if (stage === "run") {
-    const Run = cfg.mode === "repeat" ? RepeatRun : InterviewRun;
-    return <Run cfg={cfg} mic={mic.current} store={store} onQuit={back} onDone={finish} />;
+    const Run = cfg.mode === "repeat" ? (cfg.yok ? TekrarYok : RepeatRun) : InterviewRun;
+    return <Run key={cfg.kez || 0} cfg={cfg} mic={mic.current} store={store} onQuit={back} onDone={finish} />;
   }
   return (
     <>
-      <ModuleBar title={pick(lang, info.name, info.name_en)} sub={stage === "hub" ? pick(lang, info.sub, info.sub_en) : t(lang, "sx.m." + cfg.mode)} onBack={back} />
+      <ModuleBar title={pick(lang, info.name, info.name_en)} sub={stage === "hub" ? pick(lang, info.sub, info.sub_en) : t(lang, "sx.m." + cfg.mode) + (stage === "ornek" ? ", " + setName(son, lang) : "")} onBack={back} />
       <div className="af-substage sx">
         {stage === "hub" ? (
           <>
@@ -70,14 +85,19 @@ export function SpeakExamRoom({ store, award, onBack, exam }) {
                 );
               })}
             </div>
+            <button className="devam sx-sh" onClick={() => go("sahne", {})}><Drama size={20} /><span className="devam-t"><b>{pick(lang, MODULE_INFO.sahne.name, MODULE_INFO.sahne.name_en)}</b><small>{t(lang, "kn.toScene")}</small></span><ArrowRight size={20} /></button>
             <History runs={runs} />
           </>
         ) : stage === "ready" ? (
-          <Ready cfg={cfg} setCfg={setCfg} store={store} onStart={(m) => { mic.current = m; setStage("run"); }} />
+          <Ready cfg={cfg} setCfg={setCfg} setler={setler} store={store} onStart={basla} onOrnek={(set) => { setCfg({ ...cfg, set }); setStage("ornek"); window.scrollTo(0, 0); }} />
+        ) : stage === "ornek" ? (
+          cfg.mode === "repeat" ? <ObekCalis set={son} store={store} onKonus={back} /> : <Ornekler mode={cfg.mode} set={son} store={store} go={go} onKonus={back} />
         ) : cfg.mode === "repeat" ? (
-          <RepeatReport cfg={cfg} answers={answers} store={store} award={award} onAgain={() => { setCfg({ ...cfg, set: null }); setStage("ready"); }} onBack={onBack} />
+          cfg.yok ? <TekrarSonu {...P} set={son} onYine={() => { setCfg({ ...cfg, kez: (cfg.kez || 0) + 1 }); mic.current = micYok(); setStage("run"); }} /> : <RepeatReport {...P} set={son} />
+        ) : cfg.yok ? (
+          <OzRapor {...P} set={son} go={go} xp={MODES[cfg.mode].xp} onYine={() => { setCfg({ ...cfg, kez: (cfg.kez || 0) + 1 }); mic.current = micYok(); setStage("run"); }} />
         ) : (
-          <TalkReport cfg={cfg} answers={answers} store={store} award={award} onAgain={() => { setCfg({ ...cfg, set: null }); setStage("ready"); }} onBack={onBack} />
+          <TalkReport {...P} set={son} go={go} />
         )}
       </div>
     </>
@@ -85,15 +105,16 @@ export function SpeakExamRoom({ store, award, onBack, exam }) {
 }
 
 /* ============================================================  HAZIRLIK  */
-function Ready({ cfg, setCfg, store, onStart }) {
+function Ready({ cfg, setCfg, setler, store, onStart, onOrnek }) {
   const lang = useLang();
   const { settings } = store.state;
   const text = settings.spkText === true, show = !!settings.spkShow, voice = settings.spkVoice || "en-GB";
   const plan = micPlan(text);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
-  const { sets } = MODES[cfg.mode];
-  const seen = store.state.done || {};
+  const sets = setler.l, seen = store.state.done || {};
+  const sec = () => { const f = sets.filter((s) => !seen["speakexam:" + cfg.mode + ":" + s.id]), pool = f.length ? f : sets; return cfg.set || pool[Math.floor(Math.random() * pool.length)]; };
+  const yoksuz = () => { primeVoice(); onStart(micYok(), sec()); }, ornek = cfg.set ? sets.find((s) => s.id === cfg.set.id) : null, soruN = (s) => (s.p1 ? s.p1.reduce((a, x) => a + x.qs.length, 0) + 2 + s.p3.length : (s.qs || []).length);
   const [iste, kutu] = useIzin(store, "ses");
   const start = () => (plan.canText ? iste(() => basla(true), () => basla(false)) : basla(false));
   async function basla(yaziya) {
@@ -101,10 +122,7 @@ function Ready({ cfg, setCfg, store, onStart }) {
     try {
       primeVoice();                                     // ses motorunu kullanıcı dokunuşuyla uyandır (iOS şartı)
       const mic = await openMic({ transcribe: yaziya, lang: voice });
-      const fresh = sets.filter((s) => !seen["speakexam:" + cfg.mode + ":" + s.id]);
-      const pool = fresh.length ? fresh : sets;
-      setCfg({ ...cfg, set: cfg.set || pool[Math.floor(Math.random() * pool.length)] });
-      onStart(mic);
+      onStart(mic, sec());
     } catch (e) {
       setErr(e && (e.name === "NotFoundError" || e.name === "OverconstrainedError") ? "sx.e.nomic" : "sx.e.denied"); setBusy(false);
     }
@@ -117,11 +135,13 @@ function Ready({ cfg, setCfg, store, onStart }) {
         <div className="sx-chips">
           <button className={"sx-chip" + (!cfg.set ? " is-on" : "")} onClick={() => setCfg({ ...cfg, set: null })}>{t(lang, "sx.random")}</button>
           {sets.map((s) => (
-            <button key={s.id} className={"sx-chip" + (cfg.set === s ? " is-on" : "")} onClick={() => setCfg({ ...cfg, set: s })}>
+            <button key={s.id} className={"sx-chip" + (cfg.set && cfg.set.id === s.id ? " is-on" : "")} onClick={() => setCfg({ ...cfg, set: s })}>
               {setName(s, lang)}{seen["speakexam:" + cfg.mode + ":" + s.id] ? <Check size={13} /> : null}
             </button>
           ))}
         </div>
+        {setler.err ? <p className="sx-fine">{t(lang, "kn.offline")} <button className="lnk" onClick={setler.retry}>{t(lang, "ky.retry")}</button></p>
+          : <button className="devam sx-or" disabled={setler.bek} onClick={() => onOrnek(ornek || sec())}><Lightbulb size={20} /><span className="devam-t"><b>{t(lang, cfg.mode === "repeat" ? "kn.chunks" : "kn.study")}</b><small>{setler.bek ? t(lang, "ky.loading") : t(lang, cfg.mode === "repeat" ? "kn.chunksP" : ornek ? "kn.studyP" : "kn.studyAny", ornek && ornek.w ? { n: soruN(ornek), k: ornek.w.length } : {})}</small></span><ArrowRight size={20} /></button>}
       </div>
       <Switch on={text && plan.canText} disabled={!plan.canText} onChange={(v) => store.setSetting("spkText", v)}
         title={t(lang, "sx.optText")} note={plan.canText ? t(lang, "sx.optTextNote") : t(lang, "sx.noText")} />
@@ -136,7 +156,11 @@ function Ready({ cfg, setCfg, store, onStart }) {
       </div>
       {!plan.any ? <p className="sx-warn"><AlertTriangle size={15} /> {t(lang, "sx.e.browser")}</p> : null}
       {err ? <p className="sx-warn"><AlertTriangle size={15} /> {t(lang, err)}</p> : null}{kutu}
-      <button className="af-q-next sx-go" disabled={busy || !plan.any} onClick={start}><Mic size={17} /> {busy ? t(lang, "sx.opening") : t(lang, "sx.start")}</button>
+      <div className="sx-iki">
+        {plan.any ? <button className={(err ? "af-ghost" : "af-q-next") + " sx-go"} disabled={busy} onClick={start}><Mic size={17} /> {busy ? t(lang, "sx.opening") : t(lang, "sx.start")}</button> : null}
+        <button className={(plan.any && !err ? "af-ghost" : "af-q-next") + " sx-go"} disabled={busy} onClick={yoksuz}><MicOff size={17} /> {t(lang, "kn.noMic")}</button>
+        <p className="sx-fine">{t(lang, cfg.mode === "repeat" ? "kn.noMicR" : "kn.noMicP")}</p>
+      </div>
     </div>
   );
 }
@@ -149,17 +173,6 @@ function Switch({ on, disabled, onChange, title, note }) {
 }
 
 /* ============================================================  SINAV: IELTS + TOEFL mülakatı  */
-function buildSteps(mode, set) {
-  if (mode === "interview") return set.qs.map((q, i) => ({ part: 0, q, say: (i ? "" : set.intro + " ") + q, limit: 45, hard: true }));
-  const p2 = { part: 2, q: set.p2.card, card: set.p2, prep: 60, limit: 120, hard: true,
-    say: "I am going to give you a topic. You have one minute to prepare, and you can make notes. After that, please talk about it for one to two minutes.",
-    go: "All right. Please start speaking now." };
-  if (mode === "part2") return [p2];
-  const p1 = set.p1.flatMap((b, k) => b.qs.map((q, i) => ({ part: 1, q, limit: 45, say: (k === 0 && i === 0 ? "Hello, and welcome. In this first part, I would like to ask you some questions about yourself. " : "") + (i === 0 ? b.say + " " : "") + q })));
-  const follow = { part: 2, follow: true, q: set.p2.follow, say: "Thank you. " + set.p2.follow, limit: 30 };
-  const p3 = set.p3.map((q, i) => ({ part: 3, q, limit: 75, say: (i ? "" : "Now I would like to ask you some more general questions related to this topic. ") + q }));
-  return [...p1, p2, follow, ...p3];
-}
 // sınav sürerken üst çubuk ve alt bilgi gizlenir
 function useExamFocus() {
   useEffect(() => { document.body.classList.add("sx-on"); return () => document.body.classList.remove("sx-on"); }, []);
@@ -179,7 +192,7 @@ function useExaminer(store) {
 
 function InterviewRun({ cfg, mic, store, onDone, onQuit }) {
   const lang = useLang();
-  const steps = useMemo(() => buildSteps(cfg.mode, cfg.set), [cfg]);
+  const steps = useMemo(() => adimlar(cfg.mode, cfg.set), [cfg]), yok = !!mic.yok;
   const ex = useExaminer(store);
   const [i, setI] = useState(0);
   const [phase, setPhase] = useState("ask");            // ask | prep | live | saving
@@ -231,14 +244,14 @@ function InterviewRun({ cfg, mic, store, onDone, onQuit }) {
           {steps.length > 1 ? <span>{i + 1}/{steps.length}</span> : null}
         </span>
         <span className={"sx-clock" + (phase === "live" && step.hard && left <= 10 ? " is-low" : "")}>
-          {phase === "prep" ? mmss(prepLeft) : phase === "live" ? (step.hard ? mmss(left) : mmss(step.limit - left)) : ""}
+          {yok ? "" : phase === "prep" ? mmss(prepLeft) : phase === "live" ? (step.hard ? mmss(left) : mmss(step.limit - left)) : ""}
         </span>
       </div>
-      <LivePulse mic={mic} phase={phase} />
-      <p className={"sx-status is-" + phase} role="status">{t(lang, status)}</p>
+      {yok ? <SureTopu p={phase === "prep" ? 1 - prepLeft / step.prep : phase === "live" ? 1 - left / step.limit : 0} yazi={phase === "prep" ? mmss(prepLeft) : phase === "live" ? (step.hard ? mmss(left) : mmss(step.limit - left)) : ""} /> : <LivePulse mic={mic} phase={phase} />}
+      <p className={"sx-status is-" + phase} role="status">{t(lang, yok && phase === "live" ? "kn.st.you" : status)}</p>
 
       {step.card ? (
-        cardOn ? <CueCard card={step.card} /> : null
+        cardOn ? <KonuKarti card={step.card} /> : null
       ) : show ? <p className="sx-q">{step.q}</p> : (
         <button className="sx-reveal" onClick={() => setShow(true)}><Eye size={15} /> {t(lang, "sx.showQ")}</button>
       )}
@@ -248,12 +261,12 @@ function InterviewRun({ cfg, mic, store, onDone, onQuit }) {
 
       {phase === "live" ? (
         <>
-          {heard[0] || heard[1] ? <p className="sx-heard">{tail(heard[0], 150)} <i>{heard[1]}</i></p> : <p className="sx-heard is-wait">{mic.plan.text && !problem ? t(lang, "sx.listening") : t(lang, "sx.recording")}</p>}
+          {yok ? <p className="sx-heard is-wait">{t(lang, "kn.off")}</p> : heard[0] || heard[1] ? <p className="sx-heard">{tail(heard[0], 150)} <i>{heard[1]}</i></p> : <p className="sx-heard is-wait">{mic.plan.text && !problem ? t(lang, "sx.listening") : t(lang, "sx.recording")}</p>}
           {problem ? <p className="sx-warn"><AlertTriangle size={15} /> {t(lang, problem === "network" ? "sx.e.network" : "sx.e.text")}</p> : null}
-          <button className="af-q-next sx-go" onClick={stop}><Square size={15} /> {t(lang, i + 1 < steps.length ? "sx.doneAnswer" : "sx.doneLast")}</button>
+          <button className="af-q-next sx-go" onClick={stop}><Square size={15} /> {t(lang, i + 1 < steps.length ? "sx.doneAnswer" : yok ? "kn.doneLast" : "sx.doneLast")}</button>
         </>
       ) : phase === "prep" ? (
-        <button className="af-q-next sx-go" onClick={toTalk}><Mic size={16} /> {t(lang, "sx.imReady")}</button>
+        <button className="af-q-next sx-go" onClick={toTalk}>{yok ? null : <Mic size={16} />} {t(lang, "sx.imReady")}</button>
       ) : phase === "ask" ? (
         <button className="af-ghost sx-go" onClick={ex.skip}><SkipForward size={15} /> {t(lang, "sx.skipVoice")}</button>
       ) : null}
@@ -261,15 +274,9 @@ function InterviewRun({ cfg, mic, store, onDone, onQuit }) {
   );
 }
 const tail = (s, n) => (s.length > n ? "… " + s.slice(s.indexOf(" ", s.length - n) + 1) : s);
-function CueCard({ card }) {
-  return (
-    <div className="sx-card">
-      <p className="sx-card-h">{card.card}</p>
-      <p>You should say:</p>
-      <ul>{card.say.map((x) => <li key={x}>{x}</li>)}</ul>
-      <p>{card.last}</p>
-    </div>
-  );
+/* mikrofonsuz çalışırken dalga yok, çünkü duyulan bir ses yok: top yalnız süreyi gösterir */
+function SureTopu({ p, yazi }) {
+  return <svg className="sx-top-s" viewBox="-60 -60 120 120" aria-hidden="true"><path className="is-t" fillRule="evenodd" d={crescent(56, 43, 1)} />{p > 0.004 ? <path className="is-d" fillRule="evenodd" d={crescent(56, 43, Math.min(1, p))} /> : null}<text y="21">{yazi}</text></svg>;
 }
 
 /* ============================================================  SINAV: Dinle & Tekrarla  */
@@ -332,6 +339,49 @@ function RepeatRun({ cfg, mic, store, onDone, onQuit }) {
       <p className={"sx-heard" + (heard[0] || heard[1] ? "" : " is-wait")}>{heard[0]} <i>{heard[1]}</i></p>
       {problem ? <p className="sx-warn"><AlertTriangle size={15} /> {t(lang, problem === "network" ? "sx.e.network" : "sx.e.text")}</p> : null}
       {phase === "live" ? <button className="af-q-next sx-go" onClick={stop}><Square size={15} /> {t(lang, "sx.next")}</button> : null}
+    </div>
+  );
+}
+
+/* mikrofonsuz: duy, söyle, aslını gör, kendine puan ver. Her cümle hemen değerlendirilir; yedincide birincisi hatırlanmaz */
+function TekrarYok({ cfg, mic, store, onDone, onQuit }) {
+  const lang = useLang(), { lines, intro, b } = cfg.set, ex = useExaminer(store), [i, setI] = useState(0), [phase, setPhase] = useState("ask"), list = useRef([]), sn = useRef(0);
+  const limit = Math.round(Math.max(8, Math.min(12, 6 + lines[i].split(" ").length * 0.35))), left = useTimer(limit, phase === "live");
+  useExamFocus();
+  useEffect(() => {
+    let on = true; setPhase("ask");
+    (async () => { if (i === 0) await ex.say(intro); if (on) await ex.say(lines[i]); if (on) { mic.start(); setPhase("live"); } })();
+    return () => { on = false; stopSpeak(); };
+  }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
+  const gor = async () => { if (phase !== "live") return; setPhase("bak"); const r = await mic.stop(); sn.current += r.dur; };
+  useEffect(() => { if (phase === "live" && left === 0) gor(); }, [phase, left]); // eslint-disable-line react-hooks/exhaustive-deps
+  const puan = (n) => { stopSpeak(); list.current.push({ target: lines[i], n }); if (i + 1 < lines.length) setI(i + 1); else { list.current.sn = sn.current; onDone(list.current); } };
+  return (
+    <div className="sx sx-run">
+      <div className="sx-top"><button className="af-back" onClick={onQuit}><X size={16} /> {t(lang, "sx.quit")}</button><span className="sx-where"><span>{i + 1}/{lines.length}</span></span><span className="sx-clock" /></div>
+      {phase === "bak" ? null : <SureTopu p={phase === "live" ? 1 - left / limit : 0} yazi={phase === "live" ? mmss(left) : ""} />}
+      <p className={"sx-status is-" + phase} role="status">{t(lang, phase === "ask" ? "sx.st.hear" : phase === "live" ? "sx.st.repeat" : "kn.rp.q")}</p>
+      {phase !== "bak" ? <>{ex.silent && phase === "ask" ? <p className="sx-q">{lines[i]}</p> : null}{phase === "live" ? <button className="af-q-next sx-go" onClick={gor}><Eye size={16} /> {t(lang, "kn.rp.see")}</button> : null}</>
+        : <><div className="sx-ob"><ObekSatiri key={i} b={b ? b[i] : [lines[i]]} ses={store.state.settings.spkVoice || "en-GB"} /></div>
+          <div className="sx-pu">{[5, 4, 2, 0].map((n) => <button key={n} className="af-ghost" onClick={() => puan(n)}><b>{n}</b> {t(lang, "kn.rp.p" + n)}</button>)}</div></>}
+    </div>
+  );
+}
+function TekrarSonu({ cfg, set, answers, store, onAgain, onYine, onBack }) {
+  const lang = useLang(), top = answers.reduce((a, x) => a + x.n, 0), zor = answers.map((x, i) => [x, i]).filter(([x]) => x.n < 4), yazildi = useRef(false), yeter = yeterli("repeat", answers.sn || 0);
+  useEffect(() => {
+    if (yazildi.current || !yeter) return; yazildi.current = true;
+    store.recordSpeaking({ d: Date.now(), m: "repeat", s: set.id, y: 1, sc: top, sn: Math.round(answers.sn || 0) });
+    store.markDone("speakexam:repeat:" + set.id); store.touchStreak(); store.addXp(Math.round(MODES.repeat.xp / 2), 4);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="sx-report">
+      <p className="sx-verdict">{t(lang, "kn.rp.sum", { s: top, m: answers.length * 5 })}</p>
+      <p className="sx-fine">{t(lang, "kn.rp.sumP")}{yeter ? null : <> {t(lang, "kn.r.short")}</>}</p>
+      {zor.length ? <section><h3>{t(lang, "kn.rp.hard")}</h3><p className="sx-fine">{t(lang, "kn.c.lead")}</p><ol className="ob-l">{zor.map(([x, i]) => <li key={i}><ObekSatiri b={set.b ? set.b[i] : [x.target]} no={i + 1} ses={store.state.settings.spkVoice || "en-GB"} /></li>)}</ol></section> : <p className="sx-lede">{t(lang, "kn.rp.good")}</p>}
+      <SetSonu set={set} l={[]} store={store} />
+      <SupportEndCard store={store} />
+      <div className="af-result-row"><button className={zor.length ? "af-q-next" : "af-ghost"} onClick={onYine}><RotateCcw size={15} /> {t(lang, "kn.rp.again")}</button><button className={zor.length ? "af-ghost" : "af-q-next"} onClick={onAgain}>{t(lang, "sx.again")}</button><button className="af-ghost" onClick={onBack}>{t(lang, "common.backCatalog")}</button></div>
     </div>
   );
 }
@@ -415,7 +465,7 @@ const HERO_SEG = [{ s: 0.2, e: 2.3 }, { s: 3, e: 5 }, { s: 7.1, e: 8.8 }];
 const HERO_BARS = Array.from({ length: 150 }, (_, k) => 0.3 + 0.7 * Math.abs(Math.sin(k * 0.21) * Math.sin(k * 0.083 + 0.6)));
 
 // tek cevap: çal/duraklat + şerit + kısa ölçüm + düzeyi renklendirilmiş döküm
-function Take({ row, lex, open, onType }) {
+function Take({ row, lex, open, onType, ornek }) {
   const lang = useLang();
   const audio = useRef(null);
   const [playing, setPlaying] = useState(false);
@@ -446,6 +496,7 @@ function Take({ row, lex, open, onType }) {
           <button className="af-ghost" disabled={draft.trim().length < 2} onClick={() => onType(draft.trim())}><Check size={14} /> {t(lang, "sx.typeSave")}</button>
         </div>
       )}
+      {ornek}
     </details>
   );
 }
@@ -461,9 +512,9 @@ function Transcript({ text, lex }) {
 }
 
 /* ============================================================  RAPOR: konuşma  */
-function TalkReport({ cfg, answers, store, award, onAgain, onBack }) {
+function TalkReport({ cfg, set, answers, store, award, go, onAgain, onBack }) {
   const lang = useLang();
-  const { mode, set } = cfg;
+  const { mode } = cfg, adim = useMemo(() => adimlar(mode, set), [mode, set]);
   const [typed, setTyped] = useState({});
   const lex = useMemo(() => buildLexicon(VOCAB), []);
   const rows = useMemo(() => answers.map((a, k) => (typed[k] ? { ...a, text: typed[k] } : a)), [answers, typed]);
@@ -493,7 +544,7 @@ function TalkReport({ cfg, answers, store, award, onAgain, onBack }) {
       <section>
         <h3>{t(lang, "sx.h.pulse")}</h3>
         <p className="sx-fine">{t(lang, "sx.h.pulseNote")}</p>
-        {sum.rows.map((r, k) => <Take key={k} row={r} lex={lex} open={k === main || !r.text} onType={(v) => setTyped((x) => ({ ...x, [k]: v }))} />)}
+        {sum.rows.map((r, k) => <Take key={k} row={r} lex={lex} open={k === main || !r.text} onType={(v) => setTyped((x) => ({ ...x, [k]: v }))} ornek={<OrnekAc a={adim[k]} w={set.w} store={store} go={go} kaynak={"kn:" + set.id} />} />)}
       </section>
 
       {!few ? <>
@@ -531,6 +582,7 @@ function TalkReport({ cfg, answers, store, award, onAgain, onBack }) {
           {set.p2 ? <><p className="sx-fine">{t(lang, "sx.kit")}</p><div className="sx-chips">{set.p2.kit.map((k) => <span key={k} className={"sx-word" + (kit.includes(k) ? " is-hit" : " is-miss")}>{kit.includes(k) ? <Check size={13} /> : null} {k}</span>)}</div></> : null}
         </section>
       </> : null}
+      {ornekVar(set) ? <section><SetSonu set={set} l={adim} store={store} /></section> : null}
       <SupportEndCard store={store} />
       <div className="af-result-row">
         <button className="af-q-next" onClick={onAgain}><RotateCcw size={15} /> {t(lang, "sx.again")}</button>
@@ -637,7 +689,7 @@ function Examiner({ sum, mode, store }) {
 }
 
 /* ============================================================  RAPOR: Dinle & Tekrarla  */
-function RepeatReport({ cfg, answers, store, award, onAgain, onBack }) {
+function RepeatReport({ cfg, set, answers, store, award, onAgain, onBack }) {
   const lang = useLang();
   const [self, setSelf] = useState({});
   const rows = useMemo(() => answers.map((a) => ({ ...a, r: a.text ? alignRepeat(a.target, a.text) : null })), [answers]);
@@ -673,6 +725,7 @@ function RepeatReport({ cfg, answers, store, award, onAgain, onBack }) {
         ))}
       </ol>
       {auto ? <p className="sx-legend"><b className="is-del">{t(lang, "sx.rp.lDel")}</b> <span className="is-sub"><s>{t(lang, "sx.rp.lSaid")}</s> <b>{t(lang, "sx.rp.lWant")}</b></span></p> : null}
+      <Ipucu i={set.i} />
       <SupportEndCard store={store} />
       <div className="af-result-row">
         <button className="af-q-next" onClick={onAgain}><RotateCcw size={15} /> {t(lang, "sx.again")}</button>
@@ -697,7 +750,7 @@ function History({ runs }) {
       <table>
         <thead><tr><th>{t(lang, "sx.t.date")}</th><th>{t(lang, "sx.t.mode")}</th><th>{t(lang, "sx.t.wpm")}</th><th>{t(lang, "sx.t.pause")}</th></tr></thead>
         <tbody>{[...runs].reverse().slice(0, 8).map((r) => (
-          <tr key={r.d}><td>{date(r.d)}</td><td>{t(lang, "sx.m." + r.m)}</td>{r.m === "repeat" ? <td colSpan={2}>{r.sc}/35</td> : <><td>{r.v ?? "–"}</td><td>{r.p != null ? (r.a ? "~" : "") + n1(r.p, lang) : "–"}</td></>}</tr>
+          <tr key={r.d}><td>{date(r.d)}</td><td>{t(lang, "sx.m." + r.m)}</td>{r.y ? <td colSpan={2}>{r.m === "repeat" ? t(lang, "kn.h.rep", { s: r.sc }) : t(lang, "kn.h.self", { s: sureMetin(lang, r.sn || 0) })}</td> : r.m === "repeat" ? <td colSpan={2}>{r.sc}/35</td> : <><td>{r.v ?? "–"}</td><td>{r.p != null ? (r.a ? "~" : "") + n1(r.p, lang) : "–"}</td></>}</tr>
         ))}</tbody>
       </table>
     </section>

@@ -2,7 +2,7 @@
    APEXFLOW :: EV — ana ekranın gövdesi: günün geri kalanı, kitaplık rafı, çalışma karoları
 ============================================================ */
 import React, { useMemo } from "react";
-import { ArrowRight, Mic } from "lucide-react";
+import { ArrowRight, Drama, Mic } from "lucide-react";
 import { MODULE_INFO, lvIndex } from "./catalog.js";
 import { useLang, t, pick } from "./i18n.js";
 import { loadLibrary } from "./kaynak.js";
@@ -41,8 +41,8 @@ export function HomeBody({ store, go }) {
         <h2>{t(lang, "ev.more")}</h2>
         {!state.level || lvIndex(state.level) >= lvIndex(MODULE_INFO.speakexam.minLv) ? (
           <button className="spk" onClick={() => go("speakexam", { level: state.level })}><span className="disc is-rec"><Mic size={21} /></span><span className="spk-t"><b>{pick(lang, MODULE_INFO.speakexam.name, MODULE_INFO.speakexam.name_en)}</b><small>{sonK ? t(lang, "home.spkLast", { w: sonK.w, v: sonK.v }) : t(lang, "home.spk")}</small></span><ArrowRight size={20} /></button>
-        ) : null}
-        <div className="wall">{["dosya", "cumle", "deneme", "sesler", "defter"].map((k) => <ModuleTile key={k} k={k} ctx={{}} go={go} sub={k === "defter" && vade ? t(lang, "ev.miss", { n: vade }) : null} />)}</div>
+        ) : <button className="spk" onClick={() => go("sahne", {})}><span className="disc is-rec"><Drama size={21} /></span><span className="spk-t"><b>{pick(lang, MODULE_INFO.sahne.name, MODULE_INFO.sahne.name_en)}</b><small>{t(lang, "ev.sahne")}</small></span><ArrowRight size={20} /></button>}
+        <div className="wall">{[...(state.level && lvIndex(state.level) < lvIndex(MODULE_INFO.speakexam.minLv) ? [] : ["sahne"]), "dosya", "cumle", "deneme", "sesler", "defter"].map((k) => <ModuleTile key={k} k={k} ctx={{}} go={go} sub={k === "defter" && vade ? t(lang, "ev.miss", { n: vade }) : null} />)}</div>
       </section>
     </>
   );

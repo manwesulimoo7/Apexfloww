@@ -8,7 +8,7 @@
 export const IS = {
   oturum: ["bugun", 20, "oturum", 1], tur: ["tur", 8, "m:tur", 8],
   kelime: ["vocab", 6, "vocab", 15], cumle: ["cumle", 6, "cumle", 10], oku: ["kitaplik", 10, "read", 1], defter: ["defter", 5, "defter", 5],
-  gramer: ["grammar", 10, "grammar", 1], dinle: ["listening", 8, "listening", 1], konus: ["speakexam", 12, "konus", 1], yaz: ["writing", 20, "writing", 1], deneme: ["deneme", 60, "deneme", 1],
+  gramer: ["grammar", 10, "grammar", 1], dinle: ["listening", 8, "listening", 1], konus: ["speakexam", 12, "konus", 1], sahne: ["sahne", 6, "m:sahne", 1], yaz: ["writing", 20, "writing", 1], deneme: ["deneme", 60, "deneme", 1],
   cloze: ["cloze", 8, "m:cloze", 5], acloze: ["acloze", 8, "m:acloze", 5], restate: ["restate", 8, "m:restate", 8], paracomp: ["paracomp", 9, "m:paracomp", 8], oddout: ["oddout", 9, "m:oddout", 8], dialogue: ["dialogue", 7, "m:dialogue", 8], translate: ["translate", 9, "m:translate", 8],
   makale: ["articles", 10, "m:articles", 3], dosya: ["dosya", 12, "m:dosya", 9], baglac: ["connector", 4, "m:connector", 8], sesler: ["sesler", 5, "m:sesler", 10],
 };
@@ -19,7 +19,7 @@ export const SINAV_ISI = {
   YOKDIL: ["tur", "makale", "gramer", "dosya", "translate", "baglac", "cloze", "oddout", "paracomp", "acloze"],
   IELTS: ["dinle", "makale", "konus", "yaz", "tur", "dosya", "sesler"],
   TOEFL: ["dinle", "tur", "konus", "yaz", "makale", "dosya", "sesler"],
-  GENEL: ["gramer", "dinle", "oku", "cumle", "makale", "dosya", "sesler", "konus"],
+  GENEL: ["gramer", "dinle", "oku", "cumle", "sahne", "makale", "dosya", "sesler"],
 };
 /* sınavda karşılığı olmayan, genel İngilizceyi besleyen isteğe bağlı işler */
 export const DESTEK = { YDS: ["oku", "cumle", "dinle"], YOKDIL: ["oku", "cumle", "dinle"], IELTS: ["oku", "cumle"], TOEFL: ["oku", "cumle"], GENEL: [] };

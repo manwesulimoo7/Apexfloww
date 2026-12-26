@@ -5,8 +5,7 @@ import {
   Crosshair, Sparkles, Volume2, RefreshCw, GraduationCap, PenLine, ListChecks, BookMarked,
   Headphones, Repeat, Star, Lock, ChevronRight, RotateCw, Trophy, Pause, Sun, Moon, FileText,
   Replace, Filter, MessageSquare, AlignLeft, Languages as LanguagesIcon, ClipboardList, Heart,
-  AudioLines, Puzzle, Swords, ScanSearch, Snowflake, Library, BookA, TextCursorInput, NotebookPen, CalendarCheck, Compass, Search, Ear, FolderOpen,
-} from "lucide-react";
+  AudioLines, Puzzle, Swords, ScanSearch, Snowflake, Library, BookA, TextCursorInput, NotebookPen, CalendarCheck, Compass, Search, Ear, FolderOpen, Drama } from "lucide-react";
 import { Mark, Balls, WeekWave, Dots } from "./cini.jsx";
 import { tierFor, speak, stopSpeak, speechSupported, buildVocabSession, pickSession, cardOf, scoreWithAI, themeOf, dayKey, liveStreak, SUPPORT_URL } from "./lib.js";
 import { kontrol } from "./yazi.js";
@@ -900,7 +899,7 @@ export const MODULE_ICON = {
   toeflint: <Layers size={20} />, mock: <ClipboardList size={20} />,
   paraphrase: <RefreshCw size={20} />, errorhunt: <Scan size={20} />,
   kitaplik: <Library size={20} />, sozluk: <BookA size={20} />, cumle: <TextCursorInput size={20} />, deneme: <Timer size={20} />, defter: <NotebookPen size={20} />, program: <CalendarCheck size={20} />, rapor: <Gauge size={20} />, linkler: <Compass size={20} />,
-  speakexam: <AudioLines size={20} />, acloze: <Puzzle size={20} />, connector: <Swords size={20} />, oddxray: <ScanSearch size={20} />,
+  speakexam: <AudioLines size={20} />, sahne: <Drama size={20} />, acloze: <Puzzle size={20} />, connector: <Swords size={20} />, oddxray: <ScanSearch size={20} />,
 };
 export function ModuleTile({ k, ctx, go, sub }) {
   const lang = useLang();

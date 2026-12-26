@@ -34,7 +34,7 @@ export function isBasligi(p, lang) {
   const a = anaAdim(p); if (p.kod[0] === "p") return pick(lang, ...turAdi(p.sinav, p.kod.slice(2)));
   if (a.r === "konusma") return t(lang, "gu.konusma"); if (a.r === "dinleme") return t(lang, "gu.a_dinleme"); if (a.r === "okuma") return t(lang, "gu.okuma"); if (a.r === "dosya") return a.ad; return pick(lang, a.tr, a.ad);
 }
-const anaTur = (a) => (a.r === "ders" ? "ders" : a.r === "yazma" ? "yazma" : a.r === "konusma" ? "konusma" : a.r === "dinleme" ? "dinleme" : a.r === "dosya" ? "dosya" : a.n ? "metin" : "cumle");
+const anaTur = (a) => (a.r === "ders" ? "ders" : a.r === "yazma" ? "yazma" : ["konusma", "sahne", "dinleme"].includes(a.r) ? a.r : a.r === "dosya" ? "dosya" : a.n ? "metin" : "cumle");
 const adimAd = (a, lang) => (a.s === "tani" ? kodAdi([a.sinav, a.kod], lang) : t(lang, a.s === "ana" ? "gu.a_" + anaTur(a) : a.s === "coz" ? "gu.s_coz" : a.s === "tekrar" ? "gu.s_tekrar" : a.s === "kopru" ? "gu.s_kopru" : "gu.s_uyg"));
 const taniSoru = (p) => p.adimlar.reduce((x, y) => x + y.js.length, 0);
 function altSatir(p, lang) {
@@ -48,7 +48,7 @@ export function nedenYaz(p, B, lang, lv) {
   const x = p.neden, tur = p.kod.slice(2), a = anaAdim(p); if (x.k === "tani") return t(lang, "gu.n_tani");
   if (x.k === "taniSon") return t(lang, "gu.n_taniSon", { y: x.y, n: x.n });
   if (x.k === "zayif") return t(lang, "gu.n_zayif", { b: becAd(B, x.b, lang), y: x.y, n: x.n });
-  if (x.k === "ilk" && a.r === "dosya") return t(lang, "gu.n_ilkDosya");
+  if (x.k === "ilk" && (a.r === "dosya" || a.r === "sahne")) return t(lang, a.r === "dosya" ? "gu.n_ilkDosya" : "gu.n_ilkSahne");
   if (x.k === "ilk") { const b = p.kod[0] === "p" ? turNo(p.sinav, tur) : null; return b ? t(lang, "gu.n_ilkNo", { n: b[1] - b[0] + 1, a: b[0], b: b[1] }) : t(lang, p.sinav === "GENEL" ? "gu.n_ilkGenel" : "gu.n_ilk", { e: sinavAdi(p.sinav, lang), lv: a.lv || lv }); }
   if (x.k === "ara") return t(lang, x.g === 0 ? "gu.n_araBugun" : x.g === 1 ? "gu.n_araDun" : "gu.n_ara", { g: x.g }) + (x.n ? " " + t(lang, "gu.n_araSonuc", { n: x.n, d: x.d }) : "");
   return t(lang, "gu.n_" + x.k, { lv: x.k === "temel" ? lv : a.lv || lv, e: sinavAdi(p.hedef, lang) });

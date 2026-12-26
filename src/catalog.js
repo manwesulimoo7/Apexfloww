@@ -767,7 +767,7 @@ export const EXAMS = [
     skills: ["Gramer", "Kelime", "Dinleme", "Okuma"], skills_en: ["Grammar", "Vocabulary", "Listening", "Reading"],
     blurb: "Sınavdan bağımsız temel. Seviye testiyle başla; A1’den ilerle ya da eksik temelini kapat.",
     blurb_en: "Exam-independent foundations. Start with the placement test; progress from A1 or fill the gaps in your basics.",
-    modules: ["grammar", "articles", "vocab", "dosya", "cumle", "listening", "sesler", "kitaplik", "writing"] },
+    modules: ["grammar", "articles", "vocab", "dosya", "cumle", "listening", "sahne", "sesler", "kitaplik", "writing"] },
 ];
 
 /* Ana ekrandaki gruplar. id aynı zamanda beceri boyasının adıdır (theme.js > PAINT).
@@ -776,7 +776,7 @@ export const SKILLS = [
   { id: "kelime", tr: "Kelime", en: "Vocabulary", mods: ["dosya", "vocab", "sozluk", "wordlist", "lexical"] },
   { id: "gramer", tr: "Gramer", en: "Grammar", mods: ["grammar", "topics", "cloze", "acloze", "connector", "errorhunt", "syntax"] },
   { id: "okuma", tr: "Okuma", en: "Reading", mods: ["kitaplik", "articles", "reading", "restate", "oddout", "oddxray", "paracomp", "dialogue"] },
-  { id: "ses", tr: "Dinleme ve konuşma", en: "Listening and speaking", mods: ["speakexam", "sesler", "listening", "speaking"] },
+  { id: "ses", tr: "Dinleme ve konuşma", en: "Listening and speaking", mods: ["speakexam", "sahne", "listening", "sesler", "speaking"] },
   { id: "yazma", tr: "Yazma ve çeviri", en: "Writing and translation", mods: ["cumle", "writing", "paraphrase", "translate", "toeflint"] },
   { id: "sinav", tr: "Sınava hazırlık", en: "Exam prep", mods: ["bugun", "tur", "deneme", "defter", "rapor", "program", "mock", "linkler"] },
 ];
@@ -801,6 +801,7 @@ export const MODULE_INFO = {
   grammar:  { name: "Gramer Kursu", sub: "Anlatım, örnek, alıştırma, tekrar", minLv: "A1", name_en: "Grammar Course", sub_en: "Learn, see, practise, review" },
   topics:   { name: "Konu Kütüphanesi", sub: "Konu konu doğruluk oranın", minLv: "A1", name_en: "Topic Library", sub_en: "Your accuracy, topic by topic" },
   speakexam:{ name: "Konuşma Sınavı", sub: "Görevli sorar, sen konuşursun", minLv: "B1", name_en: "Speaking Exam", sub_en: "An examiner asks, you talk" },
+  sahne:    { name: "Karşılıklı Konuşma", sub: "Kafede, eczanede, ofiste: yarısı sende", minLv: "A1", name_en: "Role-play", sub_en: "A café, a pharmacy, an office: half of it is yours" },
   listening:{ name: "Dinleme Odası", sub: "Sesli metin ve sorular", minLv: "A2", name_en: "Listening Room", sub_en: "Audio passages with questions" },
   articles: { name: "Okuma Parçaları", sub: "Kanıtıyla açıklanan sorular", minLv: "A1", name_en: "Reading Passages", sub_en: "Questions explained with evidence" },
   cloze:    { name: "Boşluk Doldurma", sub: "YDS, YÖKDİL: paragrafta kelime", minLv: "B2", name_en: "Gap Fill", sub_en: "YDS, YÖKDİL: words in a paragraph" },

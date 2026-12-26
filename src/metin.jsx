@@ -51,8 +51,8 @@ const kalinla = (text, kal, l) => {
 };
 const bul = (text, q) => { const i = text.indexOf(q); return i < 0 ? null : [i, i + q.length]; };
 
-/* p: paragraflar · w: sözlükçe [[en, tr]] · kanit: [[paragraf, alıntı]] · harf: paragraf harfleri görünsün */
-export function Metin({ p, w = [], kanit = [], harf, kal, store, go, kaynak, ses = "en-GB", kutu, sade }) {
+/* p: paragraflar · w: sözlükçe [[en, tr]] · kanit: [[paragraf, alıntı]] · harf: paragraf harfleri görünsün · et: her paragrafın yanındaki etiket */
+export function Metin({ p, w = [], kanit = [], harf, et, kal, store, go, kaynak, ses = "en-GB", kutu, sade }) {
   const { d } = useDict(), [sel, setSel] = useState(null), kok = useRef(null), ref = kutu || kok;
   const sozl = useMemo(() => { const var_ = new Set(); return p.map((x) => { const o = []; for (const [en, tr] of w) { if (var_.has(en)) continue; const m = new RegExp("(^|[^A-Za-z])(" + en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[a-z]{0,3})(?![A-Za-z])", "i").exec(x); if (m) { var_.add(en); const s = m.index + m[1].length; o.push([s, s + m[2].length, "g", tr]); } } return o; }); }, [p, w]);
   const kan = useMemo(() => p.map((x, i) => kanit.filter(([k]) => k === i).map(([, q]) => bul(x, q)).filter(Boolean).map(([a, b]) => [a, b, "k"])), [p, kanit]);
@@ -61,7 +61,7 @@ export function Metin({ p, w = [], kanit = [], harf, kal, store, go, kaynak, ses
   return (
     <>
       <div ref={ref} className={"mt en" + (sade ? " is-sade" : "")} lang="en" onClick={dokun}>
-        {p.map((x, i) => <div key={i} className="mt-b">{harf ? <b className="mt-h" aria-hidden="true">{String.fromCharCode(65 + i)}</b> : null}<p data-t={i} data-p={i}>{kalinla(x, kal && kal.filter((y) => y[0] === i).map((y) => [y[1], y[2]]), [...kan[i], ...(kan[i].length ? sozl[i].filter(([a, b]) => !kan[i].some((k) => a < k[1] && b > k[0])) : sozl[i]), ...(sel && sel.i === i && !kan[i].length && !sozl[i].some(([a, b]) => sel.s < b && sel.e > a) ? [[sel.s, sel.e, "s"]] : [])])}</p></div>)}
+        {p.map((x, i) => <div key={i} className="mt-b">{harf ? <b className="mt-h" aria-hidden="true">{String.fromCharCode(65 + i)}</b> : null}{et ? <span className="mt-e" lang={et[i][1]}>{et[i][0]}</span> : null}<p data-t={i} data-p={i}>{kalinla(x, kal && kal.filter((y) => y[0] === i).map((y) => [y[1], y[2]]), [...kan[i], ...(kan[i].length ? sozl[i].filter(([a, b]) => !kan[i].some((k) => a < k[1] && b > k[0])) : sozl[i]), ...(sel && sel.i === i && !kan[i].length && !sozl[i].some(([a, b]) => sel.s < b && sel.e > a) ? [[sel.s, sel.e, "s"]] : [])])}</p></div>)}
       </div>
       {sel ? <WordSheet word={sel.w} phrase={sel.phrase} list={sel.list} bag={not ? [p[sel.i].slice(not[0], not[1]), not[3]] : null} store={store} go={go} ctx={{ ex: sel.sentence, src: kaynak }} onClose={() => setSel(null)} /> : null}
     </>

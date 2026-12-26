@@ -9,16 +9,18 @@
 ============================================================ */
 import { goruldu, zayifBeceri, dersVade, dersDurum, siradakiDers, vadesiGelen, gunNo, metinDk, dinBec, yalinBec } from "./ogren.js";
 import { bekleyenler } from "./kopru.js";
+import { siradakiSahne } from "./konusma.js";
 
 const LV = ["A1", "A2", "B1", "B2", "C1", "C2"], lvNo = (x) => Math.max(0, LV.indexOf(x));
 
-/* p:tür soru seti · o okuma metni · w üç kelimenin dosyası · d gramer dersi · t soru tekniği dersi · l dinleme · y:grup yazma · k konuşma */
+/* p:tür soru seti · o okuma metni · w üç kelimenin dosyası · d gramer dersi · t soru tekniği dersi · l dinleme · y:grup yazma
+   k konuşma: sınav programında konuşma sınavı, genel İngilizcede oynanmamış sahne kaldıkça karşılıklı konuşma */
 export const SIRA = {
   IELTS: ["p:tfng", "l", "p:baslik", "y:i1", "p:doldur", "k", "w", "p:ynng", "l", "p:secme", "y:i2", "p:ozellik", "o", "p:bilgi", "l", "w", "p:sonu", "k", "p:kisa", "o"],
   TOEFL: ["p:akademik", "l", "p:gunluk", "y:te", "p:cevap", "w", "k", "p:dizi", "o", "y:td", "l"],
   YDS: ["p:kelime", "p:okuma", "p:tamamla", "p:yapi", "w", "p:cloze", "o", "p:ceviri", "p:paragraf", "d", "p:okuma", "p:yakin", "p:akis", "p:tamamla", "w", "p:diyalog", "o", "p:cloze", "t", "p:kelime", "p:ceviri", "o"],
   YOKDIL: ["p:kelime", "p:okuma", "p:ceviri", "p:cloze", "w", "p:tamamla", "o", "p:paragraf", "p:akis", "d", "p:kelime", "p:okuma", "w", "p:ceviri", "t", "p:tamamla", "o"],
-  GENEL: ["d", "o", "w", "d", "l", "o", "d", "y:ge", "w", "o", "d", "k"],
+  GENEL: ["d", "o", "w", "d", "l", "k", "o", "d", "y:ge", "w", "o", "d", "k"],
 };
 /* ilk oturum: "sınavını tanı". Sınavda en çok soru gelen türlerden birkaç gerçek soru, [kod, kaç soru];
    metin ve ses bölünmez, bütün soruları birlikte sorulur. Puan ya da seviye söylemez, sonraki oturumun başlığını seçer. */
@@ -102,7 +104,11 @@ export function bul(state, K, sinav, kod, o) {
     const g = yarim || l.filter((x) => !state.done["writing:" + x.id] && !(x.eski && state.done["writing:" + x.eski])).map((x, i) => [uzaklik(x.lv, u) + i * 0.01, x]).sort((p, q) => p[0] - q[0]).map((p) => p[1])[0];
     return g ? { kod, r: "yazma", id: g.id, lv: g.lv, ad: g.ad, tr: g.tr, dk: Math.min(20, g.dk), a0: yarim ? T[g.id].a : 0 } : null;
   }
-  if (t === "k") { if (lvNo(lv) < 2) return null; const n0 = ((state.speaking && state.speaking.runs) || []).length; return { kod, r: "konusma", sinav: ["IELTS", "TOEFL"].includes(sinav) ? sinav : "IELTS", dk: 12, n0 }; }
+  if (t === "k") {
+    const x = sinav === "GENEL" || lvNo(lv) < 2 ? siradakiSahne(K.konusma, state, lv, { yeni: true }) : null;
+    if (x) return { kod, r: "sahne", id: x.id, lv: x.lv, ad: x.ad[1], tr: x.ad[0], dk: Math.max(4, x.n), n0: ((state.sahne || {})[x.id] || { n: 0 }).n };
+    if (lvNo(lv) < 2) return null; const n0 = ((state.speaking && state.speaking.runs) || []).length; return { kod, r: "konusma", sinav: ["IELTS", "TOEFL"].includes(sinav) ? sinav : "IELTS", dk: 12, n0 };
+  }
   return null;
 }
 /* Türkçe konuşana özgü teknik dersleri her sınava uyar; yalnız IELTS'e özgü olan ikisi çeviri sınavlarına önerilmez */
@@ -117,7 +123,7 @@ export function uygulama(state, K, sinav, ana, o) {
   if (ana.r === "dosya" && ["YDS", "YOKDIL"].includes(sinav)) { const x = cumle(["kelime"]); if (x) return x; }          // iki sınavda da kelime sorusu cümle içinde sorulur; ötekilerde bir metinde
   const tur = ana.kod && ana.kod[0] === "p" ? ana.kod.slice(2) : null;
   if (tur && IKIZ[tur] && !ana.metin) { const x = cumle(IKIZ[tur]); if (x) return x; }
-  if (ana.r === "dinleme") {                                            // az sorulu, kısa bir parça; aynı beceri varsa önce o
+  if (ana.r === "dinleme" || ana.r === "sahne") {                       // az sorulu, kısa bir parça; aynı beceri varsa önce o. Karşılıklı konuşmadan sonra da kısa bir kayıt
     const l = [metinler(K, "dinleme", sinav), metinler(K, "dinleme")], k = { haric, kisa: 1, azSoru: 1, az: 2 };
     for (const o2 of [{ bec: ana.bec }, {}]) for (const d of l) { const x = sec(state, d, { lv, ...k, ...o2 }); if (x && Math.abs(lvNo(x.m.lv) - lvNo(lv)) < 2) return { ...malzeme(x), bec: x.m.b.includes(ana.bec) ? ana.bec : baskin(x.m, x.js) }; }
     return null;
@@ -201,9 +207,10 @@ export function disBitti(state, a) {
   if (a.r === "ders") return ((dersDurum(state, a.id) || {}).n || 0) > (a.n0 || 0);
   if (a.r === "yazma") return (((state.taslak || {})[a.id] || {}).a || 0) >= ((a.a0 || 0) < 2 ? 2 : 4);
   if (a.r === "konusma") return ((state.speaking && state.speaking.runs) || []).length > (a.n0 || 0);
+  if (a.r === "sahne") return ((state.sahne || {})[a.id] || { n: 0 }).n > (a.n0 || 0);
   return false;
 }
-export const disYol = (a) => (a.r === "ders" ? ["grammar", { id: a.id, ...(a.ders === "tekrar" ? { tekrar: 1 } : {}) }] : a.r === "yazma" ? ["writing", { id: a.id }] : ["speakexam", { exam: a.sinav }]);
+export const disYol = (a) => (a.r === "ders" ? ["grammar", { id: a.id, ...(a.ders === "tekrar" ? { tekrar: 1 } : {}) }] : a.r === "yazma" ? ["writing", { id: a.id }] : a.r === "sahne" ? ["sahne", { id: a.id }] : ["speakexam", { exam: a.sinav }]);
 /* bir adımın bu oturumdaki sonuçları: c = { anahtar: [doğru mu, verilen cevap] } */
 export const adimSonuc = (acik, a) => (a.js || []).map((j) => adres(a, j)).filter((k) => acik.c[k]).map((k) => ({ k, ok: acik.c[k][0], v: acik.c[k][1] }));
 export function oturumBitir(kayit, now = Date.now()) {

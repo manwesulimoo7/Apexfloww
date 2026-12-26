@@ -15,6 +15,7 @@ import {
   ParaphraseRoom, ErrorHuntRoom, FocusBar, SupportContext, SupportModal, ToastContext,
 } from "./modules.jsx";
 import { SpeakExamRoom } from "./speaking.jsx";
+import { SahneOdasi } from "./sahne.jsx";
 import { HomeBody } from "./ev.jsx";
 import { LibraryRoom } from "./kitaplik.jsx";
 import { DictRoom } from "./sozluk.jsx";
@@ -254,7 +255,8 @@ export default function ApexFlow() {
         {(view === "cloze" || view === "acloze") && <ClozeRoom key={view} kind={view} level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />}
         {DECKS.includes(view) && <DeckRoom key={view} kind={view} level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />}
         {view === "connector" && <ConnectorRoom level={level} store={store} award={award} onBack={home} />}
-        {view === "speakexam" && <SpeakExamRoom store={store} award={award} onBack={home} exam={ctx.exam} />}
+        {view === "sahne" && <SahneOdasi store={store} ctx={ctx} go={go} onBack={home} />}
+        {view === "speakexam" && <SpeakExamRoom store={store} award={award} go={go} onBack={home} exam={ctx.exam} />}
         {view === "toeflint" && <ToeflIntegratedRoom level={level} store={store} award={award} onBack={home} />}
         {view === "paraphrase" && <ParaphraseRoom level={level} store={store} award={award} onBack={home} />}
         {view === "errorhunt" && <ErrorHuntRoom level={level} store={store} award={award} onBack={home} />}

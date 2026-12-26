@@ -11,11 +11,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { oturumPlani, oturumAc, oturumBitir, kayitOku, adres } from "../src/oturum.js";
+import { sahneYaz } from "../src/konusma.js";
 import { cevapYaz, yanlisYaz, yanlisYokla, dersYaz, gunNo, GUN } from "../src/ogren.js";
 
 const [klasor = "../apexlanguage", hafta = "4", oran = "0.7"] = process.argv.slice(2);
 const oku = (f) => { try { return JSON.parse(fs.readFileSync(path.join(klasor, "kaynak", f), "utf8")).d; } catch { return []; } };
-const K = { paket: oku("paket/dizin.json"), okuma: oku("okuma/dizin.json"), ders: oku("ders/dizin.json"), dinleme: oku("dinleme/dizin.json"), yazma: oku("yazma/dizin.json"), dosya: oku("dosya/dizin.json") };
+const K = { paket: oku("paket/dizin.json"), okuma: oku("okuma/dizin.json"), ders: oku("ders/dizin.json"), dinleme: oku("dinleme/dizin.json"), yazma: oku("yazma/dizin.json"), dosya: oku("dosya/dizin.json"), konusma: oku("konusma/dizin.json") };
 const OGRENCI = [
   { ad: "IELTS B2", plan: { sinav: "IELTS" }, level: "B2" }, { ad: "TOEFL B2", plan: { sinav: "TOEFL" }, level: "B2" }, { ad: "YDS B2", plan: { sinav: "YDS" }, level: "B2" },
   { ad: "YÖKDİL Fen B2", plan: { sinav: "YOKDIL", alan: "fen" }, level: "B2" }, { ad: "YÖKDİL Sağlık B2", plan: { sinav: "YOKDIL", alan: "saglik" }, level: "B2" }, { ad: "YÖKDİL Sosyal B2", plan: { sinav: "YOKDIL", alan: "sosyal" }, level: "B2" },
@@ -35,6 +36,7 @@ export function dene({ plan, level }, { hafta: H = 4, oran: P = 0.7, tohum = 7, 
       if (a.r === "ders") { s = dersYaz(s, a.id, { bitti: false }, now); s = dersYaz(s, a.id, { bitti: true, oran: P + 0.1 }, now); }
       else if (a.r === "yazma") s = { ...s, taslak: { ...s.taslak, [a.id]: { a: (a.a0 || 0) < 2 ? 2 : 4 } }, ...(a.a0 >= 2 ? { done: { ...s.done, ["writing:" + a.id]: true } } : {}) };
       else if (a.r === "konusma") s = { ...s, speaking: { runs: [...s.speaking.runs, {}] } };
+      else if (a.r === "sahne") s = { ...s, sahne: sahneYaz(s.sahne, a.id, { 1: 2, 3: 1 }, {}, now) };
       else for (const j of a.js || []) {
         const k = adres(a, j), ok = r() < P; if (s.soru[k]) eski++; else yeni++;
         s = cevapYaz(s, k, ok, { b: a.bec, m: { r: a.r, id: a.id }, sn: 45, zaman: now }); acik.c[k] = [ok ? 1 : 0, 0];

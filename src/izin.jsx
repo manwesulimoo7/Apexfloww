@@ -13,6 +13,7 @@ const TUR = {
   yazi: { k: "aiIzin", m: "iz.", hayir: false, yine: true },          // düğmeye her bastığında yeniden sorulabilir
   ses: { k: "spkText", m: "iz.s", hayir: true, yine: false },         // konuşma sınavı: hayır denirse yazıya dökmeden sürer
   lab: { k: "spkText", m: "iz.l", hayir: false, yine: true },         // ses laboratuvarı tanıma olmadan çalışamaz
+  sahne: { k: "spkText", m: "iz.r", hayir: false, yine: true },       // karşılıklı konuşma: istemezse mikrofonsuz sürer
 };
 /* [iste, kutu]: iste(evet, hayir) cevap belliyse hemen çalışır, değilse kutuyu açar */
 export function useIzin(store, tur = "yazi") {

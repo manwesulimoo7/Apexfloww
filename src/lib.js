@@ -42,7 +42,8 @@ function defaultState() {
     achievementsSeeded: false,
     topicStats: {},          // grammar topicId -> { seen, correct }  (Konu Kütüphanesi)
     weeklyLog: {},           // "YYYY-MM-DD" -> questions solved that day
-    speaking: { runs: [] },  // Konuşma Sınavı ölçümleri (ses KAYDEDİLMEZ, yalnız sayılar)
+    speaking: { runs: [] },  // Konuşma Sınavı ölçümleri (ses KAYDEDİLMEZ, yalnız sayılar); y: mikrofonsuz deneme, ölçüm yok
+    sahne: {},               // Karşılıklı Konuşma: sahne id -> { n, r, t, m, y, g } (konusma.js)
     kitap: {},               // kitapId -> { c: bölüm, p: paragraf, ok: [biten bölümler], t }
     okunan: 0,               // bitirilen bölümlerdeki toplam kelime
     kart: {},                // sözlükten/kitaptan eklenen, hazır destede olmayan kelimeler: id -> kelime kaydı
@@ -89,7 +90,7 @@ function loadState() {
       topicStats: parsed.topicStats || {},
       weeklyLog: parsed.weeklyLog || {},
       speaking: { runs: parsed.speaking && Array.isArray(parsed.speaking.runs) ? parsed.speaking.runs : [] },
-      kitap: parsed.kitap || {}, okunan: parsed.okunan || 0, silinen: parsed.silinen || 0, kart: parsed.kart || {}, baglam: parsed.baglam || {}, kopru: parsed.kopru || {}, yanlis: parsed.yanlis || {},
+      kitap: parsed.kitap || {}, okunan: parsed.okunan || 0, silinen: parsed.silinen || 0, sahne: parsed.sahne || {}, kart: parsed.kart || {}, baglam: parsed.baglam || {}, kopru: parsed.kopru || {}, yanlis: parsed.yanlis || {},
       cumle: { ...defaultState().cumle, ...(parsed.cumle || {}) },
       deneme: { runs: parsed.deneme && Array.isArray(parsed.deneme.runs) ? parsed.deneme.runs : [], open: (parsed.deneme && parsed.deneme.open) || null },
       plan: parsed.plan || null, sonKelime: Array.isArray(parsed.sonKelime) ? parsed.sonKelime : [],
