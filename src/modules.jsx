@@ -2276,14 +2276,15 @@ function ToeflIntegratedItem({ item, store, award, onBack }) {
    Pulls from the existing MCQ pools; reuses af-mcq rendering.
 ============================================================ */
 const lvOk = (lv, level) => !level || lvIndex(lv) <= lvIndex(level);
-function buildMockPool(level, lang) {
+const SINAVDA_YOK = { YOKDIL: ["restate", "dialogue"] };                // o sınavda sorulmayan türler kısa denemeye girmez
+function buildMockPool(level, lang, exam) {
   const pool = [];
   for (const { src, stat } of Object.values(CLOZE_KIND))
     src.filter((c) => lvOk(c.lv, level)).forEach((c) => c.blanks.forEach((b, k) => pool.push({
       type: stat, opts: b.opts, ans: b.ans, tr: b.tr, en: b.en,
       q: (<div className="af-mock-q"><ClozePassage item={c} at={k} reveal={false} /><p className="af-mock-ask">{t(lang, "cl.q", { n: b.n })}</p></div>),
     })));
-  for (const { src, stat, card } of Object.values(QUIZ))
+  for (const [tur, { src, stat, card }] of Object.entries(QUIZ)) if (!(SINAVDA_YOK[exam] || []).includes(tur))
     src.filter((x) => lvOk(x.lv, level)).forEach((x) => pool.push({ type: stat, ...card(x, lang) }));
   GRAMMAR.filter((g) => lvOk(g.lv, level)).forEach((g) =>
     g.items.forEach((it) => pool.push({ type: "Gramer", q: it.q, opts: it.opts, ans: it.ans, tr: it.tr, en: it.en })));
@@ -2304,7 +2305,7 @@ export function MockRoom({ level, store, onBack }) {
   const sessionId = useRef("m_" + Date.now());
   const left = useTimer(totalSec, stage === "run");
 
-  const poolSize = useMemo(() => buildMockPool(level, lang).length, [level, lang]);
+  const exam = store.state.plan && store.state.plan.sinav, poolSize = useMemo(() => buildMockPool(level, lang, exam).length, [level, lang, exam]);
   const options = [10, 20, 30].filter((n) => n <= poolSize);
   if (!options.length && poolSize > 0) options.push(poolSize);
 
@@ -2316,7 +2317,7 @@ export function MockRoom({ level, store, onBack }) {
   }
 
   function start(n) {
-    const pool = shuffle(buildMockPool(level, lang)).slice(0, n);
+    const pool = shuffle(buildMockPool(level, lang, exam)).slice(0, n);
     if (!pool.length) return;
     finishedRef.current = false;
     setQuestions(pool);

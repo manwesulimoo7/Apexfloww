@@ -10,6 +10,7 @@ import { X, Flag, ArrowRight, ArrowLeft, LayoutGrid, Check, Timer, Lightbulb, He
 import { stopSpeak, primeVoice } from "./lib.js";
 import { useLang, t, pick } from "./i18n.js";
 import { loadExams, loadExam } from "./kaynak.js";
+import { cozuldu } from "./ogren.js";
 import { flatQs, isRight, scoreExam, ydsDuzey, ieltsBant, diziMetin, bosMu } from "./sinav.js";
 import { ModuleBar, mmss } from "./modules.jsx";
 import { useLoad, Loading, useKapat, odakla } from "./kelime.jsx";
@@ -24,10 +25,10 @@ export function ExamRoom({ store, ctx, go, onBack, award }) {
   if (ctx.id) return <ExamRun key={ctx.id + (ctx.rapor || "")} id={ctx.id} kip={ctx.kip} rapor={ctx.rapor} store={store} go={go} onBack={onBack} award={award} />;
   const benim = state.plan && state.plan.sinav, sirali = [...SINAV].sort((a, b) => (b[0] === benim) - (a[0] === benim));   // hazırlandığın sınav en üstte
   const satir = (d) => {
-    const r = runs.filter((x) => x.id === d.id), en = r.length ? Math.max(...r.map((x) => x.d)) : null, yarim = open && open.id === d.id, Icon = { listening: Headphones, "t-listening": Headphones, reading: BookOpen, "t-reading": BookOpen, "t-writing": PenLine }[d.tur] || FileText;
+    const r = runs.filter((x) => x.id === d.id), ilk = r[0], en = r.length ? Math.max(...r.map((x) => x.d)) : null, yarim = open && open.id === d.id, Icon = { listening: Headphones, "t-listening": Headphones, reading: BookOpen, "t-reading": BookOpen, "t-writing": PenLine }[d.tur] || FileText;
     return (
       <section key={d.id} className="dn-k">
-        <div className="dn-kt"><Icon size={22} /><div><h3>{adi(d, lang)}</h3><p>{t(lang, "dn.size", { n: d.n, m: Math.round(d.sure / 60) })}{en != null ? ", " + t(lang, "dn.best", { d: en, n: d.n }) : ""}</p></div></div>
+        <div className="dn-kt"><Icon size={22} /><div><h3>{adi(d, lang)}</h3><p>{t(lang, "dn.size", { n: d.n, m: Math.round(d.sure / 60) })}{ilk ? ". " + t(lang, "dn.first", { d: ilk.d, n: d.n }) + (en > ilk.d ? ", " + t(lang, "dn.best", { d: en, n: d.n }) : "") : ""}</p></div></div>
         <div className="dn-kb">
           {yarim ? <button className="af-q-next" onClick={() => go("deneme", { id: d.id, kip: open.kip })}>{t(lang, "dn.resume", { m: Math.max(1, Math.round(open.left / 60)) })}</button> : <button className="af-q-next" onClick={() => { primeVoice(); go("deneme", { id: d.id, kip: "sinav" }); }}>{t(lang, "dn.start")}</button>}
           {!yarim ? <button className="af-ghost" onClick={() => { primeVoice(); go("deneme", { id: d.id, kip: "calisma" }); }}>{t(lang, "dn.practice")}</button> : null}
@@ -40,7 +41,7 @@ export function ExamRoom({ store, ctx, go, onBack, award }) {
       <ModuleBar title={t(lang, "dn.title")} sub={t(lang, "dn.sub")} onBack={onBack} />
       {!diz.v ? <Loading err={diz.err} retry={diz.retry} /> : sirali.map(([s, ad]) => { const l = diz.v.d.filter((x) => x.sinav === s); return l.length ? <section key={s} className="dn-g"><h2>{ad}</h2><p className="lead">{t(lang, "dn.about" + s)}</p>{l.map(satir)}{s === "TOEFL" ? <div className="dn-kb"><button className="af-ghost" onClick={() => go("speakexam", { exam: "TOEFL" })}><Mic size={16} /> {t(lang, "dn.toSpeak")}</button><button className="af-ghost" onClick={() => go("writing", { exam: "TOEFL" })}><PenLine size={16} /> {t(lang, "dn.toWrite")}</button></div> : null}</section> : null; })}
       <section className="dn-g"><h2>{t(lang, "dn.quick")}</h2><p className="lead">{t(lang, "dn.quickNote")}</p><button className="af-ghost" onClick={() => go("mock", {})}>{t(lang, "dn.quickGo")} <ArrowRight size={16} /></button></section>
-      {runs.length ? <section className="dn-g"><h2>{t(lang, "dn.history")}</h2><div className="sx-hist"><table><thead><tr><th>{t(lang, "sx.t.date")}</th><th>{t(lang, "dn.exam")}</th><th>{t(lang, "dn.right")}</th><th>{t(lang, "dn.time")}</th></tr></thead><tbody>{[...runs].reverse().slice(0, 12).map((r) => <tr key={r.t}><td>{new Date(r.t).toLocaleDateString(lang === "en" ? "en-GB" : "tr-TR", { day: "numeric", month: "short" })}</td><td>{adi(r, lang)}</td><td>{r.d}/{r.n}{r.p != null ? ` (${String(r.p).replace(".", lang === "tr" ? "," : ".")})` : ""}</td><td>{Math.round(r.sn / 60)} {lang === "tr" ? "dk" : "min"}</td></tr>)}</tbody></table></div></section> : null}
+      {runs.length ? <section className="dn-g"><h2>{t(lang, "dn.history")}</h2><div className="sx-hist"><table><thead><tr><th>{t(lang, "sx.t.date")}</th><th>{t(lang, "dn.exam")}</th><th>{t(lang, "dn.right")}</th><th>{t(lang, "dn.time")}</th></tr></thead><tbody>{[...runs].reverse().slice(0, 12).map((r) => <tr key={r.t}><td>{new Date(r.t).toLocaleDateString(lang === "en" ? "en-GB" : "tr-TR", { day: "numeric", month: "short" })}</td><td>{adi(r, lang)}{r.kip === "calisma" || r.no > 1 ? <small> {t(lang, r.kip === "calisma" ? "dn.hPractice" : "dn.hAgain", { n: r.no })}</small> : null}</td><td>{r.d}/{r.n}{r.p != null ? ` (${String(r.p).replace(".", lang === "tr" ? "," : ".")})` : ""}</td><td>{Math.round(r.sn / 60)} {lang === "tr" ? "dk" : "min"}</td></tr>)}</tbody></table></div></section> : null}
     </>
   );
 }
@@ -65,12 +66,15 @@ function ExamRun({ id, kip = "sinav", store, go, onBack }) {
   useEffect(() => { const iv = setInterval(() => saklaRef.current(), 15000), h = () => { if (document.hidden) saklaRef.current(); }; document.addEventListener("visibilitychange", h); return () => { clearInterval(iv); document.removeEventListener("visibilitychange", h); saklaRef.current(); stopSpeak(); }; }, []);
   useEffect(() => { if (left != null && sureli && left <= 0 && !bitti && ex.v) bitir(); }, [left]); // eslint-disable-line react-hooks/exhaustive-deps
   const kapa = useKapat(!!panel, () => setPanel(null));
+  const kapandi = useRef(false);                                        // süre biterken "Bitir"e basılırsa sonuç iki kez yazılmasın
   const bitir = () => {
+    if (kapandi.current) return; kapandi.current = true;
     stopSpeak(); if (ref.current.panel) kapa();
-    const r = scoreExam(ex.v, ref.current.ans), sn = Math.round(ex.v.sure - (ref.current.left == null ? ex.v.sure : ref.current.left));
-    setBitti({ ...r, sn }); window.scrollTo(0, 0);
-    store.finishExam({ id, ad: ex.v.ad, en: ex.v.en, t: Date.now(), d: r.d, y: r.y, n: r.n, p: r.puan, sn, kip, b: r.bol.map((x) => x.d) });
-    store.addXp(r.d * 5, Math.min(20, r.d + r.y)); store.touchStreak();
+    const r = scoreExam(ex.v, ref.current.ans), sn = Math.round(ex.v.sure - (ref.current.left == null ? ex.v.sure : ref.current.left)), kacinci = ((store.state.deneme && store.state.deneme.runs) || []).filter((x) => x.id === id).length + 1;
+    const l = qs.filter((q) => !bosMu(ref.current.ans[q.no])).map((q) => ["dn:" + id + ":" + q.no, isRight(q, ref.current.ans[q.no])]), yeni = l.filter(([k, ok]) => ok && !cozuldu(store.state, k)).length;
+    setBitti({ ...r, sn, kacinci, kip }); window.scrollTo(0, 0);
+    store.finishExam({ id, ad: ex.v.ad, en: ex.v.en, t: Date.now(), d: r.d, y: r.y, n: r.n, p: r.puan, sn, kip, no: kacinci, b: r.bol.map((x) => x.d) }, l);
+    store.addXp(yeni * 5, Math.min(20, l.length)); store.touchStreak();   // XP yalnız ilk kez doğru çözülen sorular için
     for (const q of qs) {   // deftere yalnız bağlamı yanında taşınabilen sorular girer (dinleme ve uzun parça soruları girmez)
       const v = ref.current.ans[q.no], metin = q.p ? baglam(ex.v, q) : ex.v.bolum && ex.v.bolum[q.bol].p ? ex.v.bolum[q.bol].p.map((x) => x[1]).join("\n\n") : "", sesli = ex.v.bolum && (q.ses || /listening/.test(ex.v.tur));
       if (!bosMu(v) && !isRight(q, v) && q.tur === "mcq" && q.q && !sesli && metin.length < 1900) store.logMiss({ k: "dn:" + id + ":" + q.no, q: q.q, o: q.o, a: q.a, e: q.e, c: metin, s: "deneme" });
@@ -211,6 +215,7 @@ function Result({ ex, r, qs, ans, onBack, go }) {
       <ul><li><b>{r.d}</b> {t(lang, "dn.r")}</li><li><b>{r.y}</b> {t(lang, "dn.w")}</li><li><b>{r.bos}</b> {t(lang, "dn.b")}</li><li><b>{Math.max(1, Math.round(r.sn / 60))}</b> {t(lang, "dn.m")}</li></ul>
     </div></div>
       <div className="home-in">
+        {r.kip === "calisma" || r.kacinci > 1 ? <p className="dn-uy">{t(lang, r.kip === "calisma" ? "dn.resPractice" : "dn.resAgain", { n: r.kacinci })}</p> : null}
         <p className="fine">{t(lang, "dn.note" + (ex.sinav || "YDS"))}</p>
         <section className="dn-g"><h2>{t(lang, "dn.sections")}</h2><div className="af-report-list">{r.bol.map((b, k) => <div key={k} className="af-report-row"><span>{ad[k]}</span><span className="af-report-acc"><b>{b.d}/{b.n}</b></span><span className="bar"><i style={{ width: (100 * b.d) / b.n + "%" }} /></span></div>)}</div></section>
         <section className="dn-g"><h2>{t(lang, "dn.review")}</h2>

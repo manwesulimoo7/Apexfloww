@@ -489,7 +489,8 @@ export function useStore() {
   const setAlan = useCallback((k, v) => update((s) => ({ ...s, [k]: typeof v === "function" ? v(s[k]) : v })), [update]);   // test, basla, oturum, taslak
   const bildir = useCallback((k) => update((s) => ((s.bildirim || []).includes(k) ? s : { ...s, bildirim: [...(s.bildirim || []), k].slice(-200) })), [update]);
   const setExam = useCallback((open) => update((s) => ({ ...s, deneme: { runs: (s.deneme && s.deneme.runs) || [], open } })), [update]);
-  const finishExam = useCallback((run) => update((s) => { const r = rollDaily(s); return { ...r, deneme: { runs: [...((s.deneme && s.deneme.runs) || []), run].slice(-60), open: null }, daily: { ...r.daily, deneme: (r.daily.deneme || 0) + 1 } }; }), [update]);
+  /* l: [[soru anahtarı, doğru mu]…] — ilk deneme ayrı saklansın diye soru geçmişine de yazılır (beceri ölçümüne karışmaz) */
+  const finishExam = useCallback((run, l = []) => update((s) => { const r = rollDaily(l.reduce((x, [k, ok]) => cevapYaz(x, k, ok), s)); return { ...r, deneme: { runs: [...((s.deneme && s.deneme.runs) || []), run].slice(-60), open: null }, daily: { ...r.daily, deneme: (r.daily.deneme || 0) + 1 } }; }), [update]);
   const seen = useCallback((w) => update((s) => ((s.sonKelime || [])[0] === w ? s : { ...s, sonKelime: [w, ...(s.sonKelime || []).filter((x) => x !== w)].slice(0, 24) })), [update]);
   const setPlan = useCallback((plan) => update((s) => ({ ...s, plan })), [update]);
 
