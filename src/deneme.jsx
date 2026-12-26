@@ -6,13 +6,14 @@
    Yarıda bırakılan sınav kaldığı yerden, kalan süreyle sürer.
 ============================================================ */
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { X, Flag, ArrowRight, ArrowLeft, LayoutGrid, Check, Play, Pause, Timer, Lightbulb, Headphones, BookOpen, FileText, Mic, PenLine } from "lucide-react";
-import { speak, stopSpeak, primeVoice, speechSupported } from "./lib.js";
+import { X, Flag, ArrowRight, ArrowLeft, LayoutGrid, Check, Timer, Lightbulb, Headphones, BookOpen, FileText, Mic, PenLine } from "lucide-react";
+import { stopSpeak, primeVoice } from "./lib.js";
 import { useLang, t, pick } from "./i18n.js";
 import { loadExams, loadExam } from "./kaynak.js";
 import { flatQs, isRight, scoreExam, ydsDuzey, ieltsBant, diziMetin, bosMu } from "./sinav.js";
 import { ModuleBar, mmss } from "./modules.jsx";
 import { useLoad, Loading, useKapat, odakla } from "./kelime.jsx";
+import { Oynatici } from "./ses.jsx";
 
 const SINAV = [["YDS", "YDS"], ["YOKDIL", "YÖKDİL"], ["IELTS", "IELTS Academic"], ["TOEFL", "TOEFL iBT"]];
 const adi = (x, lang) => pick(lang, x.ad, x.en || x.ad);
@@ -146,15 +147,15 @@ function PageBolum({ ex, qs, ans, set, i, setI, kip, lang }) {
       {uzun ? <div className="af-seg dn-duo">{[["metin", "dn.passage"], ["soru", "dn.questions"]].map(([k, l]) => <button key={k} className={"af-seg-btn" + (dilim === k ? " is-on" : "")} aria-pressed={dilim === k} onClick={() => { setDilim(k); window.scrollTo(0, 0); }}>{t(lang, l)}</button>)}</div> : null}
       {uzun ? <article tabIndex={0} className={"dn-p en" + (dilim === "metin" ? " is-on" : "")}><h2>{b.baslik}</h2>{b.p.map(([h, x], k) => <p key={k}>{h ? <b className="af-para-tag">{h}</b> : null}{x}</p>)}</article> : null}
       <div className={"dn-qs" + (!uzun || dilim === "soru" ? " is-on" : "")}>
-        {b.ses ? <Script key={i} b={b} ad={b.baslik} tek={tek} goster={bak} lang={lang} /> : null}
+        {b.ses ? <Oynatici key={i} ses={b.ses} kim={b.kim} ad={b.baslik} tek={tek} goster={bak} sabit /> : null}
         {b.g.map((g, gi) => { const ilk = no; no += g.s.length; return (
           <section key={i + ":" + gi} className="dn-qg"><p className="dn-yi"><b>{t(lang, g.s.length > 1 ? "dn.range" : "dn.rangeOne", { a: ilk + 1, b: ilk + g.s.length })}</b> {g.y}</p>{lang === "tr" ? <p className="fine">{g.yt}</p> : null}
             {b.kisa && gi === 0 ? <div className="dn-not en">{b.p.map(([, x], k) => <p key={k}>{x}</p>)}</div> : null}
-            {g.ses ? <Script b={g} ad={g.ad} tek={tek} goster={bak} lang={lang} grup /> : null}
+            {g.ses ? <Oynatici ses={g.ses} kim={g.kim} ad={g.ad} tek={tek} goster={bak} /> : null}
             {g.sec ? <ul className="af-headlist">{g.sec.map((s) => <li key={s} className="af-headopt">{s}</li>)}</ul> : null}
             {g.tur === "harf" ? <Harfler g={g} no={ilk} ans={ans} set={set} bak={bak} lang={lang} /> : g.s.map((q0, qi) => { const k = ilk + qi, v = ans[k], q = { ...q0, tur: g.tur, sec: g.sec }, ok = bak && isRight(q, v); return (
               <div key={k} className={"dn-q" + (bak ? (ok ? " is-ok" : " is-no") : "")}>
-                <div className={"dn-qm" + (q.ses ? " is-ses" : "")}><b className="dn-qn">{k + 1}</b>{q.ses ? <Script b={q} tek={tek} goster={bak} lang={lang} mini /> : null}{q.q ? <p className="en">{g.tur === "fill" ? q.q.split("____").flatMap((x, j) => (j ? [<input key="i" className="dn-f" value={v || ""} disabled={bak} onChange={(e) => set(k, e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label={t(lang, "dn.answer", { n: k + 1 })} />, x] : [x])) : q.q}</p> : null}</div>
+                <div className={"dn-qm" + (q.ses ? " is-ses" : "")}><b className="dn-qn">{k + 1}</b>{q.ses ? <Oynatici ses={q.ses} tek={tek} goster={bak} mini /> : null}{q.q ? <p className="en">{g.tur === "fill" ? q.q.split("____").flatMap((x, j) => (j ? [<input key="i" className="dn-f" value={v || ""} disabled={bak} onChange={(e) => set(k, e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label={t(lang, "dn.answer", { n: k + 1 })} />, x] : [x])) : q.q}</p> : null}</div>
                 {TF[g.tur] ? <div className="af-tf-opts">{TF[g.tur].map(([a, l]) => <button key={a} className={"af-tfbtn" + (v === a ? " is-sel" : "") + (bak && a === q.a ? " af-tfbtn-correct" : "")} disabled={bak} aria-pressed={v === a} onClick={() => set(k, v === a ? null : a)}>{l}</button>)}</div>
                   : g.tur === "mcq" ? <div className="af-mcq-opts">{q.o.map((o, j) => <button key={j} className={"af-mcq-opt" + (bak ? (j === q.a ? " is-correct" : j === v ? " is-wrong" : " is-dim") : j === v ? " is-sel" : "")} disabled={bak} aria-pressed={j === v} onClick={() => set(k, j === v ? null : j)}><span className="af-mcq-key">{"ABCD"[j]}</span><span>{o}</span></button>)}</div>
                     : g.tur === "match" ? <select className="af-select" value={v == null ? "" : v} disabled={bak} onChange={(e) => set(k, e.target.value === "" ? null : +e.target.value)} aria-label={t(lang, "dn.answer", { n: k + 1 })}><option value="">{t(lang, "dn.choose")}</option>{g.sec.map((s, j) => <option key={j} value={j}>{s}</option>)}</select>
@@ -194,33 +195,6 @@ function Dizi({ q, v, set, bak, ok, lang }) {
       <div className={"af-build" + (bak && ok ? " af-build-solved" : "")} aria-live="polite">{sec.length ? sec.map((i) => <button key={i} className="af-chip" disabled={bak} onClick={() => set(sec.filter((x) => x !== i))}>{q.o[i]}</button>) : <span className="af-build-empty">{t(lang, "cm.tapWords")}</span>}</div>
       {!bak ? <div className="af-pool">{q.o.map((x, i) => (sec.includes(i) ? null : <button key={i} className="af-chip af-chip-pool" onClick={() => set([...sec, i])}>{x}</button>))}</div> : null}
     </>
-  );
-}
-
-/* dinleme metni: her konuşan ayrı sesle; sınavda bir kez çalar. Aynı anda tek kayıt çalar. */
-const AKSAN = { f1: "en-GB", m1: "en-US", m2: "en-AU" };
-let sustur = null;
-function Script({ b, ad, tek, goster, lang, grup, mini }) {
-  const [at, setAt] = useState(-1), [cal, setCal] = useState(false), [bitti, setBitti] = useState(false), nesil = useRef(0), yer = useRef(0);
-  const dur = useRef(null); dur.current = () => { nesil.current++; stopSpeak(); setCal(false); };
-  useEffect(() => () => { nesil.current++; if (sustur === dur) sustur = null; stopSpeak(); }, []);
-  const git = (k, n) => {
-    if (n !== nesil.current) return;
-    if (k >= b.ses.length) { setCal(false); setBitti(true); setAt(-1); sustur = null; return; }
-    yer.current = k; setAt(k); const [sp, x] = b.ses[k], ses = b.kim ? b.kim[sp] : sp;
-    speak(x, { lang: AKSAN[ses], rate: 0.93, voice: ses, onend: () => setTimeout(() => git(k + 1, n), 260) });
-  };
-  const bas = () => { if (cal) { sustur = null; dur.current(); return; } if (sustur) sustur.current(); sustur = dur; setCal(true); setBitti(false); git(bitti ? 0 : yer.current, ++nesil.current); };
-  if (!speechSupported()) return <p className="sx-warn">{t(lang, "cm.noVoice")}</p>;
-  const kapali = tek && bitti, dugme = <button className="af-play-btn" disabled={kapali} onClick={bas} aria-label={cal ? t(lang, "common.pause") : t(lang, "kt.listen")}>{cal ? <Pause size={mini ? 19 : 26} /> : <Play size={mini ? 19 : 26} />}</button>;
-  if (mini) return <div className="dn-mini">{dugme}<span>{goster ? <span className="en">{b.ses[0][1]}</span> : kapali ? t(lang, "dn.heardOne") : cal ? t(lang, "dn.playing") : t(lang, "kt.listen")}</span></div>;
-  return (
-    <div className={"af-play dn-ses" + (grup ? " is-grup" : "")}>
-      <div className="af-play-row">{dugme}
-        <div><p className="af-play-title">{ad}</p><p className="af-play-sub">{kapali ? t(lang, "dn.heard") : tek ? t(lang, "dn.once") : t(lang, "dn.free")}</p></div></div>
-      <span className="bar"><i style={{ width: (bitti ? 100 : (100 * Math.max(0, at)) / b.ses.length) + "%" }} /></span>
-      {goster ? <div className="af-dialogue">{b.ses.map(([sp, x], k) => <p key={k} className="af-dlg-line"><span className="af-dlg-sp">{sp}</span><span className="af-dlg-t">{x}</span></p>)}</div> : null}
-    </div>
   );
 }
 

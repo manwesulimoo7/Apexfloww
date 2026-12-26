@@ -8,7 +8,7 @@ import { ArrowRight, BookOpen, ExternalLink, FileText, NotebookPen } from "lucid
 import { MODULE_INFO } from "./catalog.js";
 import { useLang, t, pick } from "./i18n.js";
 import { load, loadDizin } from "./kaynak.js";
-import { goruldu, metinDurum } from "./ogren.js";
+import { goruldu, metinDurum, soruBag } from "./ogren.js";
 import { BICIM, turAdi, DENETIM } from "./bicim.js";
 import { ModuleBar, SupportEndCard } from "./modules.jsx";
 import { useLoad, Loading } from "./kelime.jsx";
@@ -17,7 +17,7 @@ import { Calisma, Inceleme, Ikili, SinavKagidi } from "./calis.jsx";
 
 const ON = "pk", SIRA = ["IELTS", "TOEFL", "YDS", "YOKDIL"];
 export const dosya = (sinav, tur) => sinav.toLowerCase() + "-" + tur;
-export const paketListe = (f, s) => s.s.map((q, j) => ({ k: ON + ":" + s.id + ":" + j, q, b: q.b || f, s: "tur", m: { r: "paket", id: s.id, lv: s.lv, ad: s.ad || "" }, kay: ["paket", f, s.id, j] }));
+export const paketListe = (f, s) => s.s.map((q, j) => ({ k: ON + ":" + s.id + ":" + j, q, b: q.b || f, s: "tur", m: { r: "paket", id: s.id, lv: s.lv, ad: s.ad || "" }, kay: ["paket", f, s.id, j], bag: soruBag(s.p, q) }));
 export const setDurum = (state, s) => metinDurum(state, ON, s.id, s.s.length);
 
 export function TurOdasi({ store, ctx, go, award, onBack }) {
@@ -86,7 +86,7 @@ function SetEkrani({ f, alan, sinav, store, go, award, onBack, tur0 }) {
     </div>
   ) : (
     <div className="ok-q">
-      {!basladi ? <div className="ok-kip"><div className="af-seg" role="radiogroup" aria-label={t(lang, "ok.mode")}>{[["calis", "ok.practice"], ["sinav", "ok.exam"]].map(([k, l]) => <button key={k} role="radio" aria-checked={kip === k} className={"af-seg-btn" + (kip === k ? " is-on" : "")} onClick={() => setKip(k)}>{t(lang, l)}</button>)}</div>{s.y ? <p className="fine">{pick(lang, s.y[0], s.y[1])}</p> : null}{d.g >= hepsi.length ? <p className="fine">{t(lang, "tu.allSeen")}</p> : null}</div> : null}
+      {!basladi ? <div className="ok-kip"><div className="af-seg" role="radiogroup" aria-label={t(lang, "ok.mode")}>{[["calis", "ok.practice"], ["sinav", "ok.exam"]].map(([k, l]) => <button key={k} role="radio" aria-checked={kip === k} className={"af-seg-btn" + (kip === k ? " is-on" : "")} onClick={() => setKip(k)}>{t(lang, l)}</button>)}</div>{s.y ? <p className="fine">{pick(lang, s.y[0], s.y[1])}</p> : null}{s.s.some((q) => q.ses) ? <p className="fine">{t(lang, "dl.voice")}</p> : null}{d.g >= hepsi.length ? <p className="fine">{t(lang, "tu.allSeen")}</p> : null}</div> : null}
       {kip === "sinav" ? <SinavKagidi liste={liste} store={store} award={award} onBitti={bitti} /> : <Calisma liste={liste} store={store} award={award} go={go} onBitti={bitti} onKanit={goster} onSoru={(e, c) => { if (c) setBasladi(true); else setKanit([]); }} />}
     </div>
   );
@@ -94,7 +94,7 @@ function SetEkrani({ f, alan, sinav, store, go, award, onBack, tur0 }) {
     <>
       <ModuleBar title={ad} sub={[sinav === "YOKDIL" ? "YÖKDİL" : sinav, alan ? pick(lang, ...BICIM.YOKDIL.alan.find((x) => x[0] === alan).slice(1)) : null, s.lv].filter(Boolean).join(", ")} onBack={onBack} />
       {uzun ? <Ikili yan={yan} setYan={setYan} solAd={<><BookOpen size={16} /> {t(lang, "dn.passage")}</>} sagAd={t(lang, sonuc ? "cl2.result" : "dn.questions")}
-        sol={<article className="ok-m"><Metin p={s.p} w={s.w} kanit={kanit} harf={s.s.some((q) => q.par) || s.harf} store={store} go={go} kaynak={"pk:" + s.id} kutu={kutu} />{!sonuc ? <button className="af-q-next ok-go" onClick={() => setYan("sag")}>{t(lang, "common.toQuestions")} <ArrowRight size={16} /></button> : <Sozlukce w={s.w} p={s.p} lv={s.lv} store={store} kaynak={"pk:" + s.id} />}{s.kaynak ? <p className="fine ok-src">{t(lang, "ok.sources")} {s.kaynak.map(([k, u], i) => <React.Fragment key={i}>{i ? "; " : ""}{u ? <a href={u} target="_blank" rel="noreferrer">{k}</a> : k}</React.Fragment>)}</p> : s.kur ? <p className="fine ok-src">{t(lang, "ok.fiction")}</p> : null}</article>} sag={govde} />
+        sol={<article className="ok-m"><Metin p={s.p} w={s.w} kanit={kanit} kal={s.kal} harf={s.s.some((q) => q.par) || s.harf} store={store} go={go} kaynak={"pk:" + s.id} kutu={kutu} />{!sonuc ? <button className="af-q-next ok-go" onClick={() => setYan("sag")}>{t(lang, "common.toQuestions")} <ArrowRight size={16} /></button> : <Sozlukce w={s.w} p={s.p} lv={s.lv} store={store} kaynak={"pk:" + s.id} />}{s.kaynak ? <p className="fine ok-src">{t(lang, "ok.sources")} {s.kaynak.map(([k, u], i) => <React.Fragment key={i}>{i ? "; " : ""}{u ? <a href={u} target="_blank" rel="noreferrer">{k}</a> : k}</React.Fragment>)}</p> : s.kur ? <p className="fine ok-src">{t(lang, "ok.fiction")}</p> : null}</article>} sag={govde} />
         : <div className="af-substage">{govde}</div>}
     </>
   );

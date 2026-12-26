@@ -10,7 +10,7 @@ import { ArrowRight, BookOpen, Check, Repeat, Target } from "lucide-react";
 import { MODULE_INFO } from "./catalog.js";
 import { useLang, t, pick } from "./i18n.js";
 import { loadBirim, loadDizin, loadBeceri } from "./kaynak.js";
-import { vadesiGelen, benzerSoru, GUN } from "./ogren.js";
+import { vadesiGelen, benzerSoru, soruBag, GUN } from "./ogren.js";
 import { ModuleBar, QUIZ, CLOZE_KIND, ClozePassage, SupportEndCard } from "./modules.jsx";
 import { useLoad, Loading, useKapat } from "./kelime.jsx";
 import { Calisma } from "./calis.jsx";
@@ -25,7 +25,7 @@ export async function soruGetir(m, lang) {
   if (m.kay) {
     const [tur, dosya, id, ...r] = m.kay, x = await loadBirim(tur, dosya, id);
     if (tur === "ders") return { ...zarf, q: x[r[0]][r[1]], ad: pick(lang, x.tr, x.ad), p: r[0] === "s3" ? x.m3 : null, kati: 1, ders: id };
-    return { ...zarf, q: x.s[r[0]], ad: x.ad, p: x.p || null, w: x.w, ses: x.ses ? x.ses.map((y) => y[1]) : null, aks: x.aks };
+    return { ...zarf, q: x.s[r[0]], bag: soruBag(x.p, x.s[r[0]]), ad: x.ad, p: x.p || null, w: x.w, ses: x.ses ? x.ses.map((y) => y[1]) : null, aks: x.aks };
   }
   const eski = (o) => ({ ...zarf, q: { tur: "mcq", q: o.q, o: o.opts, a: o.ans, e: o.tr, n: o.en || o.tr }, bas: o.bas });
   if (m.ref) {

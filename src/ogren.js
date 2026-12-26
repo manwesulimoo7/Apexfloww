@@ -99,6 +99,19 @@ export function siradaki(dizin, state, { lv, sinav, zayif = [], on = "ok", haric
   l.sort((a, b) => a.puan - b.puan);
   return l.length ? l[0] : null;
 }
+/* sorusu yalnız "(3)" ya da "Paragraph B" olan maddelerde bağlam: telefonda metne dönmeden görülsün
+   → [metin, tam mı]; tam: paragrafın bütünü (geniş ekranda metin zaten yanda durur) */
+export function soruBag(p, q) {
+  const b = /^\((\d+)\)$/.exec(q.q || ""), h = /^Paragraph ([A-J])$/.exec(q.q || "");
+  if (!p || (!b && !h)) return null;
+  if (h) { const x = p[h[1].charCodeAt(0) - 65]; return x ? [x, 1] : null; }
+  for (const x of p) {
+    const i = x.search(new RegExp("\\(" + b[1] + "\\) ?_{3,}")); if (i < 0) continue;
+    const bas = Math.max(...[". ", "? ", "! "].map((n) => x.lastIndexOf(n, i))), son = x.slice(i).search(/[.?!](?=\s|$)/);
+    return [x.slice(bas < 0 ? 0 : bas + 2, son < 0 ? x.length : i + son + 1), 0];
+  }
+  return null;
+}
 /* bir metnin durumu: kaç soru görüldü, ilk denemede kaçı doğruydu */
 export function metinDurum(state, on, id, n) {
   let g = 0, d = 0, son = 0;

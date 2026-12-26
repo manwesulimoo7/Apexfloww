@@ -25,7 +25,9 @@ export const OGREN_CSS = `
 /* ---------- soru oynatıcı ---------- */
 .cl{scroll-margin-top:70px;} .cl-u{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 14px; margin-bottom:12px;} .cl-n i{width:12px; height:12px;} .cl-t{margin-bottom:8px; color:var(--act-txt); font-size:15px; font-weight:600;} .cl-b{display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:18px;} .cl-b .af-q-next{margin:0;} .cl-i{display:flex; align-items:flex-start; gap:9px; margin-top:14px; padding:12px 15px; border-radius:var(--r); background:var(--gold-soft); line-height:1.5;} .cl-i svg{flex:none; margin-top:4px; color:var(--gold-txt);}
 .so .af-q-text{margin-bottom:15px;} .so .dn-qn{margin-right:10px; vertical-align:1px;} .so-y{margin-bottom:7px; color:var(--txt2); font-size:15px; line-height:1.4;} .so-pt{margin-bottom:16px; padding:15px 16px; border-radius:var(--r); background:var(--panel); font-size:17.5px; line-height:1.66;} .so-pt p+p{margin-top:11px;} .so-f{line-height:2;} .so .dn-f{max-width:100%; text-align:center;} .so .dn-f.is-ok{border-color:var(--good); background:var(--good-soft); color:var(--good-txt); opacity:1;} .so .dn-f.is-no{border-color:var(--bad); background:var(--bad-soft); color:var(--bad-txt); opacity:1;}
+.so-ses{display:flex; align-items:center; gap:4px; margin:4px 0 16px;}
 .so .is-harf{grid-template-columns:repeat(auto-fill,minmax(64px,1fr));} .so .is-harf .af-mcq-opt{justify-content:center; padding-inline:6px;} .so-sn{align-self:center; font-family:var(--serif); font-size:20px;}
+.af-dlg-line.is-now .af-dlg-t{box-shadow:inset 0 -2px 0 var(--turq);} .af-dialogue.is-tek .af-dlg-line{display:block;} .dl-s{flex:none; width:44px; height:44px; margin:-8px 0;}
 .so-h{line-height:2.15;} .so-seg{padding:4px 8px; border-radius:6px; box-shadow:inset 0 0 0 1.5px var(--edge); background:var(--panel); font:inherit; line-height:1.4;} .so-seg.is-sel{background:var(--act-soft); box-shadow:inset 0 0 0 2px var(--act);} .so-seg.is-ok{background:var(--good-soft); box-shadow:inset 0 0 0 2px var(--good);} .so-seg.is-no{background:var(--bad-soft); box-shadow:inset 0 0 0 2px var(--bad);}
 .gb{margin-top:18px; padding:15px 16px 12px; border-radius:var(--r); background:var(--panel2); line-height:1.55;} .gb.is-ok{background:var(--good-soft);} .gb.is-no{background:var(--bad-soft);} .gb-h{display:flex; align-items:flex-start; gap:8px; font-weight:700; line-height:1.4;} .gb-h svg{flex:none; margin-top:2px;} .is-ok>.gb-h{color:var(--good-txt);} .is-no>.gb-h{color:var(--bad-txt);}
 .gb-r{margin-top:8px;} .gb-r span,.gb-n>span{color:var(--txt2); font-size:15px;} .gb-r b{font-weight:600;} .gb-n{margin-top:10px;} .gb-n p{margin-top:1px;} .gb-e{margin-top:10px;} .gb .en{font-size:1.02em;}
@@ -49,6 +51,7 @@ export const OGREN_CSS = `
 .ds-e{margin:0;} .ds-y{margin-bottom:14px; color:var(--txt2);} .ds-s{display:grid; gap:12px;} .ds-s li{display:flex; gap:12px; line-height:1.55;} .ds-s li>i{flex:none; width:28px; height:28px; display:grid; place-items:center; border-radius:50%; background:var(--panel3); font:700 14px/1 var(--sans);} .ds-c .gb-h{font-size:18px;}
 @media (min-width:860px){
   .af-stage:has(.ik2)>.af-modbar{max-width:none;}
+  .ik2 .so-pt.is-dar{display:none;}
   .ik2{display:grid; grid-template-columns:1.1fr 1fr; gap:0 38px;} .ik2-s{display:none;} .ik2-a,.ik2-b{display:block; position:sticky; top:12px; max-height:calc(100vh - 96px); overflow:auto; padding:2px 12px 24px 2px;} .ik2-a:focus-visible{outline-offset:-3px;}
 }
 `;
