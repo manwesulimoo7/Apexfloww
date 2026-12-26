@@ -778,7 +778,7 @@ export const SKILLS = [
   { id: "okuma", tr: "Okuma", en: "Reading", mods: ["kitaplik", "articles", "reading", "restate", "oddout", "oddxray", "paracomp", "dialogue"] },
   { id: "ses", tr: "Dinleme ve konuşma", en: "Listening and speaking", mods: ["speakexam", "sesler", "listening", "speaking"] },
   { id: "yazma", tr: "Yazma ve çeviri", en: "Writing and translation", mods: ["cumle", "writing", "paraphrase", "translate", "toeflint"] },
-  { id: "sinav", tr: "Sınava hazırlık", en: "Exam prep", mods: ["bugun", "tur", "deneme", "defter", "program", "mock", "linkler"] },
+  { id: "sinav", tr: "Sınava hazırlık", en: "Exam prep", mods: ["bugun", "tur", "deneme", "defter", "rapor", "program", "mock", "linkler"] },
 ];
 export const skillOf = (k) => (SKILLS.find((g) => g.mods.includes(k)) || SKILLS[0]).id;
 
@@ -792,6 +792,7 @@ export const MODULE_INFO = {
   deneme: { name: "Tam Denemeler", sub: "Gerçek sınav biçimi ve süresi", minLv: "B1", name_en: "Full Mock Tests", sub_en: "Real exam format and timing" },
   tur:      { name: "Soru Türleri", sub: "Sınavın her başlığı ayrı ayrı", minLv: "B1", name_en: "Question Types", sub_en: "Each exam part on its own" },
   defter: { name: "Yanlış Defteri", sub: "Yanlışların metniyle geri gelir", minLv: "A1", name_en: "Mistake Notebook", sub_en: "Mistakes return with their text" },
+  rapor: { name: "Ölçülen Beceriler", sub: "Yeni soruda ilk deneme başarın", minLv: "A1", name_en: "Measured Skills", sub_en: "First-try success on new questions" },
   program: { name: "Programım", sub: "Sınavına göre günlük çalışma", minLv: "A1", name_en: "My Plan", sub_en: "Daily work for your exam" },
   linkler: { name: "Resmî Kaynaklar", sub: "Sınav kurumlarının ücretsiz materyalleri", minLv: "A1", name_en: "Official Resources", sub_en: "Free materials from the exam bodies" },
   vocab:    { name: "Kelime Hazinesi", sub: "Unutmadan hemen önce tekrar", minLv: "A1", name_en: "Vocabulary Vault", sub_en: "Review just before you forget" },

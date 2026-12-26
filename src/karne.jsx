@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Share2, Download, X } from "lucide-react";
 import { dayKey, liveStreak } from "./lib.js";
 import { levelMeta } from "./catalog.js";
-import { useLang, t, pick } from "./i18n.js";
+import { useLang, t, pick, rankFor } from "./i18n.js";
 import { LIGHT, STAGE } from "./theme.js";
 import { crescent, wavePath } from "./cini.jsx";
 import { Panel, desenler } from "./kapak.jsx";
@@ -31,10 +31,15 @@ function ciz(c, svg, { state, lang, v, goal }) {
   yaz("ApexFlow", KENAR + 92, 118, `700 46px ${S}`, STAGE["on-hero"]);
   const tarih = (d, o) => d.toLocaleDateString(lang === "en" ? "en-GB" : "tr-TR", o), a = v.gun[0].d, b = v.gun[6].d;
   yaz(`${tarih(a, a.getMonth() === b.getMonth() ? { day: "numeric" } : { day: "numeric", month: "long" })} - ${tarih(b, { day: "numeric", month: "long" })}`, W - KENAR, 116, `500 36px ${S}`, STAGE["on-hero-2"], "right");
-  // düzey
-  const lv = state.level || "A1", meta = levelMeta(lv);
-  yaz(lv, KENAR - 14, 470, `800 330px ${S}`, STAGE["on-hero"]);
-  yaz(pick(lang, meta.label, meta.label_en), KENAR, 548, `600 50px ${S}`, STAGE["on-hero"]);
+  const sigan = (s, x, y, kalin, boy) => { g.font = `${kalin} ${boy}px ${S}`; yaz(s, x, y, `${kalin} ${Math.min(boy, Math.floor((boy * 405) / g.measureText(s).width))}px ${S}`, STAGE["on-hero"]); };   // soldaki topa değmeden sığdırır
+  // düzey; seviyesini belirlememiş kullanıcıda uydurma düzey yerine unvan
+  if (state.level) {
+    const meta = levelMeta(state.level);
+    yaz(state.level, KENAR - 14, 470, `800 330px ${S}`, STAGE["on-hero"]);
+    sigan(pick(lang, meta.label, meta.label_en), KENAR, 548, 600, 50);
+  } else {
+    yaz(t(lang, "krn.rank"), KENAR, 400, `600 44px ${S}`, STAGE["on-hero-2"]); sigan(rankFor(state.xp, lang), KENAR - 3, 480, 800, 110);
+  }
   // üç top
   const R = 122, ri = 91, top = [[754, 292, say(v.soru), t(lang, "krn.q"), v.soru / Math.max(1, goal * 7)], [622, 520, v.aktif + "/7", t(lang, "krn.d"), v.aktif / 7], [886, 520, say(v.seri), t(lang, "krn.s"), v.seri / 30]];
   for (const [x, y, n, ad, p] of top) {

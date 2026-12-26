@@ -21,7 +21,7 @@ export function dogruMu(q, v, kati) {
 }
 
 /* ---------- soru geçmişi ----------
-   soru[anahtar] = [deneme, doğru, ilk denemede doğru mu, son gün, son cevap doğru mu]
+   soru[anahtar] = [deneme, doğru, ilk denemede doğru mu (ipucuyla açıldıysa null), son gün, son cevap doğru mu]
    bec[beceri]   = { n, d: ilk deneme · gn, gd: görülmüş soru · tn, td: yanlıştan sonra BAŞKA metindeki yeni soru · sn: süre · son: son 20 ilk deneme } */
 const BOS = { n: 0, d: 0, gn: 0, gd: 0, tn: 0, td: 0, sn: 0, son: "" };
 export const cozuldu = (state, k) => !!((state.soru || {})[k] || [0, 0])[1];
@@ -29,7 +29,7 @@ export const goruldu = (state, k) => !!(state.soru || {})[k];
 const baska = (a, b) => !a || !b || a.id !== b.id;
 export function cevapYaz(s, k, ok, { b, m, sn = 0, ipucu = false, zaman = Date.now() } = {}) {
   const soru = s.soru || {}, old = soru[k], gun = gunNo(zaman), d = ok ? 1 : 0;
-  const kayit = old ? [old[0] + 1, old[1] + d, old[2], gun, d] : [1, d, ipucu ? 0 : d, gun, d];
+  const kayit = old ? [old[0] + 1, old[1] + d, old[2], gun, d] : [1, d, ipucu ? null : d, gun, d];
   const out = { ...s, soru: { ...soru, [k]: kayit } };
   if (!b || (ipucu && !old)) return out;                              // ipucuyla çözülen soru beceri ölçümüne girmez
   const x = { ...BOS, ...((s.bec || {})[b] || {}) }, yan = s.yanlis || {};
@@ -119,7 +119,7 @@ export function soruBag(p, q) {
 /* bir metnin durumu: kaç soru görüldü, ilk denemede kaçı doğruydu */
 export function metinDurum(state, on, id, n) {
   let g = 0, d = 0, son = 0;
-  for (let j = 0; j < n; j++) { const x = (state.soru || {})[on + ":" + id + ":" + j]; if (x) { g++; d += x[2]; son = Math.max(son, x[3]); } }
+  for (let j = 0; j < n; j++) { const x = (state.soru || {})[on + ":" + id + ":" + j]; if (x) { g++; d += x[2] || 0; son = Math.max(son, x[3]); } }
   return { g, d, tam: n > 0 && g >= n, son };
 }
 

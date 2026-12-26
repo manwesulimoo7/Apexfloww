@@ -37,7 +37,7 @@ export function HomeBody({ store, go }) {
       </section>
       <section className="ev-m">
         <h2>{t(lang, "ev.more")}</h2>
-        {lvIndex(state.level || "A1") >= lvIndex(MODULE_INFO.speakexam.minLv) ? (
+        {!state.level || lvIndex(state.level) >= lvIndex(MODULE_INFO.speakexam.minLv) ? (
           <button className="spk" onClick={() => go("speakexam", { level: state.level })}><span className="disc is-rec"><Mic size={21} /></span><span className="spk-t"><b>{pick(lang, MODULE_INFO.speakexam.name, MODULE_INFO.speakexam.name_en)}</b><small>{sonK ? t(lang, "home.spkLast", { w: sonK.w, v: sonK.v }) : t(lang, "home.spk")}</small></span><ArrowRight size={20} /></button>
         ) : null}
         <div className="wall">{["cumle", "deneme", "sesler", "defter"].map((k) => <ModuleTile key={k} k={k} ctx={{}} go={go} sub={k === "defter" && vade ? t(lang, "ev.miss", { n: vade }) : null} />)}</div>

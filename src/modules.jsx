@@ -900,7 +900,7 @@ export const MODULE_ICON = {
   dialogue: <MessageSquare size={20} />, paracomp: <AlignLeft size={20} />, translate: <LanguagesIcon size={20} />,
   toeflint: <Layers size={20} />, mock: <ClipboardList size={20} />,
   paraphrase: <RefreshCw size={20} />, errorhunt: <Scan size={20} />,
-  kitaplik: <Library size={20} />, sozluk: <BookA size={20} />, cumle: <TextCursorInput size={20} />, deneme: <Timer size={20} />, defter: <NotebookPen size={20} />, program: <CalendarCheck size={20} />, linkler: <Compass size={20} />,
+  kitaplik: <Library size={20} />, sozluk: <BookA size={20} />, cumle: <TextCursorInput size={20} />, deneme: <Timer size={20} />, defter: <NotebookPen size={20} />, program: <CalendarCheck size={20} />, rapor: <Gauge size={20} />, linkler: <Compass size={20} />,
   speakexam: <AudioLines size={20} />, acloze: <Puzzle size={20} />, connector: <Swords size={20} />, oddxray: <ScanSearch size={20} />,
 };
 export function ModuleTile({ k, ctx, go, sub }) {
@@ -1034,61 +1034,6 @@ const BADGES = [
   { id: "focus1000", cat: "Hacim", name: "Çelik İrade", name_en: "Iron Will",          desc: "Toplam 1.000 dk odak", desc_en: "1,000 min total focus",       ic: <Trophy size={18} />,        test: (s) => (s.focusMinutes || 0) >= 1000 },
 ];
 
-// Gelişim Raporu — per-question-type accuracy (state.stats) + focus minutes (defensive)
-function ProgressReport({ state, onTopic, store }) {
-  const lang = useLang();
-  // ses farkı başına tutulan sayılar raporda iki satırda toplanır: kulak ve söyleme
-  const stats = Object.entries(state.stats || {}).reduce((o, [k, v]) => { const g = /^s[ka]_/.test(k) ? k.slice(0, 2) : k, p = o[g] || { c: 0, t: 0 }; return { ...o, [g]: { c: p.c + ((v && v.c) || 0), t: p.t + ((v && v.t) || 0) } }; }, {});
-  const rows = Object.entries(stats).filter(([, v]) => v && v.t > 0).sort((a, b) => b[1].t - a[1].t);
-  const focusMin = state.focusMinutes || 0;
-  // weak grammar topics: 6+ answers, accuracy below 60%
-  const weak = Object.entries(state.topicStats || {})
-    .map(([id, v]) => ({ id, seen: v.seen || 0, pct: v.seen ? Math.round((v.correct / v.seen) * 100) : 0, topic: GRAMMAR.find((g) => g.id === id) }))
-    .filter((w) => w.topic && w.seen >= 6 && w.pct < 60)
-    .sort((a, b) => a.pct - b.pct);
-  const { next, pct: xpPct } = tierFor(state.xp);
-  const num = (n) => n.toLocaleString(lang === "en" ? "en-GB" : "tr-TR");
-  return (
-    <section className="af-report">
-      <h2>{t(lang, "rep.title")}</h2>
-      {store && state.total > 0 ? <KarneDugmesi store={store} /> : null}
-      <div className="xpbox">
-        <p><b>{num(state.xp)} XP</b> <span>{next ? t(lang, "rep.toNext", { n: num(next - state.xp), b: rankFor(next, lang) }) : t(lang, "rep.top")}</span></p>
-        <span className="bar is-gold"><i style={{ width: xpPct + "%" }} /></span>
-        <small>{t(lang, "rep.bandNote")}</small>
-      </div>
-      {focusMin ? <div className="af-report-focus"><Timer size={13} /> {t(lang, "rep.focus")} <b>{t(lang, "common.minute", { n: focusMin })}</b></div> : null}
-      {rows.length ? (
-        <div className="af-report-list">
-          {rows.map(([type, v]) => {
-            const pct = Math.round((v.c / v.t) * 100);
-            return (
-              <div key={type} className="af-report-row">
-                <span className="af-report-type">{qtypeLabel(lang, type)}</span>
-                <span className="af-report-acc">{v.c}/{v.t} <b>{t(lang, "common.pct", { p: pct })}</b></span>
-                <span className="bar"><i style={{ width: pct + "%" }} /></span>
-              </div>
-            );
-          })}
-        </div>
-      ) : null}
-      {weak.length ? (
-        <div className="af-rep-weak">
-          <div className="af-rep-weak-head">{t(lang, "tp.weakHead")}</div>
-          <div className="af-rep-weak-note">{t(lang, "tp.weakNote")}</div>
-          {weak.map((w) => (
-            <button key={w.id} className="af-rep-weak-row" onClick={() => onTopic && onTopic(w.id)}>
-              <span className="af-rep-weak-title">{w.topic.title}</span>
-              <span className="af-rep-weak-acc">{t(lang, "tp.acc", { p: w.pct })}</span>
-              <ChevronRight size={16} />
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </section>
-  );
-}
-
 function Badges({ state }) {
   const lang = useLang();
   const [open, setOpen] = useState(false);
@@ -1134,7 +1079,7 @@ function levelPct(level, state) {
   return Math.round((done / total) * 100);
 }
 
-export function Catalog({ store, go, content = {}, onFocus, bugun, home, onSeviye }) {
+export function Catalog({ store, go, content = {}, onFocus, bugun, home, rapor, onSeviye }) {
   const lang = useLang();
   const openSupport = useSupport();
   const { state, setSetting } = store;
@@ -1284,7 +1229,7 @@ export function Catalog({ store, go, content = {}, onFocus, bugun, home, onSeviy
           </section>
         ) : null}
 
-        <ProgressReport store={store} state={state} onTopic={(id) => go("topics", { topicId: id })} />
+        {rapor}
         <Badges state={state} />
 
         <section className="settings">
