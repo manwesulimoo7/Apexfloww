@@ -547,6 +547,7 @@ export const EK = [
   ["pr.hedefYds", "{p} puan, 80 sorudan en az {n} doğru demek. Yanlışlar puanı düşürmez.", "{p} points means at least {n} of 80 right. Wrong answers don't cost points."],
   ["pr.hedefIELTS", "Dört bölümün ortalaması en yakın yarım banda yuvarlanır; hangi bölümün geride kaldığına bak.", "The four sections are averaged to the nearest half band, so watch the one that lags."],
   ["pr.hedefTOEFL", "Dört bölümün ortalaması en yakın yarım puana yuvarlanır; hangi bölümün geride kaldığına bak.", "The four sections are averaged to the nearest half point, so watch the one that lags."],
+  ["dn.own", "Senin alanın", "Your field"],
   ["pr.optional", "İsteğe bağlı: {l}", "Optional: {l}"],
   ["pr.optionalNote", "Dinleme, konuşma ve yazma bu sınavda yok; programa yalnız istersen eklenir.", "This exam has no listening, speaking or writing, so they only appear as optional work."],
 ];

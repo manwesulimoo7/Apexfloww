@@ -121,6 +121,9 @@ export const OGREN_CSS = `
 .gu-serit{display:flex; align-items:center; gap:10px; width:100%; min-height:46px; margin-bottom:16px; padding:9px 14px; border-radius:var(--rb); background:var(--panel2); font-size:15.5px; line-height:1.3;} .gu-serit span{flex:1;} .gu-serit b{display:inline-flex; align-items:center; gap:5px; color:var(--act-txt);} .gu-serit.is-ok{background:var(--turq-soft);}
 .gu-r{display:grid; gap:20px;} .gu-l{display:grid; gap:0;} .gu-l li{display:flex; align-items:baseline; gap:14px; padding:11px 0; border-bottom:1.5px solid var(--line); line-height:1.4;} .gu-l b{min-width:46px; font-size:22px; font-weight:700; font-variant-numeric:tabular-nums;}
 .ev-d{margin-top:14px;} .ev-d h3{margin-bottom:2px; font-size:16.5px;} .ev-d .sx-chips{margin-top:9px;}
+/* deneme açıklaması: seçtiğin şık neden olmuyor, kanıt, ders */
+.dn-e.is-no svg{color:var(--bad);} .dn-ne{display:block;} .dn-ne .dn-e{margin:0; padding:0; background:none;} .dn-ne .dn-e+.dn-e{margin-top:8px;} .dn-m mark.kn{display:inline; padding:2px 0; border-radius:3px; background:var(--act-soft); color:inherit; font:inherit; white-space:normal; box-shadow:inset 0 -3px 0 var(--act); -webkit-box-decoration-break:clone; box-decoration-break:clone;}
+.dn-kt p b{color:var(--act-txt); font-weight:600;}
 @media (min-width:860px){.gu h1{font-size:54px; margin-bottom:10px;} .gu .gk{max-width:560px;} .gu .hero-cta{max-width:560px;}}
 @media (hover:hover){.kb-c:not([aria-disabled=true]):hover{background:var(--act-soft);} .gu-serit:hover{background:var(--panel3);}}
 `;
