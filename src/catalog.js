@@ -4,17 +4,8 @@
    level: A1 A2 B1 B2 C1 C2   |   exams: which exams use it
 ============================================================ */
 
-export const BANDS = [
-  { xp: 0,    band: "5.0", toefl: 35  },
-  { xp: 70,   band: "5.5", toefl: 46  },
-  { xp: 160,  band: "6.0", toefl: 60  },
-  { xp: 280,  band: "6.5", toefl: 79  },
-  { xp: 430,  band: "7.0", toefl: 94  },
-  { xp: 610,  band: "7.5", toefl: 102 },
-  { xp: 820,  band: "8.0", toefl: 110 },
-  { xp: 1060, band: "8.5", toefl: 115 },
-  { xp: 1340, band: "9.0", toefl: 120 },
-];
+// XP emeği gösterir, sınav puanını değil: bu eşiklerde yalnız unvan değişir (adları i18n.js'te).
+export const UNVAN_XP = [0, 100, 500, 1500, 4000, 10000];
 
 /* ---------- MODULE A :: lexical pairs (C1/C2) ---------- */
 export const LEXICAL = [
@@ -353,8 +344,8 @@ export const LEVELS = [
   { id: "A1", label: "Başlangıç",   blurb: "Sıfırdan. Temel kalıplar, en sık kelimeler, basit cümleler.", label_en: "Beginner",           blurb_en: "From zero. Core patterns, the most frequent words, simple sentences." },
   { id: "A2", label: "Temel",       blurb: "Günlük durumlar, geçmiş zaman, basit bağlaçlar.",              label_en: "Elementary",         blurb_en: "Everyday situations, past tense, simple linkers." },
   { id: "B1", label: "Orta",        blurb: "Fikir belirtme, present perfect, koşul cümleleri.",            label_en: "Intermediate",       blurb_en: "Expressing opinions, present perfect, conditionals." },
-  { id: "B2", label: "Orta-İleri",  blurb: "Akademik okuma, edilgen yapı, sınav temeli (IELTS ~6).",       label_en: "Upper-Intermediate", blurb_en: "Academic reading, passive voice, exam foundation (IELTS ~6)." },
-  { id: "C1", label: "İleri",       blurb: "Yoğun metinler, ince kelime ayrımı, IELTS 7+ / TOEFL 100+.",   label_en: "Advanced",           blurb_en: "Dense texts, fine word distinctions, IELTS 7+ / TOEFL 100+." },
+  { id: "B2", label: "Orta-İleri",  blurb: "Akademik okuma, edilgen yapı, sınav temeli.",       label_en: "Upper-Intermediate", blurb_en: "Academic reading, passive voice, exam foundation." },
+  { id: "C1", label: "İleri",       blurb: "Yoğun metinler, ince kelime ayrımı.",   label_en: "Advanced",           blurb_en: "Dense texts, fine word distinctions." },
   { id: "C2", label: "Usta",        blurb: "Akademik hâkimiyet, deyim ve nüans.",                          label_en: "Mastery",            blurb_en: "Academic command, idiom and nuance." },
 ];
 export const LV_ORDER = LEVELS.map((l) => l.id);
@@ -754,60 +745,65 @@ export const WRITING = [
 export const EXAMS = [
   { id: "IELTS", name: "IELTS Academic", status: "active", scoring: "Band 0–9",
     skills: ["Listening", "Reading", "Writing", "Speaking"],
-    blurb: "Dört beceri. Reading: T/F/NG, başlık eşleme, cümle yerleştirme. Writing Task 1+2. Speaking üç bölüm.",
-    blurb_en: "Four skills. Reading: T/F/NG, heading matching, sentence insertion. Writing Task 1+2. Speaking in three parts.",
-    modules: ["speakexam", "reading", "listening", "writing", "speaking", "lexical", "connector"] },
+    blurb: "Dört beceri. Reading: T/F/NG, başlık, bilgi ve cümle sonu eşleştirme, tamamlama, kısa cevap. Writing Task 1 ve 2. Speaking üç bölüm.",
+    blurb_en: "Four skills. Reading: T/F/NG, matching headings, information and sentence endings, completion, short answers. Writing Tasks 1 and 2. Speaking in three parts.",
+    modules: ["tur", "articles", "listening", "writing", "speakexam", "deneme", "dosya", "speaking", "lexical", "connector"] },
   { id: "TOEFL", name: "TOEFL iBT", status: "active", scoring: "1–6 (Ocak 2028'e dek 0–120 karşılığı da verilir)", scoring_en: "1–6 (0–120 equivalent also reported until January 2028)",
     skills: ["Reading", "Listening", "Writing", "Speaking"],
     blurb: "21 Ocak 2026'da yenilendi. Konuşma: 7 cümleyi dinle-tekrarla + 4 soruluk mülakat. Yazma: cümle kurma, e-posta, akademik tartışma. Eski bütünleşik (integrated) görevler sınavdan kalktı.",
     blurb_en: "Redesigned on 21 January 2026. Speaking: listen and repeat 7 sentences + a 4-question interview. Writing: build a sentence, an email, an academic discussion. The old integrated tasks are gone.",
-    modules: ["speakexam", "writing", "listening", "reading", "articles", "paraphrase", "errorhunt", "connector", "lexical", "mock", "toeflint"] },
+    modules: ["tur", "articles", "listening", "writing", "speakexam", "deneme", "dosya", "paraphrase", "errorhunt", "connector", "lexical", "toeflint"] },
   { id: "YDS", name: "YDS / e-YDS", status: "active", scoring: "0–100 · 80 soru", scoring_en: "0–100 · 80 questions",
     skills: ["Kelime", "Gramer", "Çeviri", "Okuma"], skills_en: ["Vocabulary", "Grammar", "Translation", "Reading"],
-    blurb: "Tamamen çoktan seçmeli — konuşma/yazma/dinleme YOK. Kelime, gramer, cloze, çeviri (TR↔EN), paragraf tamamlama, anlamca en yakın cümle, akışı bozan cümle, diyalog tamamlama.",
-    blurb_en: "Fully multiple-choice — NO speaking/writing/listening. Vocabulary, grammar, cloze, translation (TR↔EN), paragraph completion, closest in meaning, irrelevant sentence, dialogue completion.",
-    modules: ["cloze", "acloze", "connector", "restate", "oddout", "oddxray", "dialogue", "paracomp", "translate", "errorhunt", "grammar", "lexical", "articles", "mock"] },
+    blurb: "80 soru, 180 dakika, beş seçenek; dinleme, konuşma ve yazma yok. Kelime, dil bilgisi, boşluklu paragraf, cümle tamamlama, çeviri, okuma, diyalog, anlamca en yakın cümle, paragraf tamamlama, akışı bozan cümle.",
+    blurb_en: "80 questions, 180 minutes, five options; no listening, speaking or writing. Vocabulary, grammar, cloze, sentence completion, translation, reading, dialogue, closest in meaning, paragraph completion, irrelevant sentence.",
+    modules: ["tur", "deneme", "articles", "dosya", "cloze", "acloze", "connector", "restate", "oddout", "oddxray", "dialogue", "paracomp", "translate", "errorhunt", "grammar", "lexical", "mock"] },
   { id: "YOKDIL", name: "YÖKDİL (Fen · Sağlık · Sosyal)", name_en: "YÖKDİL (Science · Health · Social)", status: "active", scoring: "0–100 · 80 soru", scoring_en: "0–100 · 80 questions", fieldFilter: true,
-    skills: ["Kelime", "Gramer", "Okuma"], skills_en: ["Vocabulary", "Grammar", "Reading"],
-    blurb: "YDS formatına benzer; alanına göre (Fen, Sağlık, Sosyal) terim ağırlıklı. Akademik personel ve TUS/DUS dil şartı için de kullanılır.",
-    blurb_en: "Similar to the YDS format; terminology-heavy by field (Science, Health, Social). Also used for academic staff and TUS/DUS language requirements.",
-    modules: ["cloze", "acloze", "connector", "restate", "oddout", "oddxray", "dialogue", "paracomp", "translate", "errorhunt", "grammar", "lexical", "articles", "mock"] },
+    skills: ["Kelime", "Gramer", "Çeviri", "Okuma"], skills_en: ["Vocabulary", "Grammar", "Translation", "Reading"],
+    blurb: "80 soru, 180 dakika, beş seçenek. Metinler alanına göre: Fen, Sağlık, Sosyal. Kelime ve yapı, boşluklu paragraf, cümle tamamlama, iki yönlü çeviri, paragraf tamamlama, akışı bozan cümle, okuma. Diyalog ve anlamca en yakın cümle yok.",
+    blurb_en: "80 questions, 180 minutes, five options. Texts come from your field: Science, Health or Social. Vocabulary and structure, cloze, sentence completion, translation both ways, paragraph completion, irrelevant sentence, reading. No dialogue or closest-in-meaning questions.",
+    modules: ["tur", "deneme", "articles", "dosya", "cloze", "acloze", "connector", "oddout", "oddxray", "paracomp", "translate", "errorhunt", "grammar", "lexical", "mock"] },
   { id: "GENEL", name: "Sıfırdan İngilizce", name_en: "English from Scratch", status: "active", scoring: "CEFR A1→C2",
     skills: ["Gramer", "Kelime", "Dinleme", "Okuma"], skills_en: ["Grammar", "Vocabulary", "Listening", "Reading"],
     blurb: "Sınavdan bağımsız temel. Seviye testiyle başla; A1’den ilerle ya da eksik temelini kapat.",
     blurb_en: "Exam-independent foundations. Start with the placement test; progress from A1 or fill the gaps in your basics.",
-    modules: ["grammar", "vocab", "listening", "reading", "mock"] },
+    modules: ["grammar", "articles", "vocab", "dosya", "cumle", "listening", "sahne", "sesler", "kitaplik", "writing"] },
 ];
 
 /* Ana ekrandaki gruplar. id aynı zamanda beceri boyasının adıdır (theme.js > PAINT).
    Yeni modül eklerken buraya da yazılmalı; test her modülün tam bir grupta olduğunu denetler. */
 export const SKILLS = [
-  { id: "kelime", tr: "Kelime", en: "Vocabulary", mods: ["vocab", "sozluk", "wordlist", "lexical"] },
+  { id: "kelime", tr: "Kelime", en: "Vocabulary", mods: ["dosya", "vocab", "sozluk", "wordlist", "lexical"] },
   { id: "gramer", tr: "Gramer", en: "Grammar", mods: ["grammar", "topics", "cloze", "acloze", "connector", "errorhunt", "syntax"] },
   { id: "okuma", tr: "Okuma", en: "Reading", mods: ["kitaplik", "articles", "reading", "restate", "oddout", "oddxray", "paracomp", "dialogue"] },
-  { id: "ses", tr: "Dinleme ve konuşma", en: "Listening and speaking", mods: ["speakexam", "sesler", "listening", "speaking"] },
+  { id: "ses", tr: "Dinleme ve konuşma", en: "Listening and speaking", mods: ["speakexam", "sahne", "listening", "sesler", "speaking"] },
   { id: "yazma", tr: "Yazma ve çeviri", en: "Writing and translation", mods: ["cumle", "writing", "paraphrase", "translate", "toeflint"] },
-  { id: "sinav", tr: "Sınava hazırlık", en: "Exam prep", mods: ["deneme", "defter", "program", "mock", "linkler"] },
+  { id: "sinav", tr: "Sınava hazırlık", en: "Exam prep", mods: ["bugun", "tur", "deneme", "defter", "rapor", "program", "mock", "linkler"] },
 ];
 export const skillOf = (k) => (SKILLS.find((g) => g.mods.includes(k)) || SKILLS[0]).id;
 
 /* module registry: maps a module key -> label + which skill/level band it serves */
 export const MODULE_INFO = {
+  bugun: { name: "Günün Oturumu", sub: "Sınavına göre 20 dakika", minLv: "A1", gizli: 1, name_en: "Today's Session", sub_en: "20 minutes for your exam" },   // gizli: ana ekranın başında durur, karosu yoktur
   kitaplik: { name: "Kitaplık", sub: "Kelimeye dokun, anlamı gelsin", minLv: "A1", name_en: "Library", sub_en: "Tap a word, see its meaning" },
   sozluk: { name: "Sözlük", sub: "Anlam, kullanım, gerçek örnekler", minLv: "A1", name_en: "Dictionary", sub_en: "Meaning, usage, real examples" },
   cumle: { name: "Cümle Antrenmanı", sub: "Dinle yaz, kur, tamamla, çevir", minLv: "A1", name_en: "Sentence Training", sub_en: "Dictation, building, gaps, translation" },
   sesler: { name: "Ses Laboratuvarı", sub: "ship mi sheep mi? Duy, sonra söyle", minLv: "A1", name_en: "Sound Lab", sub_en: "ship or sheep? Hear it, then say it" },
   deneme: { name: "Tam Denemeler", sub: "Gerçek sınav biçimi ve süresi", minLv: "B1", name_en: "Full Mock Tests", sub_en: "Real exam format and timing" },
-  defter: { name: "Yanlış Defteri", sub: "Yanlışların geri gelir, öğrenince silinir", minLv: "A1", name_en: "Mistake Notebook", sub_en: "Mistakes return until you learn them" },
+  tur:      { name: "Soru Türleri", sub: "Sınavın her başlığı ayrı ayrı", minLv: "B1", name_en: "Question Types", sub_en: "Each exam part on its own" },
+  defter: { name: "Yanlış Defteri", sub: "Yanlışların metniyle geri gelir", minLv: "A1", name_en: "Mistake Notebook", sub_en: "Mistakes return with their text" },
+  rapor: { name: "Ölçülen Beceriler", sub: "Yeni soruda ilk deneme başarın", minLv: "A1", name_en: "Measured Skills", sub_en: "First-try success on new questions" },
   program: { name: "Programım", sub: "Sınavına göre günlük çalışma", minLv: "A1", name_en: "My Plan", sub_en: "Daily work for your exam" },
   linkler: { name: "Resmî Kaynaklar", sub: "Sınav kurumlarının ücretsiz materyalleri", minLv: "A1", name_en: "Official Resources", sub_en: "Free materials from the exam bodies" },
   vocab:    { name: "Kelime Hazinesi", sub: "Unutmadan hemen önce tekrar", minLv: "A1", name_en: "Vocabulary Vault", sub_en: "Review just before you forget" },
+  dosya:    { name: "Kelime Dosyaları", sub: "Yanına ne gelir, neyle karışır, nasıl sorulur", minLv: "B1", name_en: "Word Files", sub_en: "What goes with it, what it's confused with, how it's asked" },
   wordlist: { name: "Kelime Listesi", sub: "Bütün kelimeler, seviye seviye", minLv: "A1", name_en: "Word List", sub_en: "Every word, level by level" },
-  grammar:  { name: "Gramer Atölyesi", sub: "Kısa ders, ardından alıştırma", minLv: "A1", name_en: "Grammar Workshop", sub_en: "A short lesson, then practice" },
+  grammar:  { name: "Gramer Kursu", sub: "Anlatım, örnek, alıştırma, tekrar", minLv: "A1", name_en: "Grammar Course", sub_en: "Learn, see, practise, review" },
   topics:   { name: "Konu Kütüphanesi", sub: "Konu konu doğruluk oranın", minLv: "A1", name_en: "Topic Library", sub_en: "Your accuracy, topic by topic" },
   speakexam:{ name: "Konuşma Sınavı", sub: "Görevli sorar, sen konuşursun", minLv: "B1", name_en: "Speaking Exam", sub_en: "An examiner asks, you talk" },
+  sahne:    { name: "Karşılıklı Konuşma", sub: "Kafede, eczanede, ofiste: yarısı sende", minLv: "A1", name_en: "Role-play", sub_en: "A café, a pharmacy, an office: half of it is yours" },
   listening:{ name: "Dinleme Odası", sub: "Sesli metin ve sorular", minLv: "A2", name_en: "Listening Room", sub_en: "Audio passages with questions" },
-  articles: { name: "Okuma Parçaları", sub: "Makale ve sorular", minLv: "A2", name_en: "Reading Passages", sub_en: "Articles with questions" },
+  articles: { name: "Okuma Parçaları", sub: "Kanıtıyla açıklanan sorular", minLv: "A1", name_en: "Reading Passages", sub_en: "Questions explained with evidence" },
   cloze:    { name: "Boşluk Doldurma", sub: "YDS, YÖKDİL: paragrafta kelime", minLv: "B2", name_en: "Gap Fill", sub_en: "YDS, YÖKDİL: words in a paragraph" },
   acloze:   { name: "Yapı Boşlukları", sub: "YDS: paragrafta gramer yapısı", minLv: "B2", name_en: "Structure Gaps", sub_en: "YDS: grammar in a paragraph" },
   connector:{ name: "Bağlaç Savaşları", sub: "90 saniyede 10 bağlaç", minLv: "B2", name_en: "Connector Wars", sub_en: "10 connectors in 90 seconds" },
@@ -821,11 +817,11 @@ export const MODULE_INFO = {
   mock:     { name: "Deneme Sınavı", sub: "Süreli, karışık, tam ekran", minLv: "B2", name_en: "Mock Exam", sub_en: "Timed, mixed, full screen" },
   paraphrase:{ name: "Yeniden Yazım", sub: "Cümleyi başka bir yapıyla yaz", minLv: "B2", name_en: "Paraphrase", sub_en: "Rewrite with a new structure" },
   errorhunt: { name: "Hata Avcısı", sub: "Paragraftaki gizli hataları bul", minLv: "B2", name_en: "Error Hunt", sub_en: "Find the hidden errors" },
-  reading:  { name: "Deductive Reading Matrix", sub: "Doğru/yanlış, başlık, cümle yerleştirme", minLv: "B2", name_en: "Deductive Reading Matrix", sub_en: "True/false, headings, insertion" },
-  lexical:  { name: "Lexical Arena", sub: "12 saniyede eşanlam", minLv: "B2", name_en: "Lexical Arena", sub_en: "Synonyms in 12 seconds" },
-  syntax:   { name: "Syntax Forge", sub: "Parçalardan ileri cümle kur", minLv: "B2", name_en: "Syntax Forge", sub_en: "Build advanced sentences" },
-  speaking: { name: "120-sn Pressure Cooker", sub: "2 dakika, hazır kalıplarla", minLv: "B2", name_en: "120-s Pressure Cooker", sub_en: "2 minutes with ready phrases" },
-  writing:  { name: "Yazma Stüdyosu", sub: "Görev, iskelet ve ön puan", minLv: "A2", name_en: "Writing Studio", sub_en: "Task, outline and a rough score" },
+  reading:  { name: "Okuma Matrisi", sub: "Reading Matrix: doğru/yanlış, başlık, cümle yerleştirme", minLv: "B2", name_en: "Deductive Reading Matrix", sub_en: "True/false, headings, insertion" },
+  lexical:  { name: "Eşanlam Arenası", sub: "Lexical Arena: 12 saniyede eşanlam", minLv: "B2", name_en: "Lexical Arena", sub_en: "Synonyms in 12 seconds" },
+  syntax:   { name: "Cümle Örsü", sub: "Syntax Forge: parçalardan ileri cümle kur", minLv: "B2", name_en: "Syntax Forge", sub_en: "Build advanced sentences" },
+  speaking: { name: "2 Dakika Konuş", sub: "Pressure Cooker: hazır kalıplarla kesintisiz konuşma", minLv: "B2", name_en: "120-s Pressure Cooker", sub_en: "2 minutes with ready phrases" },
+  writing:  { name: "Yazma Stüdyosu", sub: "Plan, iki taslak, örnek cevap", minLv: "A2", name_en: "Writing Studio", sub_en: "Plan, two drafts, sample answer" },
 };
 
 /* level-scoped vocab pool: a learner sees words at their level and one below,
@@ -1437,6 +1433,11 @@ export const TOEFL_INTEGRATED = [
       "Ders, insan avı iddiasını çürütür: avlanma ana neden olsaydı çok sayıda 'kill site' beklenirdi, ama bu alanlar şaşırtıcı derecede nadir.",
       "Ders, hastalık iddiasını çürütür: tek bir hastalığın tembel hayvandan mamuta, büyük kedilere kadar çok farklı türleri yok etmesi gerekirdi; böyle davranan hastalık neredeyse yok.",
     ],
+    keyPoints_en: [
+      "The lecture rejects the climate claim: the same animals had survived many earlier warm periods, so why would only this one wipe them out?",
+      "The lecture rejects the hunting claim: if hunting had been the main cause, many kill sites would be expected, yet they are surprisingly rare.",
+      "The lecture rejects the disease claim: a single disease would have had to kill very different species, from sloths to mammoths to big cats, and almost no disease behaves like that.",
+    ],
   },
   {
     id: "ti_maya", type: "writing", lv: "C1", topic: "History", minWords: 150,
@@ -1461,6 +1462,11 @@ export const TOEFL_INTEGRATED = [
       "Ders, savaş iddiasını zayıflatır: Maya halkı yüzyıllardır savaşıyordu — şehirler tam da bu dönemde büyüyüp gelişti; uzun süredir yaşanan bir şey ani çöküşün nedeni olamaz.",
       "Ders, çevresel tahribat iddiasını zayıflatır: yeni toprak çalışmaları Maya'nın teraslar ve ormanlık bahçelerle toprağı koruyan becerikli arazi yöneticileri olduğunu gösteriyor.",
     ],
+    keyPoints_en: [
+      "The lecture weakens the drought claim: some cities were abandoned while others nearby, with similar rainfall, went on thriving, which wouldn't be expected if drought were the real cause.",
+      "The lecture weakens the warfare claim: the Maya had been fighting for centuries, including the period when their cities were growing, so it is unlikely to be the cause of a sudden collapse.",
+      "The lecture weakens the environmental claim: recent soil studies show that the Maya were skilled land managers who protected the soil with terraces and forest gardens.",
+    ],
   },
   {
     id: "ti_shuttle", type: "speaking", lv: "B2", topic: "Campus Life", prep: 20, respond: 60,
@@ -1482,12 +1488,17 @@ export const TOEFL_INTEGRATED = [
       "1. neden: 'çok az öğrenci kullanıyor' iddiası yanlış — özellikle sınav dönemlerinde otobüs tıklım tıklım ve öğrenciler gece geç saatte eve dönmek için ona güveniyor.",
       "2. neden: ana yollardan yürümek güvenlik sorunu — kampüs çok büyük; gece tek başına 20 dakika yürümek çoğu öğrenciyi tedirgin ediyor, mekik güvenli dönüş demek.",
     ],
+    keyPoints_en: [
+      "The man disagrees with the plan: he thinks it is a bad decision.",
+      "Reason 1: it isn't true that few students use the shuttle. During exam periods it is packed, and students rely on it to get home late at night.",
+      "Reason 2: walking along the main paths is a safety problem. The campus is huge, and many students don't feel comfortable walking alone for twenty minutes in the dark.",
+    ],
   },
 ];
 
 /* ============================================================
    PARAPHRASE — rewrite a C1 sentence with a required structural
-   transformation. AI-scored (scoreWithAI) / offline (analyzeWriting).
+   transformation. Compared with a sample; optional AI comment.
    Mergeable from content.json (data.paraphrase).
    Schema: { id, lv, source, instruction, sample }
 ============================================================ */

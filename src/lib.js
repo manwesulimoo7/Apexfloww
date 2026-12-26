@@ -2,23 +2,20 @@
    APEXFLOW :: LIB  (engine — state, persistence, SRS, speech)
 ============================================================ */
 import { useState, useEffect, useRef, useCallback } from "react";
-import { BANDS, VOCAB, LISTENING, ARTICLES, CLOZE, RESTATE, ODDOUT, DIALOGUE, PARACOMP, TRANSLATE, TOEFL_INTEGRATED, PARAPHRASE, ERRORHUNT, GRAMMAR, WRITING, ACLOZE, ODDXRAY, CONNECTOR, lvIndex } from "./catalog.js";
+import { DAL, HAM } from "./kaynak.js";
+import { cevapYaz, yanlisYaz, yanlisYokla, dersYaz, gunNo } from "./ogren.js";
+import { UNVAN_XP, VOCAB, LISTENING, ARTICLES, CLOZE, RESTATE, ODDOUT, DIALOGUE, PARACOMP, TRANSLATE, TOEFL_INTEGRATED, PARAPHRASE, ERRORHUNT, GRAMMAR, WRITING, ACLOZE, ODDXRAY, CONNECTOR, lvIndex } from "./catalog.js";
 
 // === DESTEK LİNKİ (Lemon Squeezy checkout) ===
 // Boş string ise tüm destek arayüzü (header ikonu, Ayarlar bölümü, bitiş kartı) render edilmez.
 export const SUPPORT_URL = "https://apexfloww.lemonsqueezy.com/checkout/buy/35976f5b-2775-4ab8-98d2-8ed10b1a5c7a";
 
 
-/* ---------- band / score concordance ---------- */
+/* ---------- XP -> unvan ---------- XP emektir; sınav puanı ya da düzey tahmini değildir. next: sıradaki unvanın XP eşiği */
 export function tierFor(xp) {
-  let cur = BANDS[0], next = null;
-  for (let i = 0; i < BANDS.length; i++) {
-    if (xp >= BANDS[i].xp) { cur = BANDS[i]; next = BANDS[i + 1] || null; }
-  }
-  const floor = cur.xp;
-  const ceil = next ? next.xp : cur.xp + 200;
-  const pct = next ? Math.min(100, ((xp - floor) / (ceil - floor)) * 100) : 100;
-  return { cur, next, pct };
+  let i = 0; while (i + 1 < UNVAN_XP.length && xp >= UNVAN_XP[i + 1]) i++;
+  const next = UNVAN_XP[i + 1] || null;
+  return { i, next, pct: next ? ((xp - UNVAN_XP[i]) / (next - UNVAN_XP[i])) * 100 : 100 };
 }
 
 /* ============================================================
@@ -45,18 +42,29 @@ function defaultState() {
     achievementsSeeded: false,
     topicStats: {},          // grammar topicId -> { seen, correct }  (Konu Kütüphanesi)
     weeklyLog: {},           // "YYYY-MM-DD" -> questions solved that day
-    speaking: { runs: [] },  // Konuşma Sınavı ölçümleri (ses KAYDEDİLMEZ, yalnız sayılar)
+    speaking: { runs: [] },  // Konuşma Sınavı ölçümleri (ses KAYDEDİLMEZ, yalnız sayılar); y: mikrofonsuz deneme, ölçüm yok
+    sahne: {},               // Karşılıklı Konuşma: sahne id -> { n, r, t, m, y, g } (konusma.js)
     kitap: {},               // kitapId -> { c: bölüm, p: paragraf, ok: [biten bölümler], t }
     okunan: 0,               // bitirilen bölümlerdeki toplam kelime
     kart: {},                // sözlükten/kitaptan eklenen, hazır destede olmayan kelimeler: id -> kelime kaydı
-    baglam: {},              // kelime id -> { ex, src }: kelimeyi hangi cümlede yakaladın
+    baglam: {},              // kelime id -> { ex, src, g: gün }: kelimeyi hangi cümlede yakaladın
+    kopru: {},               // kelime id -> gün: kitapta yakalanan kelime sınav cümlesinde görüldü
     cumle: { at: {}, n: 0, ok: 0 },   // cümle bankasında düzey başına sıra, çözülen, doğru
     yanlis: {},              // Yanlış Defteri: anahtar -> { q, o, a, e, en, c, k, n, r, due }
     deneme: { runs: [], open: null }, // tam denemeler: sonuçlar ve yarım kalan sınav
     plan: null,              // { sinav, tarih, dk }
     sonKelime: [],           // sözlükte son bakılanlar
+    soru: {},                // soru anahtarı -> [deneme, doğru, ilk denemede doğru mu, son gün, son cevap] (ogren.js)
+    bec: {},                 // alt beceri -> ilk deneme / görülmüş soru / yeni metne taşıma sayıları
+    duzelen: [],             // düzeltilen yanlışların geçmişi (en son 200)
+    ders: {},                // ders id -> { n: tamamlama, a: aralık adımı, v: tekrar günü, o: son başarı % }
+    test: null,              // seviye testi gerçekten çözüldüyse { lv, d, n, t }; atlayanda boş kalır
+    basla: null,             // ilk açılış akışı tamamlandıysa ya da geçildiyse { t }
+    oturum: null,            // günün 20 dakikalık oturumu { gun, sinav, i, ... }
+    taslak: {},              // yazma taslakları: görev id -> [{ t, m, w }]
+    bildirim: [],            // kullanıcının bildirdiği soru kimlikleri
     daily: { date: null, vocab: 0, xp: 0, grammar: 0, listening: 0, writing: 0 },
-    settings: { sound: true, rate: 0.95, apiKey: "", theme: "auto", contentUrl: "", lang: "tr" },
+    settings: { sound: true, rate: 0.95, apiKey: "", aiIzin: false, theme: "auto", contentUrl: "", lang: "tr" },
   };
 }
 
@@ -65,7 +73,9 @@ function loadState() {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return defaultState();
-    const parsed = JSON.parse(raw);
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch { parsed = JSON.parse(localStorage.getItem(KEY + "_yedek")); }   // kayıt bozulduysa dünkü yedekten dön
+    if (!parsed || typeof parsed !== "object") return defaultState();
     return { ...defaultState(), ...parsed,
       streak: { ...defaultState().streak, ...(parsed.streak || {}) },
       settings: { ...defaultState().settings, ...(parsed.settings || {}) },
@@ -80,16 +90,25 @@ function loadState() {
       topicStats: parsed.topicStats || {},
       weeklyLog: parsed.weeklyLog || {},
       speaking: { runs: parsed.speaking && Array.isArray(parsed.speaking.runs) ? parsed.speaking.runs : [] },
-      kitap: parsed.kitap || {}, okunan: parsed.okunan || 0, silinen: parsed.silinen || 0, kart: parsed.kart || {}, baglam: parsed.baglam || {}, yanlis: parsed.yanlis || {},
+      kitap: parsed.kitap || {}, okunan: parsed.okunan || 0, silinen: parsed.silinen || 0, sahne: parsed.sahne || {}, kart: parsed.kart || {}, baglam: parsed.baglam || {}, kopru: parsed.kopru || {}, yanlis: parsed.yanlis || {},
       cumle: { ...defaultState().cumle, ...(parsed.cumle || {}) },
       deneme: { runs: parsed.deneme && Array.isArray(parsed.deneme.runs) ? parsed.deneme.runs : [], open: (parsed.deneme && parsed.deneme.open) || null },
-      plan: parsed.plan || null, sonKelime: Array.isArray(parsed.sonKelime) ? parsed.sonKelime : [] };
+      plan: parsed.plan || null, sonKelime: Array.isArray(parsed.sonKelime) ? parsed.sonKelime : [],
+      soru: parsed.soru || {}, bec: parsed.bec || {}, duzelen: Array.isArray(parsed.duzelen) ? parsed.duzelen : [], ders: parsed.ders || {}, taslak: parsed.taslak || {}, bildirim: Array.isArray(parsed.bildirim) ? parsed.bildirim : [],
+      test: parsed.test || null, oturum: parsed.oturum || null, basla: parsed.basla || (parsed.level ? { t: 0 } : null) };   // eski kullanıcıya ilk açılış akışı gösterilmez
   } catch { return defaultState(); }
 }
 
 function persist(state) {
   if (typeof localStorage === "undefined") return;
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* quota / private mode */ }
+}
+// günde bir kez, o günün ilk açılışındaki sağlam kaydın kopyası
+function yedekle() {
+  try {
+    const raw = localStorage.getItem(KEY), gun = dayKey(); if (!raw || localStorage.getItem(KEY + "_yedek_gun") === gun) return;
+    JSON.parse(raw); localStorage.setItem(KEY + "_yedek", raw); localStorage.setItem(KEY + "_yedek_gun", gun);
+  } catch { /* yer yok ya da kayıt bozuk: eski yedek kalsın */ }
 }
 
 // gün anahtarı kullanıcının kendi saatine göre: Türkiye'de gün 03.00'te değil gece yarısı döner
@@ -219,11 +238,11 @@ export function pickSession(items, isDone, n = 10, rnd = Math.random) {
    SPEECH  (browser Text-to-Speech — no audio files needed)
 ============================================================ */
 export function speechSupported() {
-  return typeof window !== "undefined" && "speechSynthesis" in window;
+  return typeof window !== "undefined" && !!window.speechSynthesis;
 }
 // cihazdaki en doğal sesi seç (Edge/Chrome'un "Natural/Online" sesleri > Google > sistem)
 const VOICE_HINTS = [/natural|neural/i, /online/i, /google (uk|us) english/i, /samantha|daniel|serena|karen|ava|allison/i, /google/i];
-// ses: "f1" / "m1" / "m2" — diyaloglarda konuşanlar ayrışsın diye cinsiyetine uyan ses aranır, bulunamazsa perde değişir
+// ses: "f1" / "f2" / "m1" / "m2" — diyaloglarda konuşanlar ayrışsın diye cinsiyetine uyan ses aranır, bulunamazsa perde değişir
 const CINS = { f: /female|samantha|zira|jenny|libby|sonia|aria|susan|karen|kate|hazel|serena|moira|tessa|natasha|emma|ava|michelle/i, m: /\bmale|daniel|david|guy|ryan|james|george|mark|thomas|alex|fred|liam|william|christopher|eric|roger|oliver/i };
 export function pickVoice(voices, lang, ses) {
   const norm = (x) => (x || "").replace("_", "-").toLowerCase();
@@ -232,7 +251,8 @@ export function pickVoice(voices, lang, ses) {
   if (!pool.length) return null;
   const uy = ses ? CINS[ses[0]] : null, karsi = ses ? CINS[ses[0] === "f" ? "m" : "f"] : null;
   const score = (v) => { const i = VOICE_HINTS.findIndex((re) => re.test(v.name || "")); return (i < 0 ? VOICE_HINTS.length : i) - (uy && uy.test(v.name || "") ? 20 : 0) + (karsi && karsi.test(v.name || "") && !(uy && uy.test(v.name || "")) ? 10 : 0); };
-  return [...pool].sort((a, b) => score(a) - score(b))[0];
+  const l = [...pool].sort((a, b) => score(a) - score(b));
+  return ses && ses[1] === "2" && l[1] && uy.test(l[1].name || "") ? l[1] : l[0];           // aynı cinsten ikinci konuşana, varsa ikinci ses
 }
 // uzun metni cümlelere böl: Chrome tek parça uzun seslendirmeyi ~15 sn'de kesebiliyor
 export function speechChunks(text, max = 150) {
@@ -266,7 +286,7 @@ export function speak(text, { lang = "en-US", rate = 0.95, onend, voice: ses } =
     guard = setTimeout(finish, ((words / (1.9 * rate)) + chunks.length * 0.5 + 6) * 1000);
     chunks.forEach((c, i) => {
       const u = new SpeechSynthesisUtterance(c);
-      u.lang = lang; u.rate = rate; u.pitch = { f1: 1.1, m1: 0.9, m2: 0.78 }[ses] || 1;
+      u.lang = lang; u.rate = rate; u.pitch = { f1: 1.1, f2: 0.94, m1: 0.92, m2: 0.78 }[ses] || 1;
       if (voice) u.voice = voice;
       if (i === chunks.length - 1) u.onend = finish;
       u.onerror = finish;
@@ -309,6 +329,7 @@ export function useStore() {
   stateRef.current = state;
 
   // persist on every change
+  useEffect(() => { if (typeof localStorage !== "undefined") yedekle(); }, []);
   useEffect(() => { persist(state); }, [state]);
 
   const update = useCallback((fn) => {
@@ -452,28 +473,27 @@ export function useStore() {
     update((s) => ({ ...s,
       kart: kart ? { ...(s.kart || {}), [id]: kart } : s.kart,
       srs: cardOf(s.srs, v || kart) ? s.srs : { ...s.srs, [id]: newCard() },
-      baglam: baglam && baglam.ex ? { ...(s.baglam || {}), [id]: baglam } : s.baglam }));
+      baglam: baglam && baglam.ex ? { ...(s.baglam || {}), [id]: { ...baglam, g: gunNo() } } : s.baglam }));
   }, [update]);
   const addSentences = useCallback((lv, adim, n, ok) => update((s) => {
     const c = s.cumle || { at: {}, n: 0, ok: 0 }, r = rollDaily(s);
     return { ...r, cumle: { at: { ...c.at, [lv]: ((c.at || {})[lv] || 0) + adim }, n: (c.n || 0) + n, ok: (c.ok || 0) + ok }, daily: { ...r.daily, cumle: (r.daily.cumle || 0) + n } };
   }), [update]);
-  // Yanlış Defteri: yanlış yapılan soru yazılır; iki kez üst üste doğru bilinince silinir
-  const logMiss = useCallback((m) => update((s) => {
-    const y = { ...(s.yanlis || {}) }, old = y[m.k];
-    y[m.k] = { ...m, n: ((old && old.n) || 0) + 1, r: 0, t: Date.now(), due: Date.now() + 10 * 60000 };
-    const ids = Object.keys(y);
-    if (ids.length > 300) ids.sort((a, b) => y[a].t - y[b].t).slice(0, ids.length - 300).forEach((k) => delete y[k]);
-    return { ...s, yanlis: y };
-  }), [update]);
+  // Yanlış Defteri: yanlış yapılan soru yazılır; araya gün girerek iki kez doğru bilinince geçmişe taşınır
+  const logMiss = useCallback((m) => update((s) => yanlisYaz(s, m)), [update]);
   const hitMiss = useCallback((k, dogru) => update((s) => {
-    const y = { ...(s.yanlis || {}) }, m = y[k]; if (!m) return s;
-    const r = rollDaily(s);
-    if (dogru && m.r >= 1) delete y[k]; else y[k] = { ...m, r: dogru ? m.r + 1 : 0, n: m.n + (dogru ? 0 : 1), due: Date.now() + (dogru ? 3 * 86400000 : 86400000) };
-    return { ...r, yanlis: y, silinen: (s.silinen || 0) + (y[k] ? 0 : 1), daily: { ...r.daily, defter: (r.daily.defter || 0) + 1 } };
+    if (!(s.yanlis || {})[k]) return s;
+    const r = rollDaily(yanlisYokla(s, k, dogru));
+    return { ...r, daily: { ...r.daily, defter: (r.daily.defter || 0) + 1 } };
   }), [update]);
+  // bir sorunun cevabı: geçmişe ve alt beceriye işlenir
+  const kaydet = useCallback((k, dogru, o) => update((s) => cevapYaz(s, k, dogru, o)), [update]);
+  const dersBitir = useCallback((id, o) => update((s) => { const r = rollDaily(dersYaz(s, id, o)); return o.bitti ? { ...r, daily: { ...r.daily, grammar: (r.daily.grammar || 0) + 1 } } : r; }), [update]);
+  const setAlan = useCallback((k, v) => update((s) => ({ ...s, [k]: typeof v === "function" ? v(s[k]) : v })), [update]);   // test, basla, oturum, taslak
+  const bildir = useCallback((k) => update((s) => ((s.bildirim || []).includes(k) ? s : { ...s, bildirim: [...(s.bildirim || []), k].slice(-200) })), [update]);
   const setExam = useCallback((open) => update((s) => ({ ...s, deneme: { runs: (s.deneme && s.deneme.runs) || [], open } })), [update]);
-  const finishExam = useCallback((run) => update((s) => { const r = rollDaily(s); return { ...r, deneme: { runs: [...((s.deneme && s.deneme.runs) || []), run].slice(-60), open: null }, daily: { ...r.daily, deneme: (r.daily.deneme || 0) + 1 } }; }), [update]);
+  /* l: [[soru anahtarı, doğru mu]…] — ilk deneme ayrı saklansın diye soru geçmişine de yazılır (beceri ölçümüne karışmaz) */
+  const finishExam = useCallback((run, l = []) => update((s) => { const r = rollDaily(l.reduce((x, [k, ok]) => cevapYaz(x, k, ok), s)); return { ...r, deneme: { runs: [...((s.deneme && s.deneme.runs) || []), run].slice(-60), open: null }, daily: { ...r.daily, deneme: (r.daily.deneme || 0) + 1 } }; }), [update]);
   const seen = useCallback((w) => update((s) => ((s.sonKelime || [])[0] === w ? s : { ...s, sonKelime: [w, ...(s.sonKelime || []).filter((x) => x !== w)].slice(0, 24) })), [update]);
   const setPlan = useCallback((plan) => update((s) => ({ ...s, plan })), [update]);
 
@@ -506,83 +526,13 @@ export function useStore() {
 
   const resetProgress = useCallback(() => setState(defaultState()), []);
 
-  return { state, touchStreak, clearFreezeNotice, award, bumpDaily, addProgress, setDailyGoal, clearGoalCelebration, unlockAchievements, seedAchievements, recordTopic, setLevel, gradeCard, markDone, recordStat, addWords, recordSpeaking, setBook, finishChapter, addXp, addCard, addSentences, logMiss, hitMiss, setExam, finishExam, setPlan, seen, addFocusMinutes, noteSupportShown, dismissSupport, setSetting, resetProgress };
+  return { state, touchStreak, clearFreezeNotice, award, bumpDaily, addProgress, setDailyGoal, clearGoalCelebration, unlockAchievements, seedAchievements, recordTopic, setLevel, gradeCard, markDone, recordStat, addWords, recordSpeaking, setBook, finishChapter, addXp, addCard, addSentences, logMiss, hitMiss, kaydet, dersBitir, setAlan, bildir, setExam, finishExam, setPlan, seen, addFocusMinutes, noteSupportShown, dismissSupport, setSetting, resetProgress };
 }
 
 /* ============================================================
-   WRITING FEEDBACK
-   1) analyzeWriting — fully offline heuristic (works for everyone)
-   2) scoreWithAI — optional, uses the user's OWN Anthropic key
+   YAPAY ZEKÂ YORUMU — isteğe bağlı; kullanıcının KENDİ Anthropic anahtarı
+   ve açık izniyle (izin.jsx). İnternetsiz denetim yazi.js'te.
 ============================================================ */
-const LINKERS = [
-  "however", "moreover", "therefore", "for example", "for instance", "in addition",
-  "on the other hand", "on the one hand", "firstly", "secondly", "finally",
-  "in conclusion", "although", "whereas", "furthermore", "nevertheless", "despite",
-  "while", "because", "such as", "overall", "in contrast", "as a result", "admittedly",
-];
-const STOP = new Set(
-  "the a an and or but of to in on at for with is are was were be been being this that these those it its as by from have has had will would can could should about into than then so very more most much many".split(" ")
-);
-
-export function analyzeWriting(text, item, lang = "tr") {
-  const en = lang === "en";
-  const clean = (text || "").trim();
-  const words = clean ? clean.split(/\s+/) : [];
-  const wc = words.length;
-  const sentences = clean ? clean.split(/[.!?]+/).map((x) => x.trim()).filter(Boolean) : [];
-  const sc = sentences.length;
-  const paras = clean ? clean.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean) : [];
-  const pc = paras.length || (clean ? 1 : 0);
-  const avgLen = sc ? Math.round((wc / sc) * 10) / 10 : 0;
-  const longSentences = sentences.filter((s) => s.split(/\s+/).length > 40).length;
-  const lower = " " + clean.toLowerCase().replace(/\s+/g, " ") + " ";
-  const linkersUsed = LINKERS.filter((l) => lower.includes(" " + l + " ") || lower.includes(" " + l + ","));
-  const freq = {};
-  for (const w of words) {
-    const k = w.toLowerCase().replace(/[^a-zçğıiöşü]/gi, "");
-    if (k.length > 4 && !STOP.has(k)) freq[k] = (freq[k] || 0) + 1;
-  }
-  const repeats = Object.entries(freq).filter(([, n]) => n >= 4)
-    .sort((a, b) => b[1] - a[1]).slice(0, 5).map(([w, n]) => ({ w, n }));
-  const minW = (item && item.minWords) || 0;
-
-  let score = 5;
-  if (minW && wc >= minW) score += 1;
-  if (minW && wc < minW * 0.7) score -= 1;
-  if (pc >= 3) score += 0.5;
-  if (pc <= 1 && wc > 80) score -= 0.5;
-  if (linkersUsed.length >= 4) score += 1; else if (linkersUsed.length <= 1) score -= 0.5;
-  if (avgLen >= 12 && avgLen <= 24) score += 0.5;
-  if (longSentences >= 2) score -= 0.5;
-  if (repeats.length >= 2) score -= 0.5;
-  score = Math.max(4, Math.min(8, score));
-  const band = score.toFixed(1);
-
-  const notes = [];
-  if (minW && wc < minW) notes.push(en
-    ? `Target ${minW} words; currently ${wc}. Add about ${minW - wc} more — falling short loses marks in the exam.`
-    : `Hedef ${minW} kelime; şu an ${wc}. Yaklaşık ${minW - wc} kelime daha ekle — eksik uzunluk sınavda puan kırar.`);
-  if (pc <= 1 && wc > 80) notes.push(en
-    ? "The text looks like a single paragraph. Split ideas into separate paragraphs (intro / body / conclusion)."
-    : "Metin tek paragraf görünüyor. Fikirleri ayrı paragraflara böl (giriş / gövde / sonuç).");
-  if (linkersUsed.length <= 2) notes.push(en
-    ? "Low linker variety. Add transitions like however, moreover, on the other hand, for example."
-    : "Bağlaç çeşitliliği düşük. however, moreover, on the other hand, for example gibi geçişler ekle.");
-  if (longSentences >= 2) notes.push(en
-    ? "There are very long sentences (40+ words). Split some of them; excessive length hurts clarity."
-    : "Çok uzun cümleler var (40+ kelime). Bazılarını böl; aşırı uzunluk netliği düşürür.");
-  if (repeats.length) notes.push(en
-    ? "Frequently repeated words: " + repeats.map((r) => r.w).join(", ") + ". Vary them with synonyms."
-    : "Sık tekrarlanan kelimeler: " + repeats.map((r) => r.w).join(", ") + ". Eşanlamlılarla çeşitlendir.");
-  if (avgLen && avgLen < 8) notes.push(en
-    ? "Sentences are very short/simple. Combine some with linkers to show structural variety."
-    : "Cümleler çok kısa/basit. Bazılarını bağlaçlarla birleştirip yapı çeşitliliği göster.");
-  if (!notes.length) notes.push(en
-    ? "The basics look good. Now focus on depth of content and quality of examples."
-    : "Temel ölçütler iyi görünüyor. Artık içerik derinliğine ve örnek kalitesine odaklan.");
-  return { wc, sc, pc, avgLen, longSentences, linkersUsed, repeats, band, notes, minW };
-}
-
 /* Model zinciri: ilki çalışmazsa (ad emekli olduysa / parametre reddedildiyse) sıradaki denenir.
    Yeni modeller cevaptan önce düşünür ve bu da max_tokens'tan yer: `pad` o payı ekler. */
 export const AI_CHAIN = [
@@ -631,6 +581,12 @@ export async function scoreWithAI({ text, item, apiKey, lang = "tr" }) {
       : "Sen deneyimli bir " + exam + " değerlendiricisisin. Görevde istenen çıktı biçimine aynen uy. Geri bildirimi TÜRKÇE, kısa ve somut yaz.";
     return askClaude({ system, user, apiKey });
   }
+  if (!isToefl && !isIelts) {
+    const system = lang === "en"
+      ? "You are a patient English teacher. Do not give a score, a band or a CEFR level. Write in ENGLISH, briefly and concretely, with exactly these headings:\n1) Does it do what the task asks?\n2) Is it easy to follow?\n3) 3 concrete fixes (wrong → right)\n4) One thing done well\n5) One suggestion for next time"
+      : "Sen sabırlı bir İngilizce öğretmenisin. Puan, band ya da düzey verme. Açıklamaları TÜRKÇE yaz, kısa ve somut ol; düzeltmelerde İngilizce yanlış → doğru kullan. Tam olarak şu başlıklarla yanıtla:\n1) Görev isteneni yapıyor mu?\n2) Kolay okunuyor mu?\n3) 3 somut düzeltme (yanlış → doğru)\n4) İyi yapılan bir şey\n5) Sonraki sefer için bir öneri";
+    return askClaude({ system, user, apiKey });
+  }
   const scale = isToefl && !isIelts ? "0-5 (TOEFL iBT 2026 yazma rubriği)" : "0-9 (IELTS band)";
   const system = lang === "en"
     ? "You are an experienced " + exam + " writing examiner. Evaluate how well the student met the task. " +
@@ -657,7 +613,7 @@ export async function scoreWithAI({ text, item, apiKey, lang = "tr" }) {
 // https://raw.githubusercontent.com/<user>/<repo>/main/content.json) and the
 // app will load it for every visitor. Leaving it "" disables remote content.
 // (Can also be overridden per-device in Ayarlar > İçerik kaynağı.)
-export const CONTENT_URL = "https://raw.githubusercontent.com/manwesulimoo7/Apexlanguage/refs/heads/main/content.json";
+export const CONTENT_URL = HAM(DAL) + "content.json";
 
 const _isStr = (x) => typeof x === "string" && x.length > 0;
 const _validItems = (items) =>
@@ -739,6 +695,7 @@ export function mergeVocab(target, incoming) {
 // "no-cache" = "değişti mi?" diye sor; değişmediyse ~1,4 MB yeniden inmez (304).
 // Bağlantı yoksa ya da GitHub yoğunsa tarayıcıdaki son sağlam kopyayla devam et.
 async function fetchContent(url) {
+  if (DAL !== "main" && url.startsWith(HAM(DAL))) { try { const r = await fetch(url, { cache: "no-cache" }); if (r.ok) return await r.json(); } catch { /* önizleme dalı yoksa ana içerik */ } url = url.replace(HAM(DAL), HAM("main")); }
   try {
     const res = await fetch(url, { cache: "no-cache" });
     if (!res.ok) throw new Error("HTTP " + res.status);

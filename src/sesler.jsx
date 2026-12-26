@@ -11,6 +11,7 @@ import { useLang, t } from "./i18n.js";
 import { load } from "./kaynak.js";
 import { neDuyuldu, shuffle } from "./soru.js";
 import { dinleBir, tanimaVar } from "./mic.js";
+import { useIzin } from "./izin.jsx";
 import { Dots } from "./cini.jsx";
 import { ModuleBar, MCQRunner } from "./modules.jsx";
 import { useLoad, Loading, Say } from "./kelime.jsx";
@@ -81,7 +82,7 @@ function Kulak({ x, store, award, onBack }) {
 function Agiz({ x, es, store, award, onBack }) {
   const lang = useLang();
   const set = useMemo(() => { const iyi = shuffle(x.c.filter((c) => c[4])), diger = shuffle(x.c.filter((c) => !c[4])); return [...iyi, ...diger].slice(0, M).map((c, i) => (i % 2 ? { w: c[2], tr: c[3], o: c[0], y: 1 } : { w: c[0], tr: c[1], o: c[2], y: 0 })); }, [x]);
-  const [i, setI] = useState(0), [hist, setHist] = useState([]), [dur, setDur] = useState("bos"), [son, setSon] = useState(null), [kez, setKez] = useState(0), oturum = useRef(null);
+  const [i, setI] = useState(0), [hist, setHist] = useState([]), [dur, setDur] = useState("bos"), [son, setSon] = useState(null), [kez, setKez] = useState(0), oturum = useRef(null), [iste, kutu] = useIzin(store, "lab");
   useEffect(() => () => { if (oturum.current) oturum.current.dur(); stopSpeak(); }, []);
   const bas = <ModuleBar title={t(lang, "sl.mouth")} sub={lang === "en" ? x.ad.replace(" ve ", " and ") : x.ad} onBack={onBack} right={i < set.length ? <span className="af-modbar-count">{i + 1}/{set.length}</span> : null} />;
   if (!tanimaVar()) return <>{bas}<p className="sx-warn">{t(lang, "sl.noRec")}</p></>;
@@ -102,8 +103,8 @@ function Agiz({ x, es, store, award, onBack }) {
       <section className="sl-w"><p>{t(lang, "sl.say")}</p><h2 className="en">{q.w}</h2><p className="sl-tr">{q.tr}</p><p className="sl-i"><b>/{q.y ? x.kb : x.ka}/</b> {lang === "tr" ? x.ip[q.y] : null}</p><button className="af-ghost" onClick={() => soyle(q.w)}><Volume2 size={17} /> {t(lang, "sl.model")}</button></section>
       <div aria-live="polite">{son ? <div className={"cm-r" + (son.r === "ok" ? " is-ok" : "")}><p className="cm-s"><b>{son.r === "ok" ? <><Check size={17} /> {t(lang, "sl.ok")}</> : son.r === "oteki" ? <><X size={17} /> {t(lang, "sl.other", { w: q.o })}</> : son.r === "baska" ? t(lang, "sl.else", { w: son.w }) : son.r === "hata" ? t(lang, son.e === "network" ? "sl.eNet" : "sl.eMic") : t(lang, "sl.silent")}</b></p>{son.r === "oteki" && lang === "tr" ? <p>{x.ip[q.y]}</p> : null}</div> : null}</div>
       {bitti ? <button className="af-q-next" autoFocus onClick={ileri}>{i + 1 < set.length ? t(lang, "common.continue") : t(lang, "common.finish")} <ArrowRight size={16} /></button>
-        : <button className={"af-q-next sl-mic" + (dur === "dinliyor" ? " is-on" : "")} disabled={dur === "dinliyor"} onClick={dinle}>{dur === "dinliyor" ? <><Mic size={18} /> {t(lang, "sl.listening")}</> : son ? <><RotateCcw size={17} /> {t(lang, "sl.retry")}</> : <><Mic size={18} /> {t(lang, "sl.speak")}</>}</button>}
-      {!bitti && kez > 0 ? <button className="af-support-later sl-skip" onClick={() => { setHist((h) => [...h, false]); award(12, false); store.recordStat("sa_" + x.id, false); ileri(); }}>{t(lang, "sl.skip")}</button> : null}
+        : <button className={"af-q-next sl-mic" + (dur === "dinliyor" ? " is-on" : "")} disabled={dur === "dinliyor"} onClick={() => iste(dinle)}>{dur === "dinliyor" ? <><Mic size={18} /> {t(lang, "sl.listening")}</> : son ? <><RotateCcw size={17} /> {t(lang, "sl.retry")}</> : <><Mic size={18} /> {t(lang, "sl.speak")}</>}</button>}
+      {kutu}{!bitti && kez > 0 ? <button className="af-support-later sl-skip" onClick={() => { setHist((h) => [...h, false]); award(12, false); store.recordStat("sa_" + x.id, false); ileri(); }}>{t(lang, "sl.skip")}</button> : null}
       <p className="fine kt-src">{t(lang, "sl.privacy")}</p>
     </>
   );

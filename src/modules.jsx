@@ -5,12 +5,13 @@ import {
   Crosshair, Sparkles, Volume2, RefreshCw, GraduationCap, PenLine, ListChecks, BookMarked,
   Headphones, Repeat, Star, Lock, ChevronRight, RotateCw, Trophy, Pause, Sun, Moon, FileText,
   Replace, Filter, MessageSquare, AlignLeft, Languages as LanguagesIcon, ClipboardList, Heart,
-  AudioLines, Puzzle, Swords, ScanSearch, Snowflake, Library, BookA, TextCursorInput, NotebookPen, CalendarCheck, Compass, Search, Ear,
-} from "lucide-react";
+  AudioLines, Puzzle, Swords, ScanSearch, Snowflake, Library, BookA, TextCursorInput, NotebookPen, CalendarCheck, Compass, Search, Ear, FolderOpen, Drama } from "lucide-react";
 import { Mark, Balls, WeekWave, Dots } from "./cini.jsx";
-import { tierFor, speak, stopSpeak, speechSupported, buildVocabSession, pickSession, cardOf, analyzeWriting, scoreWithAI, themeOf, dayKey, liveStreak, SUPPORT_URL } from "./lib.js";
+import { tierFor, speak, stopSpeak, speechSupported, buildVocabSession, pickSession, cardOf, scoreWithAI, themeOf, dayKey, liveStreak, SUPPORT_URL } from "./lib.js";
+import { kontrol } from "./yazi.js";
+import { useIzin, IzinSatiri } from "./izin.jsx";
+import { OzDenetim, Uyarilar } from "./denetle.jsx";
 import { loadLibrary } from "./kaynak.js";
-import { KarneDugmesi } from "./karne.jsx";
 import { useLang, t, pick, exTr, tagLabel, qtypeLabel, badgeCatLabel, fieldLabel, rankFor } from "./i18n.js";
 import { shuffle } from "./soru.js";
 export { shuffle };
@@ -49,7 +50,7 @@ function byField(arr, exam, field) {
 
 /* ============================================================
    ÜST ŞERİT — her sayfada aynı kobalt bant. Alt kenarındaki yaldız
-   çizgi sıradaki XP bandına kalan yolu gösterir.
+   çizgi sıradaki unvana kalan yolu gösterir (XP emektir, sınav puanı değil).
 ============================================================ */
 export function TopHUD({ store, home, combo, flow, lastGain, onHome }) {
   const lang = useLang();
@@ -78,7 +79,7 @@ export function TopHUD({ store, home, combo, flow, lastGain, onHome }) {
           </>
         )}
       </div>
-      <div className="hud-xp" title={next ? t(lang, "rep.toNext", { n: Math.max(0, next.xp - state.xp), b: next.band }) : ""}><i style={{ width: pct + "%" }} /></div>
+      <div className="hud-xp" title={next ? t(lang, "rep.toNext", { n: next - state.xp, b: rankFor(next, lang) }) : ""}><i style={{ width: pct + "%" }} /></div>
     </header>
   );
 }
@@ -770,7 +771,12 @@ export function MCQRunner({ items, award, points = 15, onFinish, header, footer,
 /* ============================================================
    PLACEMENT TEST
 ============================================================ */
-export function Placement({ onDone, onLang }) {
+export function DilSec({ onLang }) {
+  const lang = useLang();
+  return <div className="place-lang">{[["tr", "TR"], ["en", "EN"]].map(([v, l]) => <button key={v} className={lang === v ? "is-on" : ""} aria-pressed={lang === v} onClick={() => onLang(v)}>{l}</button>)}</div>;
+}
+/* ust: ilk açılıştaki adım satırı · sec: doğrudan seviye listesi · onGec: şimdilik geç · onVazgec: seviyesi olan vazgeçerse eskisi durur */
+export function Placement({ onDone, onLang, onGec, onVazgec, sifirdan, ust, sec }) {
   const lang = useLang();
   const [i, setI] = useState(0);
   const [sel, setSel] = useState(null);
@@ -778,7 +784,7 @@ export function Placement({ onDone, onLang }) {
   const [correct, setCorrect] = useState(0);
   const [hist, setHist] = useState([]);
   const [finished, setFinished] = useState(false);
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState(!!sec);
   const pItems = useMemo(() => [...PLACEMENT].sort((a, b) => lvIndex(a.lv) - lvIndex(b.lv)), []);
   const it = pItems[i];
   function pickOpt(idx) { if (!checked) setSel(idx); }       // changeable until you confirm
@@ -801,9 +807,7 @@ export function Placement({ onDone, onLang }) {
     else setFinished(true);
   }
 
-  const langSel = onLang ? (
-    <div className="place-lang">{[["tr", "TR"], ["en", "EN"]].map(([v, l]) => <button key={v} className={lang === v ? "is-on" : ""} aria-pressed={lang === v} onClick={() => onLang(v)}>{l}</button>)}</div>
-  ) : null;
+  const langSel = onLang ? <DilSec onLang={onLang} /> : null;
   const top = (body) => (
     <section className="hero place-hero"><div className="hero-in">
       <div className="place-bar"><span className="hud-brand"><Mark size={36} /> ApexFlow</span>{langSel}</div>
@@ -816,7 +820,7 @@ export function Placement({ onDone, onLang }) {
     return (
       <main className="place">
         {top(<><h1>{t(lang, "pl.pickTitle")}</h1><p>{t(lang, "pl.pickLede")}</p>
-          <button className="hero-link" onClick={() => setPicking(false)}><ChevronLeft size={15} /> {t(lang, "pl.backToTest")}</button></>)}
+          <div className="ba-l"><button className="hero-link" onClick={() => setPicking(false)}>{sec ? null : <ChevronLeft size={15} />} {t(lang, sec ? "ba.test" : "pl.backToTest")}</button>{onVazgec ? <button className="hero-link" onClick={onVazgec}>{t(lang, "common.cancel")}</button> : null}</div></>)}
         <div className="home-in"><RowList>
           {LV_ORDER.map((lv) => { const m = levelMeta(lv); return <Row key={lv} lv={lv} name={pick(lang, m.label, m.label_en)} sub={pick(lang, m.blurb, m.blurb_en)} onClick={() => onDone(lv)} />; })}
         </RowList></div>
@@ -832,7 +836,7 @@ export function Placement({ onDone, onLang }) {
           <p>{t(lang, "pl.resultCap")}</p>
           <h1><b>{lv}</b> {pick(lang, meta.label, meta.label_en)}</h1>
           <p>{pick(lang, meta.blurb, meta.blurb_en)} {t(lang, "pl.resultScore", { c: correct, n: pItems.length })}</p>
-          <button className="hero-cta" onClick={() => onDone(lv)}><span><b>{t(lang, "pl.toCatalog")}</b></span><ArrowRight size={22} /></button>
+          <button className="hero-cta" onClick={() => onDone(lv, { d: correct, n: pItems.length })}><span><b>{t(lang, "pl.toCatalog")}</b></span><ArrowRight size={22} /></button>
         </div>)}
         <div className="home-in"><p className="lead">{t(lang, "pl.resultNote")}</p></div>
       </main>
@@ -840,8 +844,8 @@ export function Placement({ onDone, onLang }) {
   }
   return (
     <main className="place">
-      {top(i === 0 ? <><h1>{t(lang, "pl.title")}</h1><p>{t(lang, "pl.lede")}</p>
-        <button className="hero-link" onClick={() => setPicking(true)}>{t(lang, "pl.knowLevel")} <ArrowRight size={15} /></button></> : null)}
+      {top(i === 0 ? <><h1>{t(lang, "pl.title")}</h1><p>{t(lang, "pl.lede")}</p>{ust || null}
+        <div className="ba-l"><button className="hero-link" onClick={() => setPicking(true)}>{t(lang, "pl.knowLevel")} <ArrowRight size={15} /></button>{sifirdan ? <button className="hero-link" onClick={() => onDone("A1")}>{t(lang, "ba.zero")} <ArrowRight size={15} /></button> : null}{onGec ? <button className="hero-link" onClick={onGec}>{t(lang, "ba.later")}</button> : null}{onVazgec ? <button className="hero-link" onClick={onVazgec}>{t(lang, "common.cancel")}</button> : null}</div></> : onVazgec ? <button className="hero-link" onClick={onVazgec}>{t(lang, "common.cancel")}</button> : null)}
       <div className="home-in">
       <div className="af-mcq">
         <div className="q-top"><Dots n={pItems.length} at={i} hist={hist} /><span className="af-q-prog">{t(lang, "common.question", { i: i + 1, n: pItems.length })}</span></div>
@@ -884,8 +888,8 @@ export function Placement({ onDone, onLang }) {
    CATALOG  (v2 home — Learn track + Exam track)
 ============================================================ */
 export const MODULE_ICON = {
-  sesler: <Ear size={20} />,
-  vocab: <Repeat size={20} />, wordlist: <ListChecks size={20} />, grammar: <GraduationCap size={20} />,
+  bugun: <CalendarCheck size={20} />, sesler: <Ear size={20} />, tur: <Target size={20} />,
+  dosya: <FolderOpen size={20} />, vocab: <Repeat size={20} />, wordlist: <ListChecks size={20} />, grammar: <GraduationCap size={20} />,
   topics: <Brain size={20} />,
   listening: <Headphones size={20} />, articles: <BookMarked size={20} />, reading: <BookOpen size={20} />,
   lexical: <Crosshair size={20} />, syntax: <Hammer size={20} />,
@@ -894,8 +898,8 @@ export const MODULE_ICON = {
   dialogue: <MessageSquare size={20} />, paracomp: <AlignLeft size={20} />, translate: <LanguagesIcon size={20} />,
   toeflint: <Layers size={20} />, mock: <ClipboardList size={20} />,
   paraphrase: <RefreshCw size={20} />, errorhunt: <Scan size={20} />,
-  kitaplik: <Library size={20} />, sozluk: <BookA size={20} />, cumle: <TextCursorInput size={20} />, deneme: <Timer size={20} />, defter: <NotebookPen size={20} />, program: <CalendarCheck size={20} />, linkler: <Compass size={20} />,
-  speakexam: <AudioLines size={20} />, acloze: <Puzzle size={20} />, connector: <Swords size={20} />, oddxray: <ScanSearch size={20} />,
+  kitaplik: <Library size={20} />, sozluk: <BookA size={20} />, cumle: <TextCursorInput size={20} />, deneme: <Timer size={20} />, defter: <NotebookPen size={20} />, program: <CalendarCheck size={20} />, rapor: <Gauge size={20} />, linkler: <Compass size={20} />,
+  speakexam: <AudioLines size={20} />, sahne: <Drama size={20} />, acloze: <Puzzle size={20} />, connector: <Swords size={20} />, oddxray: <ScanSearch size={20} />,
 };
 export function ModuleTile({ k, ctx, go, sub }) {
   const lang = useLang();
@@ -938,7 +942,7 @@ const isEarned = (b, s) => (s.achievements || []).includes(b.id) || b.test(s);
 
 const BADGES = [
   // — Başlangıç —
-  { id: "start",     cat: "Başlangıç", name: "İlk Adım", name_en: "First Step",         desc: "Seviye testini tamamla", desc_en: "Complete the placement test",     ic: <Sparkles size={18} />,      test: (s) => s.level !== null },
+  { id: "start",     cat: "Başlangıç", name: "İlk Adım", name_en: "First Step",         desc: "Seviye testini tamamla", desc_en: "Complete the placement test",     ic: <Sparkles size={18} />,      test: (s) => !!s.test },
   { id: "firstq",    cat: "Başlangıç", name: "Buz Kırıldı", name_en: "Ice Broken",      desc: "İlk soruyu yanıtla", desc_en: "Answer your first question",         ic: <Play size={18} />,          test: (s) => s.total >= 1 },
   { id: "firstvoc",  cat: "Başlangıç", name: "Merhaba Kelime", name_en: "Hello Word",   desc: "İlk kelimeyi çalış", desc_en: "Study your first word",         ic: <Repeat size={18} />,        test: (s) => srsStarted(s) >= 1 },
 
@@ -1028,61 +1032,6 @@ const BADGES = [
   { id: "focus1000", cat: "Hacim", name: "Çelik İrade", name_en: "Iron Will",          desc: "Toplam 1.000 dk odak", desc_en: "1,000 min total focus",       ic: <Trophy size={18} />,        test: (s) => (s.focusMinutes || 0) >= 1000 },
 ];
 
-// Gelişim Raporu — per-question-type accuracy (state.stats) + focus minutes (defensive)
-function ProgressReport({ state, onTopic, store }) {
-  const lang = useLang();
-  // ses farkı başına tutulan sayılar raporda iki satırda toplanır: kulak ve söyleme
-  const stats = Object.entries(state.stats || {}).reduce((o, [k, v]) => { const g = /^s[ka]_/.test(k) ? k.slice(0, 2) : k, p = o[g] || { c: 0, t: 0 }; return { ...o, [g]: { c: p.c + ((v && v.c) || 0), t: p.t + ((v && v.t) || 0) } }; }, {});
-  const rows = Object.entries(stats).filter(([, v]) => v && v.t > 0).sort((a, b) => b[1].t - a[1].t);
-  const focusMin = state.focusMinutes || 0;
-  // weak grammar topics: 6+ answers, accuracy below 60%
-  const weak = Object.entries(state.topicStats || {})
-    .map(([id, v]) => ({ id, seen: v.seen || 0, pct: v.seen ? Math.round((v.correct / v.seen) * 100) : 0, topic: GRAMMAR.find((g) => g.id === id) }))
-    .filter((w) => w.topic && w.seen >= 6 && w.pct < 60)
-    .sort((a, b) => a.pct - b.pct);
-  const { cur, next, pct: xpPct } = tierFor(state.xp);
-  const num = (n) => n.toLocaleString(lang === "en" ? "en-GB" : "tr-TR");
-  return (
-    <section className="af-report">
-      <h2>{t(lang, "rep.title")}</h2>
-      {store && state.total > 0 ? <KarneDugmesi store={store} /> : null}
-      <div className="xpbox">
-        <p><b>{num(state.xp)} XP</b> <span>{next ? t(lang, "rep.toNext", { n: num(Math.max(0, next.xp - state.xp)), b: next.band }) : t(lang, "rep.top")}</span></p>
-        <span className="bar is-gold"><i style={{ width: xpPct + "%" }} /></span>
-        <small>{t(lang, "rep.bandNote", { b: cur.band, n: cur.toefl })}</small>
-      </div>
-      {focusMin ? <div className="af-report-focus"><Timer size={13} /> {t(lang, "rep.focus")} <b>{t(lang, "common.minute", { n: focusMin })}</b></div> : null}
-      {rows.length ? (
-        <div className="af-report-list">
-          {rows.map(([type, v]) => {
-            const pct = Math.round((v.c / v.t) * 100);
-            return (
-              <div key={type} className="af-report-row">
-                <span className="af-report-type">{qtypeLabel(lang, type)}</span>
-                <span className="af-report-acc">{v.c}/{v.t} <b>{t(lang, "common.pct", { p: pct })}</b></span>
-                <span className="bar"><i style={{ width: pct + "%" }} /></span>
-              </div>
-            );
-          })}
-        </div>
-      ) : null}
-      {weak.length ? (
-        <div className="af-rep-weak">
-          <div className="af-rep-weak-head">{t(lang, "tp.weakHead")}</div>
-          <div className="af-rep-weak-note">{t(lang, "tp.weakNote")}</div>
-          {weak.map((w) => (
-            <button key={w.id} className="af-rep-weak-row" onClick={() => onTopic && onTopic(w.id)}>
-              <span className="af-rep-weak-title">{w.topic.title}</span>
-              <span className="af-rep-weak-acc">{t(lang, "tp.acc", { p: w.pct })}</span>
-              <ChevronRight size={16} />
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </section>
-  );
-}
-
 function Badges({ state }) {
   const lang = useLang();
   const [open, setOpen] = useState(false);
@@ -1128,23 +1077,19 @@ function levelPct(level, state) {
   return Math.round((done / total) * 100);
 }
 
-export function Catalog({ store, go, content = {}, onFocus, home }) {
+export function Catalog({ store, go, content = {}, onFocus, bugun, home, rapor, onSeviye }) {
   const lang = useLang();
   const openSupport = useSupport();
-  const { state, setLevel, setSetting } = store;
-  const userLv = state.level || "A1";
+  const { state, setSetting } = store;
+  const userLv = state.level || "A1";                                   // seviyesi belirlenmemiş kullanıcıda yalnız listelerin açılış sekmesi
   const [tab, setTab] = useState("learn");
   const [learnLv, setLearnLv] = useState(userLv);
   const [openExam, setOpenExam] = useState(null);
-  const [examField, setExamField] = useState("genel"); // YÖKDİL alan seçimi
-
-  // content.msg içerik yüklenince değişir: sayılar yeni gelen kelimeleri de görsün
-  const dueInfo = useMemo(() => buildVocabSession(state.srs, VOCAB, userLv), [state.srs, userLv, content.msg]);
-  const dueCount = dueInfo.dueTotal;
-  const freshCount = dueInfo.freshCount;
+  const [examField, setField] = useState((state.plan && state.plan.sinav === "YOKDIL" && state.plan.alan) || "genel"); // YÖKDİL alanı: programdaki alanla aynı
+  const setExamField = (id) => { setField(id); if (id !== "genel" && state.plan && state.plan.sinav === "YOKDIL") store.setPlan({ ...state.plan, alan: id }); };
 
   const learnModules = useMemo(
-    () => Object.keys(MODULE_INFO).filter((k) => lvIndex(MODULE_INFO[k].minLv) <= lvIndex(learnLv)),
+    () => Object.keys(MODULE_INFO).filter((k) => !MODULE_INFO[k].gizli && lvIndex(MODULE_INFO[k].minLv) <= lvIndex(learnLv)),
     [learnLv]
   );
 
@@ -1210,28 +1155,19 @@ export function Catalog({ store, go, content = {}, onFocus, home }) {
     <main className="home">
       <section className={"hero" + (ringPulse ? " is-pulse" : "")}>
         <div className="hero-in">
-          <div className="hero-lv">
-            <h1><b>{userLv}</b><span>{pick(lang, levelMeta(userLv).label, levelMeta(userLv).label_en)}</span></h1>
-            <button className="hero-link" onClick={() => setLevel(null)}><RotateCw size={14} /> {t(lang, "cat.retakeTitle")}</button>
-            <div className="hero-goal" role="group" aria-label={t(lang, "goal.sub")}>
-              <span>{t(lang, "goal.title")}</span>
-              {[10, 20, 40].map((n) => <button key={n} className={goalTarget === n ? "is-on" : ""} aria-pressed={goalTarget === n} onClick={() => store.setDailyGoal(n)}>{n}</button>)}
+          {bugun}
+          <div className="hero-yan">
+            <div className="hero-lv">{state.level ? <p><b>{userLv}</b> {pick(lang, levelMeta(userLv).label, levelMeta(userLv).label_en)}</p> : <p>{t(lang, "ba.noLevel")}</p>}{state.level ? <button className="hero-link" onClick={() => onSeviye("test")}><RotateCw size={14} /> {t(lang, "cat.retakeTitle")}</button> : null}</div>
+            <Balls items={[
+              { v: goalProgress, goal: goalTarget, label: t(lang, "home.q") },
+              { v: dd.vocab || 0, goal: 15, label: t(lang, "home.w") },
+              { v: dd.xp || 0, goal: 120, label: "XP" },
+            ]} />
+            <div className="hero-week">
+              <WeekWave days={week.days} goal={goalTarget} label={t(lang, "week.title") + ": " + t(lang, "week.summary", { q: week.q, d: week.d })} />
+              <p>{week.q > 0 ? t(lang, "week.title") + ": " + t(lang, "week.summary", { q: week.q, d: week.d }) : t(lang, "home.calm")}</p>
             </div>
           </div>
-          <Balls items={[
-            { v: goalProgress, goal: goalTarget, label: t(lang, "home.q") },
-            { v: dd.vocab || 0, goal: 15, label: t(lang, "home.w") },
-            { v: dd.xp || 0, goal: 120, label: "XP" },
-          ]} />
-          <div className="hero-week">
-            <WeekWave days={week.days} goal={goalTarget} label={t(lang, "week.title") + ": " + t(lang, "week.summary", { q: week.q, d: week.d })} />
-            <p>{week.q > 0 ? t(lang, "week.title") + ": " + t(lang, "week.summary", { q: week.q, d: week.d }) : t(lang, "home.calm")}</p>
-          </div>
-          <button className="hero-cta" onClick={() => go("vocab", {})}>
-            <span><b>{t(lang, "review.title")}</b>
-              <small>{dueCount > 0 ? t(lang, "review.due", { n: dueCount }) : freshCount > 0 ? t(lang, "review.fresh", { n: freshCount }) : t(lang, "review.clear")}</small></span>
-            <ArrowRight size={22} />
-          </button>
         </div>
       </section>
 
@@ -1246,7 +1182,7 @@ export function Catalog({ store, go, content = {}, onFocus, home }) {
 
         {tab === "learn" ? (
           <>
-            <LevelPick value={learnLv} you={userLv} onChange={setLearnLv} note={(id) => { const p = levelPct(id, state); return p ? t(lang, "common.pct", { p }) : ""; }} />
+            <LevelPick value={learnLv} you={state.level} onChange={setLearnLv} note={(id) => { const p = levelPct(id, state); return p ? t(lang, "common.pct", { p }) : ""; }} />
             <p className="lead"><b>{learnLv}, {pick(lang, levelMeta(learnLv).label, levelMeta(learnLv).label_en)}.</b> {pick(lang, levelMeta(learnLv).blurb, levelMeta(learnLv).blurb_en)}</p>
             <div className="groups">
               {SKILLS.map((g) => {
@@ -1291,7 +1227,7 @@ export function Catalog({ store, go, content = {}, onFocus, home }) {
           </section>
         ) : null}
 
-        <ProgressReport store={store} state={state} onTopic={(id) => go("topics", { topicId: id })} />
+        {rapor}
         <Badges state={state} />
 
         <section className="settings">
@@ -1304,9 +1240,14 @@ export function Catalog({ store, go, content = {}, onFocus, home }) {
             <span>{t(lang, "cat.lang")}</span>
             <div className="af-seg">{[["tr", "Türkçe"], ["en", "English"]].map(([v, l]) => <button key={v} className={"af-seg-btn" + (lang === v ? " is-on" : "")} onClick={() => setSetting("lang", v)}>{l}</button>)}</div>
           </div>
+          <div className="set-row">
+            <span>{t(lang, "goal.set")}</span>
+            <div className="af-seg">{[10, 20, 40].map((n) => <button key={n} className={"af-seg-btn" + (goalTarget === n ? " is-on" : "")} aria-pressed={goalTarget === n} onClick={() => store.setDailyGoal(n)}>{n}</button>)}</div>
+          </div>
           <button type="button" role="switch" aria-checked={!!state.settings.sound} className={"sx-switch" + (state.settings.sound ? " is-on" : "")} onClick={() => setSetting("sound", !state.settings.sound)}>
             <span className="sx-switch-t"><b>{t(lang, "cat.soundLabel")}</b><small>{t(lang, "cat.soundNote")}</small></span><i />
           </button>
+          <IzinSatiri store={{ state, setSetting }} />
           <details className="set-more">
             <summary>{t(lang, "set.more")}</summary>
             <label>{t(lang, "cat.aiKeyLabel")}
@@ -1332,7 +1273,7 @@ export function Catalog({ store, go, content = {}, onFocus, home }) {
 /* ============================================================
    VOCAB REVIEW  (SRS flashcards)
 ============================================================ */
-export function VocabReview({ store, onBack }) {
+export function VocabReview({ store, onBack, ek }) {        // ek: kartın arkasına gelen kelime bilgisi (dosya.jsx)
   const lang = useLang();
   // kartı bir kitaptan eklediysen hangi kitapta yakaladığını göster
   const [lib, setLib] = useState([]);
@@ -1395,6 +1336,7 @@ export function VocabReview({ store, onBack }) {
               <div className="af-srs-ex">“{((state.baglam || {})[id] || {}).ex || card.ex}”</div>
               {(state.baglam || {})[id] && bookName((state.baglam || {})[id].src) ? <div className="af-srs-src"><BookOpen size={14} /> {bookName(state.baglam[id].src)}</div> : null}
               <button className="af-srs-say" onClick={() => speak(card.w, { rate: 0.9 })}><Volume2 size={16} /> {t(lang, "sz.listen")}</button>
+              {ek ? ek(card) : null}
             </div>
           )}
           {show ? (
@@ -1702,122 +1644,6 @@ function ListeningItem({ item, store, award, onBack }) {
   );
 }
 
-/* ============================================================
-   WRITING  (prompt + rubric + self-check; no AI scoring yet)
-============================================================ */
-export function WritingStudio({ level, store, award, onBack }) {
-  const lang = useLang();
-  const [open, setOpen] = useState(null);
-  const items = useMemo(() => {
-    const f = WRITING.filter((w) => !level || lvIndex(w.lv) <= lvIndex(level) + 1);
-    return f.length ? f : WRITING;
-  }, [level]);
-  if (open) return <WritingItem item={open} store={store} award={award} onBack={() => setOpen(null)} />;
-  return (
-    <>
-      <ModuleBar title={pick(lang, MODULE_INFO.writing.name, MODULE_INFO.writing.name_en)} sub={pick(lang, MODULE_INFO.writing.sub, MODULE_INFO.writing.sub_en)} onBack={onBack} />
-      <div className="af-substage">
-        <RowList>
-          {items.map((w) => <Row key={w.id} lv={w.lv} name={pick(lang, w.type, w.type_en)} sub={w.exam.map((x) => (x === "GENEL" ? fieldLabel(lang, "genel") : x)).join(", ") + ", " + t(lang, "wr.minWords", { n: w.minWords })} done={!!store.state.done["writing:" + w.id]} onClick={() => setOpen(w)} />)}
-        </RowList>
-      </div>
-    </>
-  );
-}
-function WritingItem({ item, store, award, onBack }) {
-  const lang = useLang();
-  const [text, setText] = useState("");
-  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-  const enough = words >= item.minWords;
-  const [submitted, setSubmitted] = useState(false);
-  const [analysis, setAnalysis] = useState(null);
-  const [aiOut, setAiOut] = useState(null);
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiErr, setAiErr] = useState(null);
-  const apiKey = store.state.settings.apiKey;
-
-  function submit() {
-    if (!enough || submitted) return;
-    setSubmitted(true);
-    store.markDone("writing:" + item.id);
-    store.touchStreak();
-    store.bumpDaily("writing");
-    award(40, true);
-  }
-  function runAnalysis() { setAnalysis(analyzeWriting(text, item, lang)); }
-  async function runAI() {
-    if (!apiKey || aiLoading || words < 5) return;
-    setAiErr(null); setAiOut(null); setAiLoading(true);
-    try {
-      const out = await scoreWithAI({ text, item, apiKey, lang });
-      setAiOut(out);
-    } catch (e) {
-      setAiErr(e.message || t(lang, "ti.evalFail"));
-    } finally { setAiLoading(false); }
-  }
-
-  return (
-    <>
-      <ModuleBar title={pick(lang, item.type, item.type_en)} sub={t(lang, "wr.sub", { lv: item.lv })} onBack={onBack} />
-      <div className="af-substage af-write">
-        <div className="af-write-prompt"><span className="af-write-cap">{t(lang, "wr.task")}</span> {item.prompt}</div>
-        <div className="af-write-tips"><Lightbulb size={13} /> {pick(lang, item.tips, item.tips_en)}</div>
-        <div className="af-write-struct"><span className="af-write-cap">{t(lang, "wr.skeleton")}</span> {pick(lang, item.structure, item.structure_en)}</div>
-        <textarea className="af-write-area" value={text} onChange={(e) => setText(e.target.value)}
-          placeholder={t(lang, "wr.placeholder")} />
-        <div className="af-write-meta">
-          <span className={enough ? "is-ok" : ""}>{t(lang, "wr.wordCount", { w: words, n: item.minWords })}</span>
-          {!submitted ? (
-            <button className="af-q-next" disabled={!enough} onClick={submit}>
-              {enough ? <>{t(lang, "wr.completed")} <Check size={15} /></> : t(lang, "wr.writeMore")}
-            </button>
-          ) : <span className="af-write-done"><Check size={15} /> {t(lang, "wr.done")}</span>}
-        </div>
-
-        <div className="af-score-row">
-          <button className="af-score-btn" disabled={words < 5} onClick={runAnalysis}>
-            <Gauge size={15} /> {t(lang, "wr.autoAnalysis")}
-          </button>
-          {apiKey ? (
-            <button className="af-score-btn is-ai" disabled={words < 5 || aiLoading} onClick={runAI}>
-              <Sparkles size={15} /> {aiLoading ? t(lang, "common.evaluating") : t(lang, "wr.aiEvaluate")}
-            </button>
-          ) : null}
-        </div>
-
-        {analysis ? (
-          <div className="af-analysis">
-            <div className="af-analysis-head">
-              <span className="af-band">~{analysis.band}</span>
-              <span className="af-band-cap">{t(lang, "wr.bandCap")}</span>
-            </div>
-            <div className="af-analysis-grid">
-              <span>{t(lang, "wr.words", { n: analysis.wc })}</span>
-              <span>{t(lang, "wr.sentences", { n: analysis.sc })}</span>
-              <span>{t(lang, "wr.paras", { n: analysis.pc })}</span>
-              <span>{t(lang, "wr.avg", { n: analysis.avgLen })}</span>
-              <span>{t(lang, "wr.linkers", { n: analysis.linkersUsed.length })}</span>
-            </div>
-            <ul className="af-analysis-notes">
-              {analysis.notes.map((n, i) => <li key={i}>{n}</li>)}
-            </ul>
-          </div>
-        ) : null}
-
-        {aiErr ? (
-          <div className="af-ai-err"><AlertTriangle size={14} /> {aiErr}
-            <div className="af-ai-err-hint">{t(lang, "wr.aiErrHint")}</div>
-          </div>
-        ) : null}
-        {aiOut ? <div className="af-ai-out">{aiOut}</div> : null}
-
-        {!apiKey ? (
-          <div className="af-write-note">{t(lang, "wr.note")}</div>
-        ) : null}
-      </div>
-    </>
-  );
-}
 
 
 /* ============================================================
@@ -2156,7 +1982,7 @@ export function ConnectorRoom({ level, store, award, onBack }) {
 /* ============================================================
    TOEFL INTEGRATED  (multi-stage simulator)
    read (3:00) -> listen (lecture TTS) -> respond (write/speak)
-   -> AI 0-30 score (reuses speak / scoreWithAI / analyzeWriting).
+   -> dersin noktalarıyla karşılaştırma; istenirse kendi anahtarıyla AI yorumu.
 ============================================================ */
 // yumuşak geri sayım. Duvar saatine bakar: sekme arkaya atılsa ya da telefon kilitlense de süre akar.
 export function useTimer(totalSec, running) {
@@ -2218,7 +2044,7 @@ function ToeflIntegratedItem({ item, store, award, onBack }) {
   const [err, setErr] = useState(null);
   const [result, setResult] = useState(null);
   const soundOn = store.state.settings.sound;
-  const apiKey = store.state.settings.apiKey;
+  const apiKey = store.state.settings.apiKey, [iste, kutu] = useIzin(store);
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
 
   useEffect(() => () => stopSpeak(), []);
@@ -2242,7 +2068,7 @@ function ToeflIntegratedItem({ item, store, award, onBack }) {
   }
   function goRespond() { stopSpeak(); setPlaying(false); setPhase("respond"); }
 
-  async function evaluate() {
+  async function evaluate(ai) {
     if (evaluating) return;
     const answer = text.trim();
     if (answer.split(/\s+/).filter(Boolean).length < 5) { setErr(t(lang, "ti.needMore")); return; }
@@ -2260,21 +2086,11 @@ function ToeflIntegratedItem({ item, store, award, onBack }) {
           : "\n\nDeğerlendirme: yanıt dersin üç noktasını kapsıyor mu; bunları okuma pasajındaki ilgili iddialarla doğru biçimde ilişkilendiriyor mu; organizasyon ve dil nasıl? Yanıtının EN BAŞINA 'Puan: X/30' biçiminde bir puan yaz, ardından 2–3 satır Türkçe geri bildirim ver."),
     };
     try {
-      let raw, score, offline = false;
-      if (apiKey) {
-        raw = await scoreWithAI({ text: answer, item: aiItem, apiKey, lang });
-        score = extractScore(raw);
-      } else {
-        offline = true;
-        const a = analyzeWriting(answer, { minWords: item.minWords || 150 }, lang);
-        score = Math.max(0, Math.min(30, Math.round((parseFloat(a.band) / 8) * 30)));
-        raw = t(lang, "ti.offlineFeedback") + "\n• " + a.notes.join("\n• ") +
-          "\n\n" + t(lang, "ti.addKey");
-      }
-      setResult({ score, raw, offline });
+      const raw = ai ? await scoreWithAI({ text: answer, item: aiItem, apiKey, lang }) : null, ilk = !store.state.done["toeflint:" + item.id];
+      setResult({ score: raw ? extractScore(raw) : null, raw });
       store.markDone("toeflint:" + item.id);
       store.touchStreak();
-      award(score && score > 0 ? Math.round(score) : 12, true);
+      if (ilk) award(20, true); else award(0, null);
       setPhase("done");
     } catch (e) {
       setErr(e.message || t(lang, "ti.evalFail"));
@@ -2381,22 +2197,20 @@ function ToeflIntegratedItem({ item, store, award, onBack }) {
 
             {(!isSpeaking || spk === "transcript") ? (
               <div className="af-score-row">
-                <button className="af-score-btn is-ai" disabled={evaluating || words < 5} onClick={evaluate}>
-                  <Sparkles size={15} /> {evaluating ? t(lang, "common.evaluating") : t(lang, "common.evaluate")}
-                </button>
-                <span className="af-ti-aimode">{apiKey ? t(lang, "common.aiMode") : t(lang, "common.offlineMode")}</span>
+                <button className="af-q-next" disabled={evaluating || words < 5} onClick={() => evaluate(false)}>{t(lang, "dg.compare")} <ArrowRight size={15} /></button>
+                {apiKey ? <button className="af-ghost" disabled={evaluating || words < 5} onClick={() => iste(() => evaluate(true))}><Sparkles size={15} /> {evaluating ? t(lang, "common.evaluating") : t(lang, "wr.aiEvaluate")}</button> : null}
               </div>
             ) : null}
-            {err ? <div className="af-ai-err"><AlertTriangle size={14} /> {err}</div> : null}
+            {kutu}{err ? <div className="af-ai-err"><AlertTriangle size={14} /> {err}</div> : null}
           </>
         ) : (
-          <div className="af-result">
-            <div className="af-result-cap">{isSpeaking ? t(lang, "ti.speaking") : t(lang, "ti.writing")}</div>
-            <div className="af-result-lv">{result && result.score != null ? result.score + "/30" : "—"}</div>
-            {result && result.offline ? <div className="af-band-cap">{t(lang, "ti.offlineCap")}</div> : <div className="af-band-cap">{t(lang, "ti.aiCap")}</div>}
-            <div className="af-ai-out af-ti-feedback">{result ? result.raw : ""}</div>
+          <div className="ds-a dg">
+            <section className="ds-b"><h2>{t(lang, "yz.yours")}</h2><div className="yz-fr en" lang="en">{text}</div></section>
+            <section className="ds-b"><h2>{t(lang, isSpeaking ? "dg.pointsTalk" : "dg.pointsLec")}</h2><p className="lead">{t(lang, "dg.pointsNote")}</p><OzDenetim l={item.keyPoints.map((x, i) => [x, item.keyPoints_en[i]])} /></section>
+            <section className="ds-b"><h2>{t(lang, "yz.check")}</h2><p className="lead">{t(lang, "yz.checkNote")}</p><Uyarilar l={kontrol(text, { resmi: !isSpeaking })} /></section>
+            {result && result.raw ? <section className="ds-b"><h2>{t(lang, "dg.ai")}{result.score != null ? `: ${result.score}/30` : ""}</h2><div className="yz-aio">{result.raw}</div><p className="fine">{t(lang, "ti.aiCap")}</p></section> : null}
             <SupportEndCard store={store} />
-            <button className="af-q-next af-result-go" onClick={onBack}>{t(lang, "ti.others")} <ArrowRight size={16} /></button>
+            <div className="yz-b"><button className="af-q-next" onClick={onBack}>{t(lang, "ti.others")} <ArrowRight size={16} /></button></div>
           </div>
         )}
       </div>
@@ -2410,14 +2224,15 @@ function ToeflIntegratedItem({ item, store, award, onBack }) {
    Pulls from the existing MCQ pools; reuses af-mcq rendering.
 ============================================================ */
 const lvOk = (lv, level) => !level || lvIndex(lv) <= lvIndex(level);
-function buildMockPool(level, lang) {
+const SINAVDA_YOK = { YOKDIL: ["restate", "dialogue"] };                // o sınavda sorulmayan türler kısa denemeye girmez
+function buildMockPool(level, lang, exam) {
   const pool = [];
   for (const { src, stat } of Object.values(CLOZE_KIND))
     src.filter((c) => lvOk(c.lv, level)).forEach((c) => c.blanks.forEach((b, k) => pool.push({
       type: stat, opts: b.opts, ans: b.ans, tr: b.tr, en: b.en,
       q: (<div className="af-mock-q"><ClozePassage item={c} at={k} reveal={false} /><p className="af-mock-ask">{t(lang, "cl.q", { n: b.n })}</p></div>),
     })));
-  for (const { src, stat, card } of Object.values(QUIZ))
+  for (const [tur, { src, stat, card }] of Object.entries(QUIZ)) if (!(SINAVDA_YOK[exam] || []).includes(tur))
     src.filter((x) => lvOk(x.lv, level)).forEach((x) => pool.push({ type: stat, ...card(x, lang) }));
   GRAMMAR.filter((g) => lvOk(g.lv, level)).forEach((g) =>
     g.items.forEach((it) => pool.push({ type: "Gramer", q: it.q, opts: it.opts, ans: it.ans, tr: it.tr, en: it.en })));
@@ -2438,7 +2253,7 @@ export function MockRoom({ level, store, onBack }) {
   const sessionId = useRef("m_" + Date.now());
   const left = useTimer(totalSec, stage === "run");
 
-  const poolSize = useMemo(() => buildMockPool(level, lang).length, [level, lang]);
+  const exam = store.state.plan && store.state.plan.sinav, poolSize = useMemo(() => buildMockPool(level, lang, exam).length, [level, lang, exam]);
   const options = [10, 20, 30].filter((n) => n <= poolSize);
   if (!options.length && poolSize > 0) options.push(poolSize);
 
@@ -2450,7 +2265,7 @@ export function MockRoom({ level, store, onBack }) {
   }
 
   function start(n) {
-    const pool = shuffle(buildMockPool(level, lang)).slice(0, n);
+    const pool = shuffle(buildMockPool(level, lang, exam)).slice(0, n);
     if (!pool.length) return;
     finishedRef.current = false;
     setQuestions(pool);
@@ -2598,7 +2413,7 @@ export function MockRoom({ level, store, onBack }) {
 
 /* ============================================================
    PARAPHRASE  (rewrite with a required structural transform)
-   AI-scored (scoreWithAI) / offline (analyzeWriting). 0–10.
+   Örnekle karşılaştırma ve öz denetim; istenirse kendi anahtarıyla AI yorumu.
 ============================================================ */
 export function ParaphraseRoom({ level, store, award, onBack }) {
   const lang = useLang();
@@ -2628,10 +2443,10 @@ function ParaphraseItem({ item, store, award, onBack }) {
   const [evaluating, setEvaluating] = useState(false);
   const [err, setErr] = useState(null);
   const [result, setResult] = useState(null);
-  const apiKey = store.state.settings.apiKey;
+  const apiKey = store.state.settings.apiKey, [iste, kutu] = useIzin(store);
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
 
-  async function evaluate() {
+  async function evaluate(ai) {
     if (evaluating) return;
     const answer = text.trim();
     if (answer.split(/\s+/).filter(Boolean).length < 3) { setErr(t(lang, "pr.needMore")); return; }
@@ -2646,21 +2461,11 @@ function ParaphraseItem({ item, store, award, onBack }) {
           : "\n\nÖğrencinin yeniden yazımını şu üç ölçüte göre değerlendir: (a) anlamı koruyor mu, (b) istenen yapısal dönüşümü doğru yaptı mı, (c) dilbilgisel olarak doğru mu. Yanıtının EN BAŞINA 'Puan: X/10' yaz, ardından 2–3 satır Türkçe geri bildirim ver ve son satırda 'Örnek: ' ile doğru bir yeniden yazım öner."),
     };
     try {
-      let raw, score, offline = false;
-      if (apiKey) {
-        raw = await scoreWithAI({ text: answer, item: aiItem, apiKey, lang });
-        score = extractScore(raw, 10);
-      } else {
-        offline = true;
-        const a = analyzeWriting(answer, { minWords: 0 }, lang);
-        score = Math.max(0, Math.min(10, Math.round((parseFloat(a.band) / 8) * 10)));
-        raw = t(lang, "ti.offlineFeedback") + "\n• " + a.notes.join("\n• ") +
-          "\n\n" + t(lang, "ti.addKey");
-      }
-      setResult({ score, raw, offline });
+      const raw = ai ? await scoreWithAI({ text: answer, item: aiItem, apiKey, lang }) : null, ilk = !store.state.done["paraphrase:" + item.id];
+      setResult({ score: raw ? extractScore(raw, 10) : null, raw });
       store.markDone("paraphrase:" + item.id);
       store.touchStreak();
-      award(score && score > 0 ? Math.round(score) : 5, true);
+      if (ilk) award(6, true); else award(0, null);
     } catch (e) {
       setErr(e.message || t(lang, "ti.evalFail"));
     } finally { setEvaluating(false); }
@@ -2678,22 +2483,20 @@ function ParaphraseItem({ item, store, award, onBack }) {
               placeholder={t(lang, "pr.ph")} />
             <div className="af-write-meta"><span>{t(lang, "common.words", { n: words })}</span></div>
             <div className="af-score-row">
-              <button className="af-score-btn is-ai" disabled={evaluating || words < 3} onClick={evaluate}>
-                <Sparkles size={15} /> {evaluating ? t(lang, "common.evaluating") : t(lang, "common.evaluate")}
-              </button>
-              <span className="af-ti-aimode">{apiKey ? t(lang, "common.aiMode") : t(lang, "common.offlineMode")}</span>
+              <button className="af-q-next" disabled={evaluating || words < 3} onClick={() => evaluate(false)}>{t(lang, "dg.compare")} <ArrowRight size={15} /></button>
+              {apiKey ? <button className="af-ghost" disabled={evaluating || words < 3} onClick={() => iste(() => evaluate(true))}><Sparkles size={15} /> {evaluating ? t(lang, "common.evaluating") : t(lang, "wr.aiEvaluate")}</button> : null}
             </div>
-            {err ? <div className="af-ai-err"><AlertTriangle size={14} /> {err}</div> : null}
+            {kutu}{err ? <div className="af-ai-err"><AlertTriangle size={14} /> {err}</div> : null}
           </>
         ) : (
-          <div className="af-result">
-            <div className="af-result-cap">{t(lang, "pr.doneCap")}</div>
-            <div className="af-result-lv">{result.score != null ? result.score + "/10" : "—"}</div>
-            <div className="af-band-cap">{result.offline ? t(lang, "ti.offlineCap") : t(lang, "ti.aiCap")}</div>
-            <div className="af-ai-out af-ti-feedback">{result.raw}</div>
-            <div className="af-pp-sample"><span className="af-write-cap">{t(lang, "pr.sample")}</span> {item.sample}</div>
+          <div className="ds-a dg">
+            <section className="ds-b"><h2>{t(lang, "yz.yours")}</h2><div className="yz-fr en" lang="en">{text}</div></section>
+            <section className="ds-b"><h2>{t(lang, "pr.sample")}</h2><div className="yz-fr en" lang="en">{item.sample}</div></section>
+            <section className="ds-b"><h2>{t(lang, "yz.self")}</h2><OzDenetim l={[["Anlam aynı kaldı mı?", "Did the meaning stay the same?"], ["İstenen dönüşümü yaptın mı?", "Did you make the change you were asked for?"]]} /></section>
+            <section className="ds-b"><h2>{t(lang, "yz.check")}</h2><Uyarilar l={kontrol(text)} /></section>
+            {result.raw ? <section className="ds-b"><h2>{t(lang, "dg.ai")}{result.score != null ? `: ${result.score}/10` : ""}</h2><div className="yz-aio">{result.raw}</div><p className="fine">{t(lang, "ti.aiCap")}</p></section> : null}
             <SupportEndCard store={store} />
-            <button className="af-q-next af-result-go" onClick={onBack}>{t(lang, "pr.others")} <ArrowRight size={16} /></button>
+            <div className="yz-b"><button className="af-q-next" onClick={onBack}>{t(lang, "pr.others")} <ArrowRight size={16} /></button></div>
           </div>
         )}
       </div>

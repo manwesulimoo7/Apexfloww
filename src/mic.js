@@ -162,6 +162,11 @@ export async function openMic({ transcribe = true, lang = "en-US" } = {}) {
 }
 
 /* ---------- tek kelime ---------- */
+/* mikrofonsuz çalışma: hiçbir şey dinlenmez ve ölçülmez, yalnız cevaba ayrılan süre tutulur */
+export function micYok() {
+  let t0 = 0;
+  return { yok: true, plan: { text: false, record: false, canText: false, any: false }, level: () => 0, start: () => { t0 = Date.now(); }, stop: async () => ({ text: "", segments: [], dur: (Date.now() - t0) / 1000 }), close: () => {} };
+}
 export const tanimaVar = () => !!SR;
 // Ses Laboratuvarı: kısa bir dinleme, tarayıcının en olası birkaç tahmini döner
 export function dinleBir({ lang = "en-US", sure = 5500 } = {}) {

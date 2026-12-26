@@ -9,19 +9,30 @@ import { useStore, useTheme, loadExternalContent, restoreCards, CONTENT_URL, SUP
 import { MODULE_INFO, skillOf } from "./catalog.js";
 import { LangContext, t } from "./i18n.js";
 import {
-  TopHUD, Catalog, Placement, VocabReview, WordListRoom, GrammarHub, TopicLibrary,
-  ListeningRoom, WritingStudio, LexicalArena, ReadingMatrix,
+  TopHUD, Catalog, VocabReview, WordListRoom, GrammarHub, TopicLibrary,
+  ListeningRoom, LexicalArena, ReadingMatrix,
   SyntaxForge, PressureCooker, ArticleRoom, ClozeRoom, DeckRoom, ConnectorRoom, ToeflIntegratedRoom, MockRoom,
   ParaphraseRoom, ErrorHuntRoom, FocusBar, SupportContext, SupportModal, ToastContext,
 } from "./modules.jsx";
 import { SpeakExamRoom } from "./speaking.jsx";
+import { SahneOdasi } from "./sahne.jsx";
 import { HomeBody } from "./ev.jsx";
 import { LibraryRoom } from "./kitaplik.jsx";
 import { DictRoom } from "./sozluk.jsx";
 import { SentenceRoom } from "./cumle.jsx";
 import { ExamRoom } from "./deneme.jsx";
 import { SoundRoom } from "./sesler.jsx";
-import { MissRoom, PlanRoom, LinksRoom } from "./program.jsx";
+import { PlanRoom, LinksRoom } from "./program.jsx";
+import { DefterOdasi } from "./defter.jsx";
+import { DinleOdasi } from "./dinle.jsx";
+import { OkumaOdasi } from "./okuma.jsx";
+import { DersOdasi } from "./ders.jsx";
+import { YazmaOdasi } from "./yazma.jsx";
+import { TurOdasi } from "./paket.jsx";
+import { DosyaOdasi, KelimeEk } from "./dosya.jsx";
+import { BugunKarti, BugunOdasi, OturumSeridi } from "./bugun.jsx";
+import { Baslangic, SeviyeEkrani } from "./baslangic.jsx";
+import { GelisimOzeti, RaporOdasi } from "./rapor.jsx";
 import { acikPencere } from "./kelime.jsx";
 import { HataSiniri } from "./hata.jsx";
 
@@ -50,6 +61,7 @@ export default function ApexFlow() {
   const yer = useRef(null);
   if (!yer.current) yer.current = acilis();
   const [view, setView] = useState(yer.current.view);
+  const [seviye, setSeviye] = useState(null);                         // "test" | "sec": seviye ekranı açık
   const [ctx, setCtx] = useState(yer.current.ctx);
 
   // session-only flow state (resets per module / per session)
@@ -122,7 +134,9 @@ export default function ApexFlow() {
 
   // module-facing award(points, isCorrect): keeps the original 2-arg contract,
   // tracks combo locally, and persists XP/streak through the store.
+  // isCorrect null: daha önce doğru bilinmiş soru; çalışma sayılır, XP ve doğruluk oranı değişmez
   function award(points, isCorrect) {
+    if (isCorrect === null) { store.bumpDaily("m:" + view); store.addProgress(1); store.touchStreak(); return; }
     if (isCorrect) {
       const gain = points * (combo >= 3 ? 2 : 1);
       const nc = combo + 1;
@@ -179,21 +193,21 @@ export default function ApexFlow() {
     }
   }
 
-  // ---- placement gate: no level yet => take the test first ----
-  if (state.level === null) {
+  // ---- ilk açılış akışı ya da sonradan açılan seviye ekranı ----
+  if (!state.basla || seviye) {
     return (
       <LangContext.Provider value={lang}>
         <div className={"af-root is-" + theme}>
           <Styles />
-          <Placement onDone={(lv) => { store.setLevel(lv); store.touchStreak(); setView("catalog"); window.scrollTo(0, 0); }}
-            onLang={(l) => store.setSetting("lang", l)} />
+          {!state.basla ? <Baslangic store={store} onBitti={() => { setView("catalog"); window.scrollTo(0, 0); }} />
+            : <SeviyeEkrani store={store} sec={seviye === "sec"} onKapat={() => { setSeviye(null); window.scrollTo(0, 0); }} />}
           <footer className="af-foot">{t(lang, "app.footPlace")}</footer>
         </div>
       </LangContext.Provider>
     );
   }
 
-  const level = ctx.level || state.level;
+  const level = ctx.level || state.level || "B1";                      // seviyesini belirlemeden gezen kullanıcıda listeler ortadan açılır
   const isMock = view === "mock" || (view === "deneme" && ctx.id);
 
   return (
@@ -215,32 +229,38 @@ export default function ApexFlow() {
       {!isMock && focus ? <FocusBar remainingMs={remainingMs} distractions={distractions} durationMin={focus.durationMin} onEnd={endFocus} /> : null}
 
       <HataSiniri yer={view + JSON.stringify(ctx)} lang={lang} onHome={view === "catalog" ? null : home}>
-      {view === "catalog" && <Catalog store={store} go={go} content={{ msg: contentMsg, reload: reloadContent }} onFocus={startFocus} home={<HomeBody store={store} go={go} />} />}
+      {view === "catalog" && <Catalog store={store} go={go} content={{ msg: contentMsg, reload: reloadContent }} onFocus={startFocus} onSeviye={setSeviye} bugun={<BugunKarti store={store} go={go} onSeviye={setSeviye} />} home={<HomeBody store={store} go={go} />} rapor={<GelisimOzeti store={store} go={go} />} />}
       {view !== "catalog" ? <main className={"af-stage p-" + skillOf(view)}>
+        {ctx.oturum ? <OturumSeridi store={store} go={go} /> : null}
+        {view === "rapor" && <RaporOdasi store={store} go={go} onBack={home} />}
+        {view === "bugun" && <BugunOdasi store={store} go={go} award={award} onBack={home} />}
         {view === "kitaplik" && <div><LibraryRoom store={store} ctx={ctx} go={go} award={award} onBack={home} /></div>}
         {view === "deneme" && <div className={ctx.id ? "" : "dar"}><ExamRoom store={store} ctx={ctx} go={go} award={award} onBack={home} /></div>}
         {["sozluk", "cumle", "sesler", "defter", "program", "linkler"].includes(view) ? <div className="dar">
           {view === "sozluk" && <DictRoom store={store} ctx={ctx} go={go} onBack={home} />}
           {view === "cumle" && <SentenceRoom store={store} ctx={ctx} go={go} award={award} onBack={home} />}
           {view === "sesler" && <SoundRoom key={(ctx.ses || "") + (ctx.mod || "")} store={store} ctx={ctx} go={go} award={award} onBack={home} />}
-          {view === "defter" && <MissRoom store={store} go={go} award={award} onBack={home} />}
+          {view === "defter" && <DefterOdasi store={store} go={go} award={award} onBack={home} />}
           {view === "program" && <PlanRoom store={store} go={go} onBack={home} />}
           {view === "linkler" && <LinksRoom onBack={home} />}
         </div> : null}
-        {view === "vocab" && <VocabReview store={store} onBack={home} />}
+        {view === "dosya" && <DosyaOdasi key={(ctx.f || "") + (ctx.id || "") + (ctx.kopru || "")} store={store} ctx={ctx} go={go} award={award} onBack={home} />}
+        {view === "vocab" && <VocabReview store={store} onBack={home} ek={(k) => <KelimeEk key={k.id} kart={k} store={store} award={award} go={go} />} />}
         {view === "wordlist" && <WordListRoom store={store} onBack={home} />}
-        {view === "grammar" && <GrammarHub level={level} store={store} award={award} onBack={home} />}
+        {view === "grammar" && <DersOdasi key={ctx.id || "liste"} level={level} store={store} ctx={ctx} go={go} award={award} onBack={home} yedek={<GrammarHub level={level} store={store} award={award} onBack={home} />} />}
+        {view === "tur" && <TurOdasi key={(ctx.f || "liste") + (ctx.exam || "")} store={store} ctx={ctx} go={go} award={award} onBack={home} />}
         {view === "topics" && <TopicLibrary store={store} award={award} onBack={home} initialTopic={ctx.topicId} />}
-        {view === "listening" && <ListeningRoom level={level} store={store} award={award} onBack={home} />}
-        {view === "articles" && <ArticleRoom level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />}
+        {view === "listening" && <DinleOdasi key={ctx.id || "raf"} level={level} store={store} ctx={ctx} go={go} award={award} onBack={home} yedek={<ListeningRoom level={level} store={store} award={award} onBack={home} />} />}
+        {view === "articles" && <OkumaOdasi key={ctx.id || "raf"} level={level} store={store} ctx={ctx} go={go} award={award} onBack={home} yedek={<ArticleRoom level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />} />}
         {(view === "cloze" || view === "acloze") && <ClozeRoom key={view} kind={view} level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />}
         {DECKS.includes(view) && <DeckRoom key={view} kind={view} level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />}
         {view === "connector" && <ConnectorRoom level={level} store={store} award={award} onBack={home} />}
-        {view === "speakexam" && <SpeakExamRoom store={store} award={award} onBack={home} exam={ctx.exam} />}
+        {view === "sahne" && <SahneOdasi store={store} ctx={ctx} go={go} onBack={home} />}
+        {view === "speakexam" && <SpeakExamRoom store={store} award={award} go={go} onBack={home} exam={ctx.exam} />}
         {view === "toeflint" && <ToeflIntegratedRoom level={level} store={store} award={award} onBack={home} />}
         {view === "paraphrase" && <ParaphraseRoom level={level} store={store} award={award} onBack={home} />}
         {view === "errorhunt" && <ErrorHuntRoom level={level} store={store} award={award} onBack={home} />}
-        {view === "writing" && <WritingStudio level={level} store={store} award={award} onBack={home} />}
+        {view === "writing" && <YazmaOdasi key={ctx.id || "raf"} level={level} store={store} ctx={ctx} go={go} award={award} onBack={home} />}
         {view === "reading" && <ReadingMatrix onBack={home} award={award} />}
         {view === "lexical" && <LexicalArena onBack={home} award={award} />}
         {view === "syntax" && <SyntaxForge onBack={home} award={award} />}

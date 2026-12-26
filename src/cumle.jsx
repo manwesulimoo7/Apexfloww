@@ -108,9 +108,10 @@ function HarfTuru({ lv, start, store, award, go, onBack, onMore }) {
 const Kelimeler = ({ text, onWord }) => <>{text.split(/([A-Za-z]+(?:['’][A-Za-z]+)*)/).map((x, i) => (i % 2 ? <button key={i} className="cm-w" onClick={() => onWord(x)}>{x}</button> : x))}</>;
 const Sonra = ({ lang, last, onNext }) => <button className="af-q-next" autoFocus onClick={onNext}>{last ? t(lang, "common.finish") : t(lang, "common.continue")} <ArrowRight size={16} /></button>;
 
-function Dikte({ it, lang, onAnswer, onNext, onWord, last }) {
+/* it: { en, tr, aks, ses } — aks ve ses dinleme parçasından gelen cümlelerde konuşanın sesini korur */
+export function Dikte({ it, lang, onAnswer, onNext, onWord, last }) {
   const [v, setV] = useState(""), [r, setR] = useState(null), [kez, setKez] = useState(0);
-  const cal = (rate) => { setKez((k) => k + 1); speak(it.en, { rate, lang: "en-US" }); };
+  const cal = (rate) => { setKez((k) => k + 1); speak(it.en, { rate, lang: it.aks || "en-US", voice: it.ses }); };
   useEffect(() => { const id = setTimeout(() => cal(0.9), 350); return () => clearTimeout(id); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const bak = () => { if (!v.trim() || r) return; stopSpeak(); const a = alignRepeat(it.en, v), d = a.acc >= 0.9 && a.ops.filter((o) => o.t === "ins").length <= 1; setR({ ...a, d }); onAnswer(d); };
   return (
@@ -122,7 +123,7 @@ function Dikte({ it, lang, onAnswer, onNext, onWord, last }) {
           <div className={"cm-r" + (r.d ? " is-ok" : "")}>
             <p className="cm-s"><b>{r.d ? t(lang, "cm.right") : t(lang, "cm.near", { p: Math.round(r.acc * 100) })}</b></p>
             {r.acc < 0.5 ? <><p className="sx-line-t"><Kelimeler text={it.en} onWord={onWord} /></p><p className="cm-you">{t(lang, "cm.you")} <span className="en">{v.trim()}</span></p></> : <p className="sx-line-t">{r.ops.map((o, k) => (o.t === "ok" ? <button key={k} className="cm-w" onClick={() => onWord(o.w)}>{o.w}</button> : o.t === "sub" ? <span key={k} className="is-sub"><s>{o.got}</s> <b>{o.w}</b></span> : o.t === "del" ? <span key={k} className="is-del">{o.w}</span> : <s key={k}>{o.got}</s>)).flatMap((x, k) => [x, <React.Fragment key={"b" + k}> </React.Fragment>])}</p>}
-            <p className="cm-tr">{it.tr}</p>
+            {it.tr ? <p className="cm-tr">{it.tr}</p> : null}
           </div>
           <Sonra lang={lang} last={last} onNext={onNext} />
         </>
