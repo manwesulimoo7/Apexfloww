@@ -10,7 +10,7 @@ import { MODULE_INFO, skillOf } from "./catalog.js";
 import { LangContext, t } from "./i18n.js";
 import {
   TopHUD, Catalog, Placement, VocabReview, WordListRoom, GrammarHub, TopicLibrary,
-  ListeningRoom, WritingStudio, LexicalArena, ReadingMatrix,
+  ListeningRoom, LexicalArena, ReadingMatrix,
   SyntaxForge, PressureCooker, ArticleRoom, ClozeRoom, DeckRoom, ConnectorRoom, ToeflIntegratedRoom, MockRoom,
   ParaphraseRoom, ErrorHuntRoom, FocusBar, SupportContext, SupportModal, ToastContext,
 } from "./modules.jsx";
@@ -25,6 +25,7 @@ import { PlanRoom, LinksRoom } from "./program.jsx";
 import { DefterOdasi } from "./defter.jsx";
 import { OkumaOdasi } from "./okuma.jsx";
 import { DersOdasi } from "./ders.jsx";
+import { YazmaOdasi } from "./yazma.jsx";
 import { TurOdasi } from "./paket.jsx";
 import { acikPencere } from "./kelime.jsx";
 import { HataSiniri } from "./hata.jsx";
@@ -247,7 +248,7 @@ export default function ApexFlow() {
         {view === "toeflint" && <ToeflIntegratedRoom level={level} store={store} award={award} onBack={home} />}
         {view === "paraphrase" && <ParaphraseRoom level={level} store={store} award={award} onBack={home} />}
         {view === "errorhunt" && <ErrorHuntRoom level={level} store={store} award={award} onBack={home} />}
-        {view === "writing" && <WritingStudio level={level} store={store} award={award} onBack={home} />}
+        {view === "writing" && <YazmaOdasi key={ctx.id || "raf"} level={level} store={store} ctx={ctx} go={go} award={award} onBack={home} />}
         {view === "reading" && <ReadingMatrix onBack={home} award={award} />}
         {view === "lexical" && <LexicalArena onBack={home} award={award} />}
         {view === "syntax" && <SyntaxForge onBack={home} award={award} />}

@@ -80,14 +80,14 @@ export function SesliOku({ p, ses = "en-GB", hiz = 0.9 }) {
 }
 
 /* metnin sözlükçesi: hepsi tek dokunuşla desteye */
-export function Sozlukce({ w, p, lv, store, kaynak }) {
+export function Sozlukce({ w, p, lv, store, kaynak, baslik }) {
   const lang = useLang();
   if (!w || !w.length) return null;
   const cumle = (en) => { for (const x of p) { const c = x.match(/[^.!?]+[.!?]+["”’']?/g) || [x], s = c.find((y) => y.toLowerCase().includes(en.toLowerCase())); if (s) return s.trim(); } return en; };
-  const ekle = ([en, tr]) => store.addCard({ w: en, tr, pos: "", lv, ex: cumle(en) }, { ex: cumle(en), src: kaynak }), kalan = w.filter(([en]) => !inDeck(store.state, en));
+  const ekle = ([en, tr, ex]) => store.addCard({ w: en, tr, pos: "", lv, ex: ex || cumle(en) }, { ex: ex || cumle(en), src: kaynak }), kalan = w.filter(([en]) => !inDeck(store.state, en));
   return (
-    <section className="mt-w"><h3>{t(lang, "ok.words")}</h3>
-      <ul>{w.map(([en, tr]) => { const var_ = inDeck(store.state, en); return <li key={en}><Say text={en} /><span><b className="en">{en}</b> <small>{tr}</small></span><button className="rd-ic" disabled={var_} onClick={() => ekle([en, tr])} aria-label={var_ ? t(lang, "sz.inDeck") : t(lang, "ok.addWord", { w: en })}>{var_ ? <Check size={17} /> : <Plus size={17} />}</button></li>; })}</ul>
+    <section className="mt-w"><h3>{baslik || t(lang, "ok.words")}</h3>
+      <ul>{w.map(([en, tr, ex]) => { const var_ = inDeck(store.state, en); return <li key={en}><Say text={en} /><span><b className="en">{en}</b> <small>{tr}</small></span><button className="rd-ic" disabled={var_} onClick={() => ekle([en, tr, ex])} aria-label={var_ ? t(lang, "sz.inDeck") : t(lang, "ok.addWord", { w: en })}>{var_ ? <Check size={17} /> : <Plus size={17} />}</button></li>; })}</ul>
       {kalan.length > 1 ? <button className="af-ghost" onClick={() => kalan.forEach(ekle)}><Plus size={16} /> {t(lang, "ok.addAll", { n: kalan.length })}</button> : null}
     </section>
   );

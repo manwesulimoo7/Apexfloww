@@ -8,7 +8,10 @@ import {
   AudioLines, Puzzle, Swords, ScanSearch, Snowflake, Library, BookA, TextCursorInput, NotebookPen, CalendarCheck, Compass, Search, Ear,
 } from "lucide-react";
 import { Mark, Balls, WeekWave, Dots } from "./cini.jsx";
-import { tierFor, speak, stopSpeak, speechSupported, buildVocabSession, pickSession, cardOf, analyzeWriting, scoreWithAI, themeOf, dayKey, liveStreak, SUPPORT_URL } from "./lib.js";
+import { tierFor, speak, stopSpeak, speechSupported, buildVocabSession, pickSession, cardOf, scoreWithAI, themeOf, dayKey, liveStreak, SUPPORT_URL } from "./lib.js";
+import { kontrol } from "./yazi.js";
+import { useIzin, IzinSatiri } from "./izin.jsx";
+import { OzDenetim, Uyarilar } from "./denetle.jsx";
 import { loadLibrary } from "./kaynak.js";
 import { KarneDugmesi } from "./karne.jsx";
 import { useLang, t, pick, exTr, tagLabel, qtypeLabel, badgeCatLabel, fieldLabel, rankFor } from "./i18n.js";
@@ -1307,6 +1310,7 @@ export function Catalog({ store, go, content = {}, onFocus, home }) {
           <button type="button" role="switch" aria-checked={!!state.settings.sound} className={"sx-switch" + (state.settings.sound ? " is-on" : "")} onClick={() => setSetting("sound", !state.settings.sound)}>
             <span className="sx-switch-t"><b>{t(lang, "cat.soundLabel")}</b><small>{t(lang, "cat.soundNote")}</small></span><i />
           </button>
+          <IzinSatiri store={{ state, setSetting }} />
           <details className="set-more">
             <summary>{t(lang, "set.more")}</summary>
             <label>{t(lang, "cat.aiKeyLabel")}
@@ -1702,122 +1706,6 @@ function ListeningItem({ item, store, award, onBack }) {
   );
 }
 
-/* ============================================================
-   WRITING  (prompt + rubric + self-check; no AI scoring yet)
-============================================================ */
-export function WritingStudio({ level, store, award, onBack }) {
-  const lang = useLang();
-  const [open, setOpen] = useState(null);
-  const items = useMemo(() => {
-    const f = WRITING.filter((w) => !level || lvIndex(w.lv) <= lvIndex(level) + 1);
-    return f.length ? f : WRITING;
-  }, [level]);
-  if (open) return <WritingItem item={open} store={store} award={award} onBack={() => setOpen(null)} />;
-  return (
-    <>
-      <ModuleBar title={pick(lang, MODULE_INFO.writing.name, MODULE_INFO.writing.name_en)} sub={pick(lang, MODULE_INFO.writing.sub, MODULE_INFO.writing.sub_en)} onBack={onBack} />
-      <div className="af-substage">
-        <RowList>
-          {items.map((w) => <Row key={w.id} lv={w.lv} name={pick(lang, w.type, w.type_en)} sub={w.exam.map((x) => (x === "GENEL" ? fieldLabel(lang, "genel") : x)).join(", ") + ", " + t(lang, "wr.minWords", { n: w.minWords })} done={!!store.state.done["writing:" + w.id]} onClick={() => setOpen(w)} />)}
-        </RowList>
-      </div>
-    </>
-  );
-}
-function WritingItem({ item, store, award, onBack }) {
-  const lang = useLang();
-  const [text, setText] = useState("");
-  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-  const enough = words >= item.minWords;
-  const [submitted, setSubmitted] = useState(false);
-  const [analysis, setAnalysis] = useState(null);
-  const [aiOut, setAiOut] = useState(null);
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiErr, setAiErr] = useState(null);
-  const apiKey = store.state.settings.apiKey;
-
-  function submit() {
-    if (!enough || submitted) return;
-    setSubmitted(true);
-    store.markDone("writing:" + item.id);
-    store.touchStreak();
-    store.bumpDaily("writing");
-    award(40, true);
-  }
-  function runAnalysis() { setAnalysis(analyzeWriting(text, item, lang)); }
-  async function runAI() {
-    if (!apiKey || aiLoading || words < 5) return;
-    setAiErr(null); setAiOut(null); setAiLoading(true);
-    try {
-      const out = await scoreWithAI({ text, item, apiKey, lang });
-      setAiOut(out);
-    } catch (e) {
-      setAiErr(e.message || t(lang, "ti.evalFail"));
-    } finally { setAiLoading(false); }
-  }
-
-  return (
-    <>
-      <ModuleBar title={pick(lang, item.type, item.type_en)} sub={t(lang, "wr.sub", { lv: item.lv })} onBack={onBack} />
-      <div className="af-substage af-write">
-        <div className="af-write-prompt"><span className="af-write-cap">{t(lang, "wr.task")}</span> {item.prompt}</div>
-        <div className="af-write-tips"><Lightbulb size={13} /> {pick(lang, item.tips, item.tips_en)}</div>
-        <div className="af-write-struct"><span className="af-write-cap">{t(lang, "wr.skeleton")}</span> {pick(lang, item.structure, item.structure_en)}</div>
-        <textarea className="af-write-area" value={text} onChange={(e) => setText(e.target.value)}
-          placeholder={t(lang, "wr.placeholder")} />
-        <div className="af-write-meta">
-          <span className={enough ? "is-ok" : ""}>{t(lang, "wr.wordCount", { w: words, n: item.minWords })}</span>
-          {!submitted ? (
-            <button className="af-q-next" disabled={!enough} onClick={submit}>
-              {enough ? <>{t(lang, "wr.completed")} <Check size={15} /></> : t(lang, "wr.writeMore")}
-            </button>
-          ) : <span className="af-write-done"><Check size={15} /> {t(lang, "wr.done")}</span>}
-        </div>
-
-        <div className="af-score-row">
-          <button className="af-score-btn" disabled={words < 5} onClick={runAnalysis}>
-            <Gauge size={15} /> {t(lang, "wr.autoAnalysis")}
-          </button>
-          {apiKey ? (
-            <button className="af-score-btn is-ai" disabled={words < 5 || aiLoading} onClick={runAI}>
-              <Sparkles size={15} /> {aiLoading ? t(lang, "common.evaluating") : t(lang, "wr.aiEvaluate")}
-            </button>
-          ) : null}
-        </div>
-
-        {analysis ? (
-          <div className="af-analysis">
-            <div className="af-analysis-head">
-              <span className="af-band">~{analysis.band}</span>
-              <span className="af-band-cap">{t(lang, "wr.bandCap")}</span>
-            </div>
-            <div className="af-analysis-grid">
-              <span>{t(lang, "wr.words", { n: analysis.wc })}</span>
-              <span>{t(lang, "wr.sentences", { n: analysis.sc })}</span>
-              <span>{t(lang, "wr.paras", { n: analysis.pc })}</span>
-              <span>{t(lang, "wr.avg", { n: analysis.avgLen })}</span>
-              <span>{t(lang, "wr.linkers", { n: analysis.linkersUsed.length })}</span>
-            </div>
-            <ul className="af-analysis-notes">
-              {analysis.notes.map((n, i) => <li key={i}>{n}</li>)}
-            </ul>
-          </div>
-        ) : null}
-
-        {aiErr ? (
-          <div className="af-ai-err"><AlertTriangle size={14} /> {aiErr}
-            <div className="af-ai-err-hint">{t(lang, "wr.aiErrHint")}</div>
-          </div>
-        ) : null}
-        {aiOut ? <div className="af-ai-out">{aiOut}</div> : null}
-
-        {!apiKey ? (
-          <div className="af-write-note">{t(lang, "wr.note")}</div>
-        ) : null}
-      </div>
-    </>
-  );
-}
 
 
 /* ============================================================
@@ -2156,7 +2044,7 @@ export function ConnectorRoom({ level, store, award, onBack }) {
 /* ============================================================
    TOEFL INTEGRATED  (multi-stage simulator)
    read (3:00) -> listen (lecture TTS) -> respond (write/speak)
-   -> AI 0-30 score (reuses speak / scoreWithAI / analyzeWriting).
+   -> dersin noktalarıyla karşılaştırma; istenirse kendi anahtarıyla AI yorumu.
 ============================================================ */
 // yumuşak geri sayım. Duvar saatine bakar: sekme arkaya atılsa ya da telefon kilitlense de süre akar.
 export function useTimer(totalSec, running) {
@@ -2218,7 +2106,7 @@ function ToeflIntegratedItem({ item, store, award, onBack }) {
   const [err, setErr] = useState(null);
   const [result, setResult] = useState(null);
   const soundOn = store.state.settings.sound;
-  const apiKey = store.state.settings.apiKey;
+  const apiKey = store.state.settings.apiKey, [iste, kutu] = useIzin(store);
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
 
   useEffect(() => () => stopSpeak(), []);
@@ -2242,7 +2130,7 @@ function ToeflIntegratedItem({ item, store, award, onBack }) {
   }
   function goRespond() { stopSpeak(); setPlaying(false); setPhase("respond"); }
 
-  async function evaluate() {
+  async function evaluate(ai) {
     if (evaluating) return;
     const answer = text.trim();
     if (answer.split(/\s+/).filter(Boolean).length < 5) { setErr(t(lang, "ti.needMore")); return; }
@@ -2260,21 +2148,11 @@ function ToeflIntegratedItem({ item, store, award, onBack }) {
           : "\n\nDeğerlendirme: yanıt dersin üç noktasını kapsıyor mu; bunları okuma pasajındaki ilgili iddialarla doğru biçimde ilişkilendiriyor mu; organizasyon ve dil nasıl? Yanıtının EN BAŞINA 'Puan: X/30' biçiminde bir puan yaz, ardından 2–3 satır Türkçe geri bildirim ver."),
     };
     try {
-      let raw, score, offline = false;
-      if (apiKey) {
-        raw = await scoreWithAI({ text: answer, item: aiItem, apiKey, lang });
-        score = extractScore(raw);
-      } else {
-        offline = true;
-        const a = analyzeWriting(answer, { minWords: item.minWords || 150 }, lang);
-        score = Math.max(0, Math.min(30, Math.round((parseFloat(a.band) / 8) * 30)));
-        raw = t(lang, "ti.offlineFeedback") + "\n• " + a.notes.join("\n• ") +
-          "\n\n" + t(lang, "ti.addKey");
-      }
-      setResult({ score, raw, offline });
+      const raw = ai ? await scoreWithAI({ text: answer, item: aiItem, apiKey, lang }) : null, ilk = !store.state.done["toeflint:" + item.id];
+      setResult({ score: raw ? extractScore(raw) : null, raw });
       store.markDone("toeflint:" + item.id);
       store.touchStreak();
-      award(score && score > 0 ? Math.round(score) : 12, true);
+      if (ilk) award(20, true); else award(0, null);
       setPhase("done");
     } catch (e) {
       setErr(e.message || t(lang, "ti.evalFail"));
@@ -2381,22 +2259,20 @@ function ToeflIntegratedItem({ item, store, award, onBack }) {
 
             {(!isSpeaking || spk === "transcript") ? (
               <div className="af-score-row">
-                <button className="af-score-btn is-ai" disabled={evaluating || words < 5} onClick={evaluate}>
-                  <Sparkles size={15} /> {evaluating ? t(lang, "common.evaluating") : t(lang, "common.evaluate")}
-                </button>
-                <span className="af-ti-aimode">{apiKey ? t(lang, "common.aiMode") : t(lang, "common.offlineMode")}</span>
+                <button className="af-q-next" disabled={evaluating || words < 5} onClick={() => evaluate(false)}>{t(lang, "dg.compare")} <ArrowRight size={15} /></button>
+                {apiKey ? <button className="af-ghost" disabled={evaluating || words < 5} onClick={() => iste(() => evaluate(true))}><Sparkles size={15} /> {evaluating ? t(lang, "common.evaluating") : t(lang, "wr.aiEvaluate")}</button> : null}
               </div>
             ) : null}
-            {err ? <div className="af-ai-err"><AlertTriangle size={14} /> {err}</div> : null}
+            {kutu}{err ? <div className="af-ai-err"><AlertTriangle size={14} /> {err}</div> : null}
           </>
         ) : (
-          <div className="af-result">
-            <div className="af-result-cap">{isSpeaking ? t(lang, "ti.speaking") : t(lang, "ti.writing")}</div>
-            <div className="af-result-lv">{result && result.score != null ? result.score + "/30" : "—"}</div>
-            {result && result.offline ? <div className="af-band-cap">{t(lang, "ti.offlineCap")}</div> : <div className="af-band-cap">{t(lang, "ti.aiCap")}</div>}
-            <div className="af-ai-out af-ti-feedback">{result ? result.raw : ""}</div>
+          <div className="ds-a dg">
+            <section className="ds-b"><h2>{t(lang, "yz.yours")}</h2><div className="yz-fr en" lang="en">{text}</div></section>
+            <section className="ds-b"><h2>{t(lang, isSpeaking ? "dg.pointsTalk" : "dg.pointsLec")}</h2><p className="lead">{t(lang, "dg.pointsNote")}</p><OzDenetim l={item.keyPoints.map((x, i) => [x, item.keyPoints_en[i]])} /></section>
+            <section className="ds-b"><h2>{t(lang, "yz.check")}</h2><p className="lead">{t(lang, "yz.checkNote")}</p><Uyarilar l={kontrol(text, { resmi: !isSpeaking })} /></section>
+            {result && result.raw ? <section className="ds-b"><h2>{t(lang, "dg.ai")}{result.score != null ? `: ${result.score}/30` : ""}</h2><div className="yz-aio">{result.raw}</div><p className="fine">{t(lang, "ti.aiCap")}</p></section> : null}
             <SupportEndCard store={store} />
-            <button className="af-q-next af-result-go" onClick={onBack}>{t(lang, "ti.others")} <ArrowRight size={16} /></button>
+            <div className="yz-b"><button className="af-q-next" onClick={onBack}>{t(lang, "ti.others")} <ArrowRight size={16} /></button></div>
           </div>
         )}
       </div>
@@ -2598,7 +2474,7 @@ export function MockRoom({ level, store, onBack }) {
 
 /* ============================================================
    PARAPHRASE  (rewrite with a required structural transform)
-   AI-scored (scoreWithAI) / offline (analyzeWriting). 0–10.
+   Örnekle karşılaştırma ve öz denetim; istenirse kendi anahtarıyla AI yorumu.
 ============================================================ */
 export function ParaphraseRoom({ level, store, award, onBack }) {
   const lang = useLang();
@@ -2628,10 +2504,10 @@ function ParaphraseItem({ item, store, award, onBack }) {
   const [evaluating, setEvaluating] = useState(false);
   const [err, setErr] = useState(null);
   const [result, setResult] = useState(null);
-  const apiKey = store.state.settings.apiKey;
+  const apiKey = store.state.settings.apiKey, [iste, kutu] = useIzin(store);
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
 
-  async function evaluate() {
+  async function evaluate(ai) {
     if (evaluating) return;
     const answer = text.trim();
     if (answer.split(/\s+/).filter(Boolean).length < 3) { setErr(t(lang, "pr.needMore")); return; }
@@ -2646,21 +2522,11 @@ function ParaphraseItem({ item, store, award, onBack }) {
           : "\n\nÖğrencinin yeniden yazımını şu üç ölçüte göre değerlendir: (a) anlamı koruyor mu, (b) istenen yapısal dönüşümü doğru yaptı mı, (c) dilbilgisel olarak doğru mu. Yanıtının EN BAŞINA 'Puan: X/10' yaz, ardından 2–3 satır Türkçe geri bildirim ver ve son satırda 'Örnek: ' ile doğru bir yeniden yazım öner."),
     };
     try {
-      let raw, score, offline = false;
-      if (apiKey) {
-        raw = await scoreWithAI({ text: answer, item: aiItem, apiKey, lang });
-        score = extractScore(raw, 10);
-      } else {
-        offline = true;
-        const a = analyzeWriting(answer, { minWords: 0 }, lang);
-        score = Math.max(0, Math.min(10, Math.round((parseFloat(a.band) / 8) * 10)));
-        raw = t(lang, "ti.offlineFeedback") + "\n• " + a.notes.join("\n• ") +
-          "\n\n" + t(lang, "ti.addKey");
-      }
-      setResult({ score, raw, offline });
+      const raw = ai ? await scoreWithAI({ text: answer, item: aiItem, apiKey, lang }) : null, ilk = !store.state.done["paraphrase:" + item.id];
+      setResult({ score: raw ? extractScore(raw, 10) : null, raw });
       store.markDone("paraphrase:" + item.id);
       store.touchStreak();
-      award(score && score > 0 ? Math.round(score) : 5, true);
+      if (ilk) award(6, true); else award(0, null);
     } catch (e) {
       setErr(e.message || t(lang, "ti.evalFail"));
     } finally { setEvaluating(false); }
@@ -2678,22 +2544,20 @@ function ParaphraseItem({ item, store, award, onBack }) {
               placeholder={t(lang, "pr.ph")} />
             <div className="af-write-meta"><span>{t(lang, "common.words", { n: words })}</span></div>
             <div className="af-score-row">
-              <button className="af-score-btn is-ai" disabled={evaluating || words < 3} onClick={evaluate}>
-                <Sparkles size={15} /> {evaluating ? t(lang, "common.evaluating") : t(lang, "common.evaluate")}
-              </button>
-              <span className="af-ti-aimode">{apiKey ? t(lang, "common.aiMode") : t(lang, "common.offlineMode")}</span>
+              <button className="af-q-next" disabled={evaluating || words < 3} onClick={() => evaluate(false)}>{t(lang, "dg.compare")} <ArrowRight size={15} /></button>
+              {apiKey ? <button className="af-ghost" disabled={evaluating || words < 3} onClick={() => iste(() => evaluate(true))}><Sparkles size={15} /> {evaluating ? t(lang, "common.evaluating") : t(lang, "wr.aiEvaluate")}</button> : null}
             </div>
-            {err ? <div className="af-ai-err"><AlertTriangle size={14} /> {err}</div> : null}
+            {kutu}{err ? <div className="af-ai-err"><AlertTriangle size={14} /> {err}</div> : null}
           </>
         ) : (
-          <div className="af-result">
-            <div className="af-result-cap">{t(lang, "pr.doneCap")}</div>
-            <div className="af-result-lv">{result.score != null ? result.score + "/10" : "—"}</div>
-            <div className="af-band-cap">{result.offline ? t(lang, "ti.offlineCap") : t(lang, "ti.aiCap")}</div>
-            <div className="af-ai-out af-ti-feedback">{result.raw}</div>
-            <div className="af-pp-sample"><span className="af-write-cap">{t(lang, "pr.sample")}</span> {item.sample}</div>
+          <div className="ds-a dg">
+            <section className="ds-b"><h2>{t(lang, "yz.yours")}</h2><div className="yz-fr en" lang="en">{text}</div></section>
+            <section className="ds-b"><h2>{t(lang, "pr.sample")}</h2><div className="yz-fr en" lang="en">{item.sample}</div></section>
+            <section className="ds-b"><h2>{t(lang, "yz.self")}</h2><OzDenetim l={[["Anlam aynı kaldı mı?", "Did the meaning stay the same?"], ["İstenen dönüşümü yaptın mı?", "Did you make the change you were asked for?"]]} /></section>
+            <section className="ds-b"><h2>{t(lang, "yz.check")}</h2><Uyarilar l={kontrol(text)} /></section>
+            {result.raw ? <section className="ds-b"><h2>{t(lang, "dg.ai")}{result.score != null ? `: ${result.score}/10` : ""}</h2><div className="yz-aio">{result.raw}</div><p className="fine">{t(lang, "ti.aiCap")}</p></section> : null}
             <SupportEndCard store={store} />
-            <button className="af-q-next af-result-go" onClick={onBack}>{t(lang, "pr.others")} <ArrowRight size={16} /></button>
+            <div className="yz-b"><button className="af-q-next" onClick={onBack}>{t(lang, "pr.others")} <ArrowRight size={16} /></button></div>
           </div>
         )}
       </div>

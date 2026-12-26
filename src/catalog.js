@@ -1429,6 +1429,11 @@ export const TOEFL_INTEGRATED = [
       "Ders, insan avı iddiasını çürütür: avlanma ana neden olsaydı çok sayıda 'kill site' beklenirdi, ama bu alanlar şaşırtıcı derecede nadir.",
       "Ders, hastalık iddiasını çürütür: tek bir hastalığın tembel hayvandan mamuta, büyük kedilere kadar çok farklı türleri yok etmesi gerekirdi; böyle davranan hastalık neredeyse yok.",
     ],
+    keyPoints_en: [
+      "The lecture rejects the climate claim: the same animals had survived many earlier warm periods, so why would only this one wipe them out?",
+      "The lecture rejects the hunting claim: if hunting had been the main cause, many kill sites would be expected, yet they are surprisingly rare.",
+      "The lecture rejects the disease claim: a single disease would have had to kill very different species, from sloths to mammoths to big cats, and almost no disease behaves like that.",
+    ],
   },
   {
     id: "ti_maya", type: "writing", lv: "C1", topic: "History", minWords: 150,
@@ -1453,6 +1458,11 @@ export const TOEFL_INTEGRATED = [
       "Ders, savaş iddiasını zayıflatır: Maya halkı yüzyıllardır savaşıyordu — şehirler tam da bu dönemde büyüyüp gelişti; uzun süredir yaşanan bir şey ani çöküşün nedeni olamaz.",
       "Ders, çevresel tahribat iddiasını zayıflatır: yeni toprak çalışmaları Maya'nın teraslar ve ormanlık bahçelerle toprağı koruyan becerikli arazi yöneticileri olduğunu gösteriyor.",
     ],
+    keyPoints_en: [
+      "The lecture weakens the drought claim: some cities were abandoned while others nearby, with similar rainfall, went on thriving, which wouldn't be expected if drought were the real cause.",
+      "The lecture weakens the warfare claim: the Maya had been fighting for centuries, including the period when their cities were growing, so it is unlikely to be the cause of a sudden collapse.",
+      "The lecture weakens the environmental claim: recent soil studies show that the Maya were skilled land managers who protected the soil with terraces and forest gardens.",
+    ],
   },
   {
     id: "ti_shuttle", type: "speaking", lv: "B2", topic: "Campus Life", prep: 20, respond: 60,
@@ -1474,12 +1484,17 @@ export const TOEFL_INTEGRATED = [
       "1. neden: 'çok az öğrenci kullanıyor' iddiası yanlış — özellikle sınav dönemlerinde otobüs tıklım tıklım ve öğrenciler gece geç saatte eve dönmek için ona güveniyor.",
       "2. neden: ana yollardan yürümek güvenlik sorunu — kampüs çok büyük; gece tek başına 20 dakika yürümek çoğu öğrenciyi tedirgin ediyor, mekik güvenli dönüş demek.",
     ],
+    keyPoints_en: [
+      "The man disagrees with the plan: he thinks it is a bad decision.",
+      "Reason 1: it isn't true that few students use the shuttle. During exam periods it is packed, and students rely on it to get home late at night.",
+      "Reason 2: walking along the main paths is a safety problem. The campus is huge, and many students don't feel comfortable walking alone for twenty minutes in the dark.",
+    ],
   },
 ];
 
 /* ============================================================
    PARAPHRASE — rewrite a C1 sentence with a required structural
-   transformation. AI-scored (scoreWithAI) / offline (analyzeWriting).
+   transformation. Compared with a sample; optional AI comment.
    Mergeable from content.json (data.paraphrase).
    Schema: { id, lv, source, instruction, sample }
 ============================================================ */

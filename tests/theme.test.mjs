@@ -1,7 +1,7 @@
 /* Renk paleti: yazı ve kontrol kenarları her zeminde okunur mu? (WCAG 2.x kontrast oranı) */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LIGHT, DARK, STAGE, LEVEL_RAMP, LEVEL_INK, PAINT, PAINT_INK } from "../src/theme.js";
+import { LIGHT, DARK, STAGE, LEVEL_RAMP, LEVEL_INK, PAINT, PAINT_INK, CHART } from "../src/theme.js";
 
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -30,6 +30,9 @@ for (const [ad, T, mod] of [["açık", LIGHT, "light"], ["koyu", DARK, "dark"]])
   });
   test(`${ad} tema: seçili, doğru ve yanlış birbirine karışmaz`, () => {
     for (const [a, b] of [["act", "good"], ["act", "bad"], ["good", "bad"]]) assert.ok(dE(T[a], T[b]) >= 15, `${a}–${b}: ΔE ${dE(T[a], T[b]).toFixed(1)}`);
+  });
+  test(`${ad} tema: grafik renkleri yüzeyden ve birbirinden ayrılır`, () => {
+    CHART[mod].forEach((c, i) => { atLeast(3, c, T.panel, `grafik ${i + 1} / panel`); CHART[mod].slice(i + 1).forEach((d, j) => assert.ok(dE(c, d) >= 15, `grafik ${i + 1}–${i + j + 2}: ΔE ${dE(c, d).toFixed(1)}`)); });
   });
   test(`${ad} tema: kobalt sahnedeki yazılar okunur`, () => {
     for (const k of Object.keys(STAGE)) atLeast(4.5, STAGE[k], T.hero, k);

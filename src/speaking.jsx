@@ -14,6 +14,7 @@ import { IELTS_SETS, REPEAT_SETS, INTERVIEWS } from "./speakbank.js";
 import { openMic, micPlan } from "./mic.js";
 import { summarise, coach, RESEARCH, buildLexicon, levelOf, usedPhrases, alignRepeat, speakingBrief, parseBrief, timing } from "./speech.js";
 import { ModuleBar, SupportEndCard, mmss, useTimer } from "./modules.jsx";
+import { useIzin } from "./izin.jsx";
 
 const MODES = {
   full: { icon: ClipboardList, sets: IELTS_SETS, exam: "IELTS", xp: 90 },
@@ -87,17 +88,19 @@ export function SpeakExamRoom({ store, award, onBack, exam }) {
 function Ready({ cfg, setCfg, store, onStart }) {
   const lang = useLang();
   const { settings } = store.state;
-  const text = settings.spkText !== false, show = !!settings.spkShow, voice = settings.spkVoice || "en-GB";
+  const text = settings.spkText === true, show = !!settings.spkShow, voice = settings.spkVoice || "en-GB";
   const plan = micPlan(text);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const { sets } = MODES[cfg.mode];
   const seen = store.state.done || {};
-  async function start() {
+  const [iste, kutu] = useIzin(store, "ses");
+  const start = () => (plan.canText ? iste(() => basla(true), () => basla(false)) : basla(false));
+  async function basla(yaziya) {
     setErr(null); setBusy(true);
     try {
       primeVoice();                                     // ses motorunu kullanıcı dokunuşuyla uyandır (iOS şartı)
-      const mic = await openMic({ transcribe: text, lang: voice });
+      const mic = await openMic({ transcribe: yaziya, lang: voice });
       const fresh = sets.filter((s) => !seen["speakexam:" + cfg.mode + ":" + s.id]);
       const pool = fresh.length ? fresh : sets;
       setCfg({ ...cfg, set: cfg.set || pool[Math.floor(Math.random() * pool.length)] });
@@ -132,7 +135,7 @@ function Ready({ cfg, setCfg, store, onStart }) {
         </div>
       </div>
       {!plan.any ? <p className="sx-warn"><AlertTriangle size={15} /> {t(lang, "sx.e.browser")}</p> : null}
-      {err ? <p className="sx-warn"><AlertTriangle size={15} /> {t(lang, err)}</p> : null}
+      {err ? <p className="sx-warn"><AlertTriangle size={15} /> {t(lang, err)}</p> : null}{kutu}
       <button className="af-q-next sx-go" disabled={busy || !plan.any} onClick={start}><Mic size={17} /> {busy ? t(lang, "sx.opening") : t(lang, "sx.start")}</button>
     </div>
   );
@@ -595,7 +598,7 @@ function Examiner({ sum, mode, store }) {
   const { apiKey } = store.state.settings;
   const [state, setState] = useState({ k: "idle" });       // idle | busy | done | err
   const [copied, setCopied] = useState(false);
-  const [manual, setManual] = useState("");
+  const [manual, setManual] = useState(""), [iste, kutu] = useIzin(store);
   async function run() {
     setState({ k: "busy" });
     try {
@@ -625,9 +628,9 @@ function Examiner({ sum, mode, store }) {
       ) : <div className="af-ai-out">{state.raw}</div>) : null}
       {state.k === "err" ? <p className="sx-warn"><AlertTriangle size={15} /> {state.m}</p> : null}
       <div className="af-result-row is-left">
-        {apiKey && state.k !== "done" ? <button className="af-q-next" disabled={state.k === "busy"} onClick={run}><Sparkles size={15} /> {t(lang, state.k === "busy" ? "common.evaluating" : "sx.aiRun")}</button> : null}
+        {apiKey && state.k !== "done" ? <button className="af-q-next" disabled={state.k === "busy"} onClick={() => iste(run)}><Sparkles size={15} /> {t(lang, state.k === "busy" ? "common.evaluating" : "sx.aiRun")}</button> : null}
         <button className={apiKey ? "af-ghost" : "af-q-next"} onClick={copy}>{copied ? <Check size={15} /> : <Copy size={15} />} {t(lang, copied ? "sx.copied" : "sx.copy")}</button>
-      </div>
+      </div>{kutu}
       {manual ? <textarea className="af-notes" readOnly value={manual} onFocus={(e) => e.target.select()} /> : null}
     </section>
   );

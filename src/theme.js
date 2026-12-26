@@ -61,10 +61,18 @@ export const PAINT = {
 };
 export const PAINT_INK = "#101E4B";
 
+/* Grafik çizgileri ve sütunları: her veri dizisi sırayla bir renk alır. Beşi de renk körlüğü ve
+   zemin kontrastı için hesaplanıp denetlendi; yine de renk tek başına kalmaz, çizgi biçimi ya da etiket eşlik eder. */
+export const CHART = {
+  light: ["#2456C9", "#D95F02", "#009E9A", "#9C2C77", "#8B5CF6"],
+  dark: ["#579BFE", "#E16C10", "#04B5A7", "#B93AA5", "#635CE5"],
+};
+
 const vars = (o) => Object.entries(o).map(([k, v]) => `--${k}:${v};`).join("");
 const ramp = (m) => LEVEL_RAMP[m].map((c, i) => `--cv${i + 1}:${c};--ci${i + 1}:${LEVEL_INK[m][i]};`).join("");
 const paint = (m) => Object.entries(PAINT[m]).map(([k, v]) => `--p-${k}:${v};`).join("");
-export const themeVars = (m) => vars(m === "light" ? LIGHT : DARK) + ramp(m) + paint(m);
+const chart = (m) => CHART[m].map((c, i) => `--g${i + 1}:${c};`).join("");
+export const themeVars = (m) => vars(m === "light" ? LIGHT : DARK) + ramp(m) + paint(m) + chart(m);
 export const stageVars = vars(STAGE) + vars(PLATE);
 
 /* Kitap kapakları: her biri küçük bir çini pano. Kapak bir nesnedir, açık ve koyu temada aynı kalır.

@@ -41,7 +41,7 @@ export const BICIM = {
   IELTS: {
     ad: "IELTS Academic", surum: "ielts.org, 2026", n: 40, dk: 60, sik: 4,
     kaynak: [["IELTS Academic Reading", "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"], ["IELTS Academic, ayrıntılı biçim", "https://ielts.org/organisations/ielts-for-organisations/test-types/ielts-academic-test/academic-test-format-in-detail"]],
-    not: ["Reading: 3 bölüm, 40 soru, 60 dakika. Aşağıdakiler ielts.org'un saydığı soru türleridir; “cümle yerleştirme” bu listede yoktur.", "Reading: 3 sections, 40 questions, 60 minutes. These are the question types listed on ielts.org; sentence insertion isn't one of them."],
+    not: ["Reading: 3 bölüm, 40 soru, 60 dakika. Okuma başlıkları ielts.org'un saydığı soru türleridir; “cümle yerleştirme” bu listede yoktur. Writing 60, Speaking 11–14 dakikadır.", "Reading: 3 sections, 40 questions, 60 minutes. The reading headings are the question types listed on ielts.org; sentence insertion isn't one of them. Writing takes 60 minutes and Speaking 11–14."],
     b: [
       { tur: "tfng", ad: ["True / False / Not Given", "True / False / Not Given"], is: ["Bilgiyi metinle karşılaştır", "Check information against the text"] },
       { tur: "ynng", ad: ["Yes / No / Not Given", "Yes / No / Not Given"], is: ["Yazarın görüşünü ayır", "Tell the writer's views apart"] },
@@ -52,6 +52,9 @@ export const BICIM = {
       { tur: "doldur", ad: ["Cümle, özet ve not tamamlama", "Sentence, summary and note completion"], is: ["Boşluğu metindeki kelimeyle doldur", "Fill the gap with words from the text"] },
       { tur: "kisa", ad: ["Kısa cevap", "Short-answer questions"], is: ["En çok üç kelimeyle cevapla", "Answer in up to three words"] },
       { tur: "secme", ad: ["Çoktan seçme", "Multiple choice"], is: ["Dört seçenekten doğru olanı bul", "Choose from four options"] },
+      { tur: "@gorev1", ad: ["Writing Task 1", "Writing Task 1"], is: ["Grafik, tablo, süreç ya da haritayı 20 dakikada özetle", "Summarise a chart, table, process or map in 20 minutes"], git: ["writing", { grup: "ielts" }] },
+      { tur: "@gorev2", ad: ["Writing Task 2", "Writing Task 2"], is: ["40 dakikada en az 250 kelimelik tartışma yazısı", "An essay of at least 250 words in 40 minutes"], git: ["writing", { grup: "ielts" }] },
+      { tur: "@konusma", ad: ["Speaking", "Speaking"], is: ["Üç bölüm, 11–14 dakika", "Three parts, 11–14 minutes"], git: ["speakexam", { exam: "IELTS" }] },
     ],
   },
   TOEFL: {

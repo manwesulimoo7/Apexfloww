@@ -62,7 +62,7 @@ function defaultState() {
     taslak: {},              // yazma taslakları: görev id -> [{ t, m, w }]
     bildirim: [],            // kullanıcının bildirdiği soru kimlikleri
     daily: { date: null, vocab: 0, xp: 0, grammar: 0, listening: 0, writing: 0 },
-    settings: { sound: true, rate: 0.95, apiKey: "", theme: "auto", contentUrl: "", lang: "tr" },
+    settings: { sound: true, rate: 0.95, apiKey: "", aiIzin: false, theme: "auto", contentUrl: "", lang: "tr" },
   };
 }
 
@@ -526,79 +526,9 @@ export function useStore() {
 }
 
 /* ============================================================
-   WRITING FEEDBACK
-   1) analyzeWriting — fully offline heuristic (works for everyone)
-   2) scoreWithAI — optional, uses the user's OWN Anthropic key
+   YAPAY ZEKÂ YORUMU — isteğe bağlı; kullanıcının KENDİ Anthropic anahtarı
+   ve açık izniyle (izin.jsx). İnternetsiz denetim yazi.js'te.
 ============================================================ */
-const LINKERS = [
-  "however", "moreover", "therefore", "for example", "for instance", "in addition",
-  "on the other hand", "on the one hand", "firstly", "secondly", "finally",
-  "in conclusion", "although", "whereas", "furthermore", "nevertheless", "despite",
-  "while", "because", "such as", "overall", "in contrast", "as a result", "admittedly",
-];
-const STOP = new Set(
-  "the a an and or but of to in on at for with is are was were be been being this that these those it its as by from have has had will would can could should about into than then so very more most much many".split(" ")
-);
-
-export function analyzeWriting(text, item, lang = "tr") {
-  const en = lang === "en";
-  const clean = (text || "").trim();
-  const words = clean ? clean.split(/\s+/) : [];
-  const wc = words.length;
-  const sentences = clean ? clean.split(/[.!?]+/).map((x) => x.trim()).filter(Boolean) : [];
-  const sc = sentences.length;
-  const paras = clean ? clean.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean) : [];
-  const pc = paras.length || (clean ? 1 : 0);
-  const avgLen = sc ? Math.round((wc / sc) * 10) / 10 : 0;
-  const longSentences = sentences.filter((s) => s.split(/\s+/).length > 40).length;
-  const lower = " " + clean.toLowerCase().replace(/\s+/g, " ") + " ";
-  const linkersUsed = LINKERS.filter((l) => lower.includes(" " + l + " ") || lower.includes(" " + l + ","));
-  const freq = {};
-  for (const w of words) {
-    const k = w.toLowerCase().replace(/[^a-zçğıiöşü]/gi, "");
-    if (k.length > 4 && !STOP.has(k)) freq[k] = (freq[k] || 0) + 1;
-  }
-  const repeats = Object.entries(freq).filter(([, n]) => n >= 4)
-    .sort((a, b) => b[1] - a[1]).slice(0, 5).map(([w, n]) => ({ w, n }));
-  const minW = (item && item.minWords) || 0;
-
-  let score = 5;
-  if (minW && wc >= minW) score += 1;
-  if (minW && wc < minW * 0.7) score -= 1;
-  if (pc >= 3) score += 0.5;
-  if (pc <= 1 && wc > 80) score -= 0.5;
-  if (linkersUsed.length >= 4) score += 1; else if (linkersUsed.length <= 1) score -= 0.5;
-  if (avgLen >= 12 && avgLen <= 24) score += 0.5;
-  if (longSentences >= 2) score -= 0.5;
-  if (repeats.length >= 2) score -= 0.5;
-  score = Math.max(4, Math.min(8, score));
-  const band = score.toFixed(1);
-
-  const notes = [];
-  if (minW && wc < minW) notes.push(en
-    ? `Target ${minW} words; currently ${wc}. Add about ${minW - wc} more — falling short loses marks in the exam.`
-    : `Hedef ${minW} kelime; şu an ${wc}. Yaklaşık ${minW - wc} kelime daha ekle — eksik uzunluk sınavda puan kırar.`);
-  if (pc <= 1 && wc > 80) notes.push(en
-    ? "The text looks like a single paragraph. Split ideas into separate paragraphs (intro / body / conclusion)."
-    : "Metin tek paragraf görünüyor. Fikirleri ayrı paragraflara böl (giriş / gövde / sonuç).");
-  if (linkersUsed.length <= 2) notes.push(en
-    ? "Low linker variety. Add transitions like however, moreover, on the other hand, for example."
-    : "Bağlaç çeşitliliği düşük. however, moreover, on the other hand, for example gibi geçişler ekle.");
-  if (longSentences >= 2) notes.push(en
-    ? "There are very long sentences (40+ words). Split some of them; excessive length hurts clarity."
-    : "Çok uzun cümleler var (40+ kelime). Bazılarını böl; aşırı uzunluk netliği düşürür.");
-  if (repeats.length) notes.push(en
-    ? "Frequently repeated words: " + repeats.map((r) => r.w).join(", ") + ". Vary them with synonyms."
-    : "Sık tekrarlanan kelimeler: " + repeats.map((r) => r.w).join(", ") + ". Eşanlamlılarla çeşitlendir.");
-  if (avgLen && avgLen < 8) notes.push(en
-    ? "Sentences are very short/simple. Combine some with linkers to show structural variety."
-    : "Cümleler çok kısa/basit. Bazılarını bağlaçlarla birleştirip yapı çeşitliliği göster.");
-  if (!notes.length) notes.push(en
-    ? "The basics look good. Now focus on depth of content and quality of examples."
-    : "Temel ölçütler iyi görünüyor. Artık içerik derinliğine ve örnek kalitesine odaklan.");
-  return { wc, sc, pc, avgLen, longSentences, linkersUsed, repeats, band, notes, minW };
-}
-
 /* Model zinciri: ilki çalışmazsa (ad emekli olduysa / parametre reddedildiyse) sıradaki denenir.
    Yeni modeller cevaptan önce düşünür ve bu da max_tokens'tan yer: `pad` o payı ekler. */
 export const AI_CHAIN = [
@@ -645,6 +575,12 @@ export async function scoreWithAI({ text, item, apiKey, lang = "tr" }) {
     const system = lang === "en"
       ? "You are an experienced " + exam + " examiner. Follow the output format requested in the task exactly. Write feedback in ENGLISH, brief and concrete."
       : "Sen deneyimli bir " + exam + " değerlendiricisisin. Görevde istenen çıktı biçimine aynen uy. Geri bildirimi TÜRKÇE, kısa ve somut yaz.";
+    return askClaude({ system, user, apiKey });
+  }
+  if (!isToefl && !isIelts) {
+    const system = lang === "en"
+      ? "You are a patient English teacher. Do not give a score, a band or a CEFR level. Write in ENGLISH, briefly and concretely, with exactly these headings:\n1) Does it do what the task asks?\n2) Is it easy to follow?\n3) 3 concrete fixes (wrong → right)\n4) One thing done well\n5) One suggestion for next time"
+      : "Sen sabırlı bir İngilizce öğretmenisin. Puan, band ya da düzey verme. Açıklamaları TÜRKÇE yaz, kısa ve somut ol; düzeltmelerde İngilizce yanlış → doğru kullan. Tam olarak şu başlıklarla yanıtla:\n1) Görev isteneni yapıyor mu?\n2) Kolay okunuyor mu?\n3) 3 somut düzeltme (yanlış → doğru)\n4) İyi yapılan bir şey\n5) Sonraki sefer için bir öneri";
     return askClaude({ system, user, apiKey });
   }
   const scale = isToefl && !isIelts ? "0-5 (TOEFL iBT 2026 yazma rubriği)" : "0-9 (IELTS band)";
