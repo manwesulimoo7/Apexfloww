@@ -3,7 +3,7 @@
 ============================================================ */
 import { useState, useEffect, useRef, useCallback } from "react";
 import { DAL, HAM } from "./kaynak.js";
-import { cevapYaz, yanlisYaz, yanlisYokla, dersYaz } from "./ogren.js";
+import { cevapYaz, yanlisYaz, yanlisYokla, dersYaz, gunNo } from "./ogren.js";
 import { UNVAN_XP, VOCAB, LISTENING, ARTICLES, CLOZE, RESTATE, ODDOUT, DIALOGUE, PARACOMP, TRANSLATE, TOEFL_INTEGRATED, PARAPHRASE, ERRORHUNT, GRAMMAR, WRITING, ACLOZE, ODDXRAY, CONNECTOR, lvIndex } from "./catalog.js";
 
 // === DESTEK LİNKİ (Lemon Squeezy checkout) ===
@@ -46,7 +46,8 @@ function defaultState() {
     kitap: {},               // kitapId -> { c: bölüm, p: paragraf, ok: [biten bölümler], t }
     okunan: 0,               // bitirilen bölümlerdeki toplam kelime
     kart: {},                // sözlükten/kitaptan eklenen, hazır destede olmayan kelimeler: id -> kelime kaydı
-    baglam: {},              // kelime id -> { ex, src }: kelimeyi hangi cümlede yakaladın
+    baglam: {},              // kelime id -> { ex, src, g: gün }: kelimeyi hangi cümlede yakaladın
+    kopru: {},               // kelime id -> gün: kitapta yakalanan kelime sınav cümlesinde görüldü
     cumle: { at: {}, n: 0, ok: 0 },   // cümle bankasında düzey başına sıra, çözülen, doğru
     yanlis: {},              // Yanlış Defteri: anahtar -> { q, o, a, e, en, c, k, n, r, due }
     deneme: { runs: [], open: null }, // tam denemeler: sonuçlar ve yarım kalan sınav
@@ -88,7 +89,7 @@ function loadState() {
       topicStats: parsed.topicStats || {},
       weeklyLog: parsed.weeklyLog || {},
       speaking: { runs: parsed.speaking && Array.isArray(parsed.speaking.runs) ? parsed.speaking.runs : [] },
-      kitap: parsed.kitap || {}, okunan: parsed.okunan || 0, silinen: parsed.silinen || 0, kart: parsed.kart || {}, baglam: parsed.baglam || {}, yanlis: parsed.yanlis || {},
+      kitap: parsed.kitap || {}, okunan: parsed.okunan || 0, silinen: parsed.silinen || 0, kart: parsed.kart || {}, baglam: parsed.baglam || {}, kopru: parsed.kopru || {}, yanlis: parsed.yanlis || {},
       cumle: { ...defaultState().cumle, ...(parsed.cumle || {}) },
       deneme: { runs: parsed.deneme && Array.isArray(parsed.deneme.runs) ? parsed.deneme.runs : [], open: (parsed.deneme && parsed.deneme.open) || null },
       plan: parsed.plan || null, sonKelime: Array.isArray(parsed.sonKelime) ? parsed.sonKelime : [],
@@ -471,7 +472,7 @@ export function useStore() {
     update((s) => ({ ...s,
       kart: kart ? { ...(s.kart || {}), [id]: kart } : s.kart,
       srs: cardOf(s.srs, v || kart) ? s.srs : { ...s.srs, [id]: newCard() },
-      baglam: baglam && baglam.ex ? { ...(s.baglam || {}), [id]: baglam } : s.baglam }));
+      baglam: baglam && baglam.ex ? { ...(s.baglam || {}), [id]: { ...baglam, g: gunNo() } } : s.baglam }));
   }, [update]);
   const addSentences = useCallback((lv, adim, n, ok) => update((s) => {
     const c = s.cumle || { at: {}, n: 0, ok: 0 }, r = rollDaily(s);

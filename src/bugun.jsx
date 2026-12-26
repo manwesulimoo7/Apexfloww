@@ -21,6 +21,7 @@ import { Metin, Sozlukce, kanitaKay } from "./metin.jsx";
 import { Calisma, Geri, Ikili, Bicim, kisaSoru, verilenMetin } from "./calis.jsx";
 import { okumaListe, becAdi } from "./okuma.jsx";
 import { paketListe } from "./paket.jsx";
+import { UcluCalis, KopruCalis, KopruSeridi, KelimeEk, dosyaListe, ucluListe } from "./dosya.jsx";
 import { soruGetir, useKanit, Ust } from "./defter.jsx";
 import { sinavAdi, bugunku, denemeVar, kodAdi } from "./program.jsx";
 import { gunIsleri } from "./plan.js";
@@ -31,10 +32,10 @@ const anaAdim = (p) => p.adimlar.find((x) => x.s === "ana");
 export function isBasligi(p, lang) {
   if (p.kod === "tani") return t(lang, "gu.tani");
   const a = anaAdim(p); if (p.kod[0] === "p") return pick(lang, ...turAdi(p.sinav, p.kod.slice(2)));
-  if (a.r === "konusma") return t(lang, "gu.konusma"); if (a.r === "dinleme") return t(lang, "gu.a_dinleme"); if (a.r === "okuma") return t(lang, "gu.okuma"); return pick(lang, a.tr, a.ad);
+  if (a.r === "konusma") return t(lang, "gu.konusma"); if (a.r === "dinleme") return t(lang, "gu.a_dinleme"); if (a.r === "okuma") return t(lang, "gu.okuma"); if (a.r === "dosya") return a.ad; return pick(lang, a.tr, a.ad);
 }
-const anaTur = (a) => (a.r === "ders" ? "ders" : a.r === "yazma" ? "yazma" : a.r === "konusma" ? "konusma" : a.r === "dinleme" ? "dinleme" : a.n ? "metin" : "cumle");
-const adimAd = (a, lang) => (a.s === "tani" ? kodAdi([a.sinav, a.kod], lang) : t(lang, a.s === "ana" ? "gu.a_" + anaTur(a) : a.s === "coz" ? "gu.s_coz" : a.s === "tekrar" ? "gu.s_tekrar" : "gu.s_uyg"));
+const anaTur = (a) => (a.r === "ders" ? "ders" : a.r === "yazma" ? "yazma" : a.r === "konusma" ? "konusma" : a.r === "dinleme" ? "dinleme" : a.r === "dosya" ? "dosya" : a.n ? "metin" : "cumle");
+const adimAd = (a, lang) => (a.s === "tani" ? kodAdi([a.sinav, a.kod], lang) : t(lang, a.s === "ana" ? "gu.a_" + anaTur(a) : a.s === "coz" ? "gu.s_coz" : a.s === "tekrar" ? "gu.s_tekrar" : a.s === "kopru" ? "gu.s_kopru" : "gu.s_uyg"));
 const taniSoru = (p) => p.adimlar.reduce((x, y) => x + y.js.length, 0);
 function altSatir(p, lang) {
   if (p.kod === "tani") return t(lang, "gu.alt_tani", { e: sinavAdi(p.sinav, lang), n: taniSoru(p), t: p.adimlar.length });
@@ -47,6 +48,7 @@ export function nedenYaz(p, B, lang, lv) {
   const x = p.neden, tur = p.kod.slice(2), a = anaAdim(p); if (x.k === "tani") return t(lang, "gu.n_tani");
   if (x.k === "taniSon") return t(lang, "gu.n_taniSon", { y: x.y, n: x.n });
   if (x.k === "zayif") return t(lang, "gu.n_zayif", { b: becAd(B, x.b, lang), y: x.y, n: x.n });
+  if (x.k === "ilk" && a.r === "dosya") return t(lang, "gu.n_ilkDosya");
   if (x.k === "ilk") { const b = p.kod[0] === "p" ? turNo(p.sinav, tur) : null; return b ? t(lang, "gu.n_ilkNo", { n: b[1] - b[0] + 1, a: b[0], b: b[1] }) : t(lang, p.sinav === "GENEL" ? "gu.n_ilkGenel" : "gu.n_ilk", { e: sinavAdi(p.sinav, lang), lv: a.lv || lv }); }
   if (x.k === "ara") return t(lang, x.g === 0 ? "gu.n_araBugun" : x.g === 1 ? "gu.n_araDun" : "gu.n_ara", { g: x.g }) + (x.n ? " " + t(lang, "gu.n_araSonuc", { n: x.n, d: x.d }) : "");
   return t(lang, "gu.n_" + x.k, { lv: x.k === "temel" ? lv : a.lv || lv, e: sinavAdi(p.hedef, lang) });
@@ -114,9 +116,9 @@ export function BugunOdasi({ store, go, award, onBack }) {
       {bas([sinavAdi(acik.sinav, lang), isBasligi(acik, lang)].join(", "))}
       <div className="gu-k"><Karolar adimlar={acik.adimlar} at={acik.adim} /></div>
       <div key={acik.adim}>
-        {a.s === "tekrar" ? (a.tip === "yanlis" ? <TekrarYanlis {...ortak} /> : <TekrarKelime {...ortak} />)
+        {a.s === "kopru" ? <KopruAdim {...ortak} /> : a.s === "tekrar" ? (a.tip === "yanlis" ? <TekrarYanlis {...ortak} /> : <TekrarKelime {...ortak} />)
           : a.s === "coz" ? (anaAdim(acik).r === "dinleme" ? <DinleCoz {...ortak} ana={anaAdim(acik)} /> : <Coz {...ortak} ana={anaAdim(acik)} yaz={yaz} />)
-            : a.r === "dinleme" ? <DinleAdim {...ortak} /> : a.js ? <Malzeme {...ortak} /> : <Disarida {...ortak} />}
+            : a.r === "dinleme" ? <DinleAdim {...ortak} /> : a.r === "dosya" ? <DosyaAdim {...ortak} /> : a.js ? <Malzeme {...ortak} /> : <Disarida {...ortak} />}
       </div>
       <p className="gu-x"><button className="lnk" onClick={() => { if (tani) store.setAlan("basla", (b) => ({ ...b, tani: 0 })); store.setAlan("oturum", (o) => ({ ...kayitOku({ oturum: o }), acik: null })); }}>{t(lang, tani ? "gu.taniGec" : "gu.drop")}</button></p>
     </>
@@ -140,7 +142,7 @@ function TekrarYanlis({ a, store, award, go, ileri, cevap, acik, sonEtiket }) {
       ust={(e) => <Ust e={e} kn={kn} store={store} go={go} lang={lang} />} /></div>;
 }
 /* ya da vakti gelen kelimeler */
-function TekrarKelime({ a, store, ileri, sonEtiket }) {
+function TekrarKelime({ a, store, award, ileri, sonEtiket }) {
   const lang = useLang(), ids = useRef(null), [i, setI] = useState(0), [ac, setAc] = useState(false);
   if (!ids.current) ids.current = buildVocabSession(store.state.srs, VOCAB, store.state.level || "A1", { size: a.n, maxNew: 0 }).ids;
   const kart = VOCAB.find((v) => v.id === ids.current[i]);
@@ -150,9 +152,25 @@ function TekrarKelime({ a, store, ileri, sonEtiket }) {
   return <div className="af-substage"><Bas h={t(lang, "gu.kelimeH", { n: ids.current.length })} p={t(lang, "gu.kelimeP")} />
     <div className="af-srs"><p className="af-q-prog">{t(lang, "cl2.of", { a: i + 1, b: ids.current.length })}</p><div className="af-srs-word">{kart.w} <Say text={kart.w} /></div>
       {!ac ? <button className="af-srs-reveal" onClick={() => setAc(true)}><Eye size={15} /> {t(lang, "vr.reveal")}</button> : <>
-        <div className="af-srs-back"><div className="af-srs-tr">{kart.tr}</div><div className="af-srs-ex">“{(bag && bag.ex) || kart.ex}”</div></div>
+        <div className="af-srs-back"><div className="af-srs-tr">{kart.tr}</div><div className="af-srs-ex">“{(bag && bag.ex) || kart.ex}”</div><KelimeEk key={kart.id} kart={kart} store={store} award={award} /></div>
         <div className="af-srs-grades"><button className="af-srs-grade is-again" onClick={() => not("again")}>{t(lang, "vr.again")}</button><button className="af-srs-grade is-good" onClick={() => not("good")}>{t(lang, "vr.good")}</button><button className="af-srs-grade is-easy" onClick={() => not("easy")}>{t(lang, "vr.easy")}</button></div></>}
     </div><p className="fine">{i + 1 >= ids.current.length ? sonEtiket : null}</p></div>;
+}
+
+/* kitapta yakalanan kelimeler sınav cümlesinde: oturum yarıda kalırsa yalnız görülmemiş olanlar sorulur */
+function KopruAdim({ a, store, go, award, ileri, sonEtiket }) {
+  const lang = useLang(), l = useRef(null);
+  if (!l.current) l.current = a.ids.filter((id) => !(store.state.kopru || {})[id]).map((id) => ({ id, v: VOCAB.find((v) => v.id === id), ...((store.state.baglam || {})[id] || {}) })).filter((x) => x.v);
+  useEffect(() => { if (!l.current.length) ileri(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return l.current.length ? <div className="af-substage"><Bas h={t(lang, "gu.kopruH", { n: l.current.length })} p={t(lang, "kp.lead")} /><KopruCalis l={l.current} store={store} go={go} award={award} onBitti={() => ileri()} sonEtiket={sonEtiket} /></div> : null;
+}
+/* üç kelimenin dosyası ve karışık görevler */
+function DosyaAdim({ a, acik, store, go, award, B, cevap, ileri, sonEtiket }) {
+  const lang = useLang(), { yuk, m, hepsi } = useMalzeme(a, B), liste = useRef(null);
+  if (hepsi && !liste.current) liste.current = ucluListe(hepsi, a.js, (e) => !!acik.c[e.k]);
+  useEffect(() => { if (liste.current && !liste.current.length) ileri(); }, [!!hepsi]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!m || !liste.current.length) return <Loading err={yuk.err} retry={yuk.retry}>{t(lang, "kd.loading")}</Loading>;
+  return <UcluCalis s={m} liste={liste.current} coz={liste.current.length < a.js.length} store={store} go={go} award={award} sonEtiket={sonEtiket} onSoru={(e, c) => { if (c) cevap(e.k, c.ok, c.v); }} onBitti={(s) => { for (const x of s) store.recordStat("Kelime dosyası", x.ok); store.markDone("dosya:" + m.id); ileri(); }} />;
 }
 
 /* "sınavını tanı" adımının başlığı: türün adı, öğrencinin ne yapacağı ve sınavdaki yeri */
@@ -161,7 +179,7 @@ function TaniBas({ a }) {
   return <Bas h={kodAdi([a.sinav, a.kod], lang)} p={b ? pick(lang, ...b.is) + "." : null} not={n ? t(lang, "gu.taniYer", { n, a: b.no[0], b: b.no[1] }) : null} />;
 }
 /* malzemeyi yükle ve soru listesine çevir */
-const useMalzeme = (a, B) => { const yuk = useLoad(() => loadBirim(a.r, a.f, a.id), [a.id]), hepsi = useMemo(() => (!yuk.v ? null : a.r === "okuma" ? okumaListe(yuk.v, B) : a.r === "dinleme" ? dinleListe(yuk.v, B) : paketListe(a.f, yuk.v)), [yuk.v, B]); return { yuk, m: yuk.v, hepsi }; }; // eslint-disable-line react-hooks/exhaustive-deps
+const useMalzeme = (a, B) => { const yuk = useLoad(() => loadBirim(a.r, a.f, a.id), [a.id]), hepsi = useMemo(() => (!yuk.v ? null : a.r === "okuma" ? okumaListe(yuk.v, B) : a.r === "dinleme" ? dinleListe(yuk.v, B) : a.r === "dosya" ? dosyaListe(a.f, yuk.v) : paketListe(a.f, yuk.v)), [yuk.v, B]); return { yuk, m: yuk.v, hepsi }; }; // eslint-disable-line react-hooks/exhaustive-deps
 /* 2. ve 4. adım: yeni metin ya da yeni cümleler */
 function Malzeme({ a, acik, store, go, award, B, cevap, ileri, sonEtiket }) {
   const lang = useLang(), { state } = store, { yuk, m, hepsi } = useMalzeme(a, B), liste = useRef(null), [yan, setYan] = useState("sol"), [kanit, setKanit] = useState([]), kutu = useRef(null);
@@ -272,7 +290,7 @@ export function OturumSeridi({ store, go }) {
 }
 
 /* ---------- sonuç: ne gelişti, nerede yanıldın, yarın ne var ---------- */
-const SONRA = { okuma: ["articles", "gu.toText"], dinleme: ["listening", "gu.toPiece"], paket: ["tur", "tu.types"] };
+const SONRA = { okuma: ["articles", "gu.toText"], dinleme: ["listening", "gu.toPiece"], paket: ["tur", "tu.types"], dosya: ["dosya", "kd.title"] };
 function Son({ acik, K, store, go, onBack }) {
   const lang = useLang(), { state } = store, ana = anaAdim(acik), uyg = acik.adimlar.find((x) => x.s === "uyg"), r = adimSonuc(acik, ana), y = uyg ? adimSonuc(acik, uyg) : [], tk = acik.adimlar.find((x) => x.s === "tekrar"), duz = tk && tk.ks ? tk.ks.filter((k) => acik.c[k] && acik.c[k][0]).length : 0;
   const d = r.filter((x) => x.ok).length, yd = y.filter((x) => x.ok).length, yarin = useMemo(() => (K ? oturumPlani(state, K, { now: Date.now() + GUN }) : null), [K, state.oturum]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -287,8 +305,9 @@ function Son({ acik, K, store, go, onBack }) {
       </ul>
       {yarin ? <section className="on"><p className="on-c">{t(lang, "gu.tomorrow")}</p><h2>{isBasligi(yarin, lang)}</h2><p className="on-m">{altSatir(yarin, lang)}</p><p className="on-n"><Target size={16} /> {nedenYaz(yarin, B, lang, state.level)}</p></section> : null}
       {m && m.w && m.w.length ? <Sozlukce w={m.w} p={m.p || m.ses.map((x) => x[1])} lv={m.lv} store={store} kaynak={(ana.r === "okuma" ? "ok:" : ana.r === "dinleme" ? "dl:" : "pk:") + m.id} baslik={t(lang, ana.r === "dinleme" ? "dy.wordsAfter" : "gu.words")} /> : null}
+      <KopruSeridi store={store} go={go} />
       <SupportEndCard store={store} />
-      <div className="af-result-row is-left"><button className="af-q-next" onClick={onBack}>{t(lang, "common.backCatalog")} <ArrowRight size={16} /></button>{SONRA[ana.r] ? <button className="af-ghost" onClick={() => (ana.r === "paket" ? go("tur", { exam: acik.sinav }) : go(SONRA[ana.r][0], { id: ana.id, lv: ana.lv }))}>{t(lang, SONRA[ana.r][1])}</button> : null}</div>
+      <div className="af-result-row is-left"><button className="af-q-next" onClick={onBack}>{t(lang, "common.backCatalog")} <ArrowRight size={16} /></button>{SONRA[ana.r] ? <button className="af-ghost" onClick={() => (ana.r === "paket" ? go("tur", { exam: acik.sinav }) : ana.r === "dosya" ? go("dosya", {}) : go(SONRA[ana.r][0], { id: ana.id, lv: ana.lv }))}>{t(lang, SONRA[ana.r][1])}</button> : null}</div>
     </div>
   );
 }

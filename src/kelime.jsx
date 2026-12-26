@@ -7,8 +7,10 @@ import React, { useState, useEffect, useRef } from "react";
 import { Volume2, Plus, Check, X, BookOpen, ArrowUpRight, ChevronDown } from "lucide-react";
 import { lvIndex } from "./catalog.js";
 import { speak, stopSpeak, cardOf } from "./lib.js";
-import { useLang, t } from "./i18n.js";
-import { loadDict, dictNow, findAll, loadEntry, loadLibrary } from "./kaynak.js";
+import { useLang, t, pick } from "./i18n.js";
+import { loadDict, dictNow, findAll, loadEntry, loadLibrary, loadKopru } from "./kaynak.js";
+import { gunNo } from "./ogren.js";
+import { kitaptanMi, tekTirnak } from "./kopru.js";
 import { vocabOf } from "./soru.js";
 import { lvCls } from "./modules.jsx";
 
@@ -55,13 +57,29 @@ const mark = (text, w) => {   // örnekte kelimenin kendisini belirginleştir
   return text.split(/([A-Za-z]+(?:['’][A-Za-z]+)?)/).map((x, i) => (i % 2 && x.toLowerCase().startsWith(k) ? <b key={i}>{x}</b> : x));
 };
 
+/* aynı kelime iki yerde: kitaptaki cümlesi ve sınav düzeyindeki cümle. r: elle yazılmış anlam ayrımı [romanda tr, en, makalede tr, en].
+   Romandaki anlam genel bir bilgidir; öğrencinin yakaladığı cümlede hangi anlamın olduğunu bilemeyiz, o yüzden karar ona bırakılır. */
+export function Ayrim({ w, kitap, sinav, r }) {
+  const lang = useLang();
+  return (
+    <>
+      <div className="ay">
+        <div><h4>{t(lang, kitap ? "kp.inBook" : "kp.inNovels")}</h4>{kitap ? <><p className="en" lang="en">{mark(tekTirnak(kitap[0]), w)}</p><small>{kitap[1]}</small></> : r ? <p className="ay-a">{pick(lang, r[0], r[1])}</p> : null}</div>
+        <div><h4>{t(lang, "kp.inArt")}</h4>{r ? <p className="ay-a">{pick(lang, r[2], r[3])}</p> : null}{sinav ? <p className="en" lang="en">{mark(sinav, w)}</p> : null}</div>
+      </div>
+      {kitap && r ? <p className="ay-n">{t(lang, "kp.decide", { a: pick(lang, r[0], r[1]) })}</p> : null}
+    </>
+  );
+}
+
 /* Kelimenin bütün bilgisi. onWord: başka kelimeye geç; go: başka ekrana geç; ctx: { ex, src } okurken yakalanan cümle */
 export function WordInfo({ entry, store, onWord, go, ctx, brief }) {
   const lang = useLang();
   const { v, err, retry } = useLoad(() => loadEntry(entry.w), [entry.w]);
   const lib = useLoad(() => loadLibrary().catch(() => []), []);
   const [all, setAll] = useState(!brief);
-  const deck = inDeck(store.state, entry.w);
+  const deck = inDeck(store.state, entry.w), kop = useLoad(() => loadKopru(entry.w).catch(() => null), [entry.w]).v;
+  const kart = deck ? vocabOf(entry.w) : null, bg = kart && (store.state.baglam || {})[kart.id], bekler = !!(kop && bg && kitaptanMi(bg.src) && bg.g != null && gunNo() - bg.g <= 1 && !(store.state.kopru || {})[kart.id]);
   const kitapAdi = (id) => { const b = (lib.v || []).find((x) => x.id === id); return b ? (lang === "en" ? b.ad : b.tr) : ""; };
   const add = () => {
     const ex = (ctx && ctx.ex) || (v && v.e && v.e[0] && v.e[0][0]) || (v && v.k && v.k[0] && v.k[0][3]) || entry.w;
@@ -79,8 +97,11 @@ export function WordInfo({ entry, store, onWord, go, ctx, brief }) {
         <ol className="wi-t">{(all ? v.t : v.t.slice(0, 3)).map((x, i) => <li key={i}>{x[0] ? <em>{x[0]}</em> : null}<b>{x[1]}</b>{x[3] ? <small>{t(lang, "sz.old")}</small> : all && x[2] ? <small className="en">{x[2]}</small> : null}</li>)}</ol>
       ) : err ? <ol className="wi-t"><li><b>{entry.tr}</b></li></ol> : <ol className="wi-t"><li><b>{entry.tr}</b></li></ol>}
       <button className={"wi-add" + (deck ? " is-in" : "")} disabled={deck} onClick={add}>{deck ? <><Check size={17} /> {t(lang, "sz.inDeck")}</> : <><Plus size={17} /> {t(lang, "sz.add")}</>}</button>
+      {kop && kop.r ? <div className="wi-ay"><p>{t(lang, "kp.two")}</p><Ayrim w={entry.w} r={kop.r} /></div> : null}
+      {bekler ? <p className="fine wi-bek">{t(lang, "kp.wait")} <button className="lnk" onClick={() => go("dosya", { kopru: 1 })}>{t(lang, "kp.now")}</button></p> : null}
       {err ? <Loading err={err} retry={retry} /> : null}
       {v && !all ? <button className="wi-more" onClick={() => setAll(true)}>{t(lang, "sz.more")} <ChevronDown size={16} /></button> : null}
+      {kop && !bekler && all ? <section><h3>{t(lang, "kp.exam")}</h3><p className="en wi-sn" lang="en">{mark(kop.c, entry.w)}</p>{kop.t ? <p className="fine">{kop.t}</p> : null}{kop.k && kop.k[0] === "okuma" ? <p className="fine">{t(lang, "kp.src")} <button className="lnk" onClick={() => go("articles", { id: kop.k[1], lv: kop.k[2] })}><span lang="en">{kop.k[3]}</span></button></p> : null}{kop.d ? <button className="af-ghost wi-kd" onClick={() => go("dosya", { f: kop.d[0], id: kop.d[1] })}>{t(lang, "kd.openWord")} <span className="en" lang="en">{entry.w}</span></button> : null}</section> : null}
       {v && all ? (
         <>
           {v.c && v.c.length ? <section><h3>{t(lang, "sz.colloc")}</h3><div className="wi-col">{v.c.map((x) => <button key={x} onClick={() => speak(x, { rate: 0.85 })}><span className="en">{x}</span><Volume2 size={14} /></button>)}</div></section> : null}

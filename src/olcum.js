@@ -19,13 +19,13 @@ export function topla(state, uyar) {
   for (const [k, x] of Object.entries(state.soru || {})) if (x[2] != null && uyar(k)) { o.n++; o.d += x[2]; o.gn += x[0] - 1; o.gd += Math.max(0, x[1] - x[2]); }
   return yuzde(o);
 }
-const CALISMA = /^(?:ok|pk|dl|ds):/;                                    // okuma, soru setleri, dinleme, dersler; denemeler (dn:) ve dikte (dk:) dışarıda
+const CALISMA = /^(?:ok|pk|dl|ds|kd):/;                                 // okuma, soru setleri, dinleme, dersler, kelime dosyaları; denemeler (dn:), dikte (dk:) ve köprü (kp:) dışarıda
 export const genelOzet = (state) => topla(state, (k) => CALISMA.test(k));
 /* sınavın bir soru türü; YÖKDİL'de yalnız seçili alanın setleri */
 export const turOzet = (state, sinav, tur, alan) => { const on = `pk:${sinav.toLowerCase()}-${tur}`; return topla(state, (k) => k.startsWith(on + "-") || k.startsWith(on + (alan ? "_" + alan + "-" : "_"))); };
 
-/* alt beceriler: tur "okuma" | "dinleme" | "ders" | "cumle" */
-const cins = (b) => (b.startsWith("ders:") ? "ders" : yalinBec(b) !== b ? "dinleme" : /^(?:yds|yokdil|ielts|toefl)-/.test(b) ? "cumle" : "okuma");
+/* alt beceriler: tur "okuma" | "dinleme" | "ders" | "cumle" | "kelime" */
+const cins = (b) => (b.startsWith("ders:") ? "ders" : /^(?:esdizim|sozcuk|karisan|kullanim)$/.test(b) ? "kelime" : yalinBec(b) !== b ? "dinleme" : /^(?:yds|yokdil|ielts|toefl)-/.test(b) ? "cumle" : "okuma");
 export function beceriler(state, tur) {
   return Object.keys(state.bec || {}).filter((b) => cins(b) === tur).map((b) => { const o = beceriOzet(state, b); return { b, ...o, ar: aralik(o.d, o.n) }; }).filter((x) => x.n || x.gn)
     .sort((a, b) => b.yeter - a.yeter || (a.yeter ? a.yuzde - b.yuzde : b.n - a.n) || a.b.localeCompare(b.b));

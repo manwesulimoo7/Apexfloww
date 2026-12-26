@@ -5,7 +5,7 @@ import {
   Crosshair, Sparkles, Volume2, RefreshCw, GraduationCap, PenLine, ListChecks, BookMarked,
   Headphones, Repeat, Star, Lock, ChevronRight, RotateCw, Trophy, Pause, Sun, Moon, FileText,
   Replace, Filter, MessageSquare, AlignLeft, Languages as LanguagesIcon, ClipboardList, Heart,
-  AudioLines, Puzzle, Swords, ScanSearch, Snowflake, Library, BookA, TextCursorInput, NotebookPen, CalendarCheck, Compass, Search, Ear,
+  AudioLines, Puzzle, Swords, ScanSearch, Snowflake, Library, BookA, TextCursorInput, NotebookPen, CalendarCheck, Compass, Search, Ear, FolderOpen,
 } from "lucide-react";
 import { Mark, Balls, WeekWave, Dots } from "./cini.jsx";
 import { tierFor, speak, stopSpeak, speechSupported, buildVocabSession, pickSession, cardOf, scoreWithAI, themeOf, dayKey, liveStreak, SUPPORT_URL } from "./lib.js";
@@ -13,7 +13,6 @@ import { kontrol } from "./yazi.js";
 import { useIzin, IzinSatiri } from "./izin.jsx";
 import { OzDenetim, Uyarilar } from "./denetle.jsx";
 import { loadLibrary } from "./kaynak.js";
-import { KarneDugmesi } from "./karne.jsx";
 import { useLang, t, pick, exTr, tagLabel, qtypeLabel, badgeCatLabel, fieldLabel, rankFor } from "./i18n.js";
 import { shuffle } from "./soru.js";
 export { shuffle };
@@ -891,7 +890,7 @@ export function Placement({ onDone, onLang, onGec, onVazgec, sifirdan, ust, sec 
 ============================================================ */
 export const MODULE_ICON = {
   bugun: <CalendarCheck size={20} />, sesler: <Ear size={20} />, tur: <Target size={20} />,
-  vocab: <Repeat size={20} />, wordlist: <ListChecks size={20} />, grammar: <GraduationCap size={20} />,
+  dosya: <FolderOpen size={20} />, vocab: <Repeat size={20} />, wordlist: <ListChecks size={20} />, grammar: <GraduationCap size={20} />,
   topics: <Brain size={20} />,
   listening: <Headphones size={20} />, articles: <BookMarked size={20} />, reading: <BookOpen size={20} />,
   lexical: <Crosshair size={20} />, syntax: <Hammer size={20} />,
@@ -1275,7 +1274,7 @@ export function Catalog({ store, go, content = {}, onFocus, bugun, home, rapor, 
 /* ============================================================
    VOCAB REVIEW  (SRS flashcards)
 ============================================================ */
-export function VocabReview({ store, onBack }) {
+export function VocabReview({ store, onBack, ek }) {        // ek: kartın arkasına gelen kelime bilgisi (dosya.jsx)
   const lang = useLang();
   // kartı bir kitaptan eklediysen hangi kitapta yakaladığını göster
   const [lib, setLib] = useState([]);
@@ -1338,6 +1337,7 @@ export function VocabReview({ store, onBack }) {
               <div className="af-srs-ex">“{((state.baglam || {})[id] || {}).ex || card.ex}”</div>
               {(state.baglam || {})[id] && bookName((state.baglam || {})[id].src) ? <div className="af-srs-src"><BookOpen size={14} /> {bookName(state.baglam[id].src)}</div> : null}
               <button className="af-srs-say" onClick={() => speak(card.w, { rate: 0.9 })}><Volume2 size={16} /> {t(lang, "sz.listen")}</button>
+              {ek ? ek(card) : null}
             </div>
           )}
           {show ? (

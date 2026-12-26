@@ -28,6 +28,7 @@ import { OkumaOdasi } from "./okuma.jsx";
 import { DersOdasi } from "./ders.jsx";
 import { YazmaOdasi } from "./yazma.jsx";
 import { TurOdasi } from "./paket.jsx";
+import { DosyaOdasi, KelimeEk } from "./dosya.jsx";
 import { BugunKarti, BugunOdasi, OturumSeridi } from "./bugun.jsx";
 import { Baslangic, SeviyeEkrani } from "./baslangic.jsx";
 import { GelisimOzeti, RaporOdasi } from "./rapor.jsx";
@@ -242,7 +243,8 @@ export default function ApexFlow() {
           {view === "program" && <PlanRoom store={store} go={go} onBack={home} />}
           {view === "linkler" && <LinksRoom onBack={home} />}
         </div> : null}
-        {view === "vocab" && <VocabReview store={store} onBack={home} />}
+        {view === "dosya" && <DosyaOdasi key={(ctx.f || "") + (ctx.id || "") + (ctx.kopru || "")} store={store} ctx={ctx} go={go} award={award} onBack={home} />}
+        {view === "vocab" && <VocabReview store={store} onBack={home} ek={(k) => <KelimeEk key={k.id} kart={k} store={store} award={award} go={go} />} />}
         {view === "wordlist" && <WordListRoom store={store} onBack={home} />}
         {view === "grammar" && <DersOdasi key={ctx.id || "liste"} level={level} store={store} ctx={ctx} go={go} award={award} onBack={home} yedek={<GrammarHub level={level} store={store} award={award} onBack={home} />} />}
         {view === "tur" && <TurOdasi key={(ctx.f || "liste") + (ctx.exam || "")} store={store} ctx={ctx} go={go} award={award} onBack={home} />}

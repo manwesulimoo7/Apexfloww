@@ -15,7 +15,7 @@ import { cevapYaz, yanlisYaz, yanlisYokla, dersYaz, gunNo, GUN } from "../src/og
 
 const [klasor = "../apexlanguage", hafta = "4", oran = "0.7"] = process.argv.slice(2);
 const oku = (f) => { try { return JSON.parse(fs.readFileSync(path.join(klasor, "kaynak", f), "utf8")).d; } catch { return []; } };
-const K = { paket: oku("paket/dizin.json"), okuma: oku("okuma/dizin.json"), ders: oku("ders/dizin.json"), dinleme: oku("dinleme/dizin.json"), yazma: oku("yazma/dizin.json") };
+const K = { paket: oku("paket/dizin.json"), okuma: oku("okuma/dizin.json"), ders: oku("ders/dizin.json"), dinleme: oku("dinleme/dizin.json"), yazma: oku("yazma/dizin.json"), dosya: oku("dosya/dizin.json") };
 const OGRENCI = [
   { ad: "IELTS B2", plan: { sinav: "IELTS" }, level: "B2" }, { ad: "TOEFL B2", plan: { sinav: "TOEFL" }, level: "B2" }, { ad: "YDS B2", plan: { sinav: "YDS" }, level: "B2" },
   { ad: "YÖKDİL Fen B2", plan: { sinav: "YOKDIL", alan: "fen" }, level: "B2" }, { ad: "YÖKDİL Sağlık B2", plan: { sinav: "YOKDIL", alan: "saglik" }, level: "B2" }, { ad: "YÖKDİL Sosyal B2", plan: { sinav: "YOKDIL", alan: "sosyal" }, level: "B2" },

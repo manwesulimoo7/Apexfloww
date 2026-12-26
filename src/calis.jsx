@@ -8,7 +8,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Check, X, ArrowRight, Lightbulb, Quote, Flag, GraduationCap, RotateCcw, Copy, ExternalLink, Play } from "lucide-react";
 import { useLang, t, pick } from "./i18n.js";
 import { bosMu, diziMetin } from "./sinav.js";
-import { dogruMu, cozuldu } from "./ogren.js";
+import { dogruMu, cozuldu, bosluk3 } from "./ogren.js";
 import { useKapat, odakla } from "./kelime.jsx";
 import { Oynatici } from "./ses.jsx";
 
@@ -16,13 +16,13 @@ export const TF = { tfng: [["T", "TRUE"], ["F", "FALSE"], ["NG", "NOT GIVEN"]], 
 const etiket = (q, v) => (TF[q.tur].find((x) => x[0] === v) || [v, v])[1];
 export const dogruMetin = (q) => (TF[q.tur] ? etiket(q, q.a) : q.tur === "mcq" ? q.o[q.a] : q.tur === "hata" ? `${q.o[q.a]} → ${q.d}` : q.a[0]);
 export const verilenMetin = (q, v) => (bosMu(v) ? "" : TF[q.tur] ? etiket(q, v) : q.tur === "mcq" || q.tur === "hata" ? q.o[v] : q.tur === "dizi" ? diziMetin(q, v) : String(v));
-export const kisaSoru = (q) => (q.tur === "dizi" ? q.a[0] : q.q || (q.ses ? q.ses[1] : "")).replace(/_{3,}/g, "____").replace(/[[\]]/g, "").slice(0, 160);
+export const kisaSoru = (q) => (q.tur === "dizi" ? q.a[0] : q.q || (q.ses ? q.ses[1] : "")).replace(/_{3,}/g, "____").replace(/[[\]*]/g, "").slice(0, 160);
 
 /* açıklamalarda *English* ve **vurgu** */
 export function Bicim({ children }) {
   return <>{String(children || "").split(/(\*\*[^*]+\*\*|\*[^*\n]+\*)/).map((x, i) => (i % 2 ? (x.startsWith("**") ? <b key={i}>{x.slice(2, -2)}</b> : <i key={i} className="en" lang="en">{x.slice(1, -1)}</i>) : x))}</>;
 }
-const bosluklu = (s) => s.split(/_{3,}|-{4,}/).flatMap((x, i) => (i ? [<span key={"b" + i} className="af-paracomp-gap">____</span>, x] : [x]));
+const bosluklu = (s) => s.split(/_{3,}|-{4,}/).flatMap((x, i) => [i ? <span key={"b" + i} className="af-paracomp-gap">____</span> : null, <Bicim key={i}>{x}</Bicim>]);
 
 /* ---------- sorunun kendisi: yönerge + cevap alanı ---------- */
 const YONERGE = { fill: "cl2.fill", dizi: "cl2.dizi", hata: "cl2.hata" };
@@ -36,7 +36,7 @@ export function Soru({ q, v, onV, bak, onEnter, no, tek, bag, harfli, sade }) {
       {metin}
       {yon ? <p className="so-y">{t(lang, yon)}</p> : null}
       {q.ses ? <div className="so-ses">{no ? <b className="dn-qn">{no}</b> : null}<Oynatici ses={[q.ses]} mini tek={tek} goster={!!bak} /></div> : null}
-      {q.tur === "fill" ? <p className="af-q-text so-f" lang="en">{no ? <b className="dn-qn">{no}</b> : null}{q.q.split("____").flatMap((x, j) => (j ? [<input key="i" className={"dn-f" + (bak ? (bak.ok ? " is-ok" : " is-no") : "")} value={v || ""} disabled={!!bak} onChange={(e) => onV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !bosMu(v) && onEnter) onEnter(); }} autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} aria-label={t(lang, "cl2.answer")} style={{ width: (q.a[0].length > 10 ? Math.min(24, q.a[0].length + 6) : 13) + "ch" }} />, x] : [x]))}</p>
+      {q.tur === "fill" ? <p className="af-q-text so-f" lang="en">{no ? <b className="dn-qn">{no}</b> : null}{bosluk3(q.q).map(([on, kok, son], j) => <React.Fragment key={j}><Bicim>{on}</Bicim>{kok == null ? null : <span className={"so-bir" + (kok ? " is-kok" : "")}>{kok}<input className={"dn-f" + (bak ? (bak.ok ? " is-ok" : " is-no") : "")} value={v || ""} disabled={!!bak} onChange={(e) => onV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !bosMu(v) && onEnter) onEnter(); }} autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} aria-label={t(lang, "cl2.answer")} style={{ width: (q.a[0].length > 10 ? Math.min(24, q.a[0].length + 6) : 13) + "ch" }} />{son}</span>}</React.Fragment>)}</p>
         : q.tur === "hata" ? <Hatali q={q} v={v} onV={onV} bak={bak} no={no} />
           : !q.q ? null : <p className="af-q-text" lang={/[çğışöüÇĞİŞÖÜ]/.test(q.q) ? "tr" : "en"}>{no ? <b className="dn-qn">{no}</b> : null}{q.q.split("\n").map((s, i) => <React.Fragment key={i}>{i ? <br /> : null}{bosluklu(s)}</React.Fragment>)}</p>}
       {TF[q.tur] ? <div className="af-tf-opts">{TF[q.tur].map(([a, l]) => <button key={a} className={"af-tfbtn" + (bak ? (a === q.a ? " af-tfbtn-correct" : a === v ? " af-tfbtn-wrong" : " af-tfbtn-dim") : a === v ? " is-sel" : "")} disabled={!!bak} aria-pressed={a === v} onClick={() => onV(a === v ? null : a)}>{l}</button>)}</div>
@@ -97,6 +97,7 @@ export function isle({ store, award, e, v, ipucu, sn, kati, tekrar }) {
   const ok = dogruMu(e.q, v, kati), { state } = store, once = cozuldu(state, e.k), m = (state.yanlis || {})[e.k];
   store.kaydet(e.k, ok, { b: e.b, m: e.m, sn, ipucu });
   if (ok) { if (once) award(0, null); else award(ipucu ? 3 : e.puan || 6, true); } else if (once) award(0, null); else award(0, false);
+  if (e.deftersiz) return ok;                                           // köprü soruları kelime kartlarıyla döner, deftere yazılmaz
   if (tekrar) store.hitMiss(e.k, ok);
   else if (!ok) store.logMiss({ k: e.k, q: kisaSoru(e.q), v: verilenMetin(e.q, v), vv: v, b: e.b, s: e.s, m: e.m, kay: e.kay });
   else if (m && m.due <= Date.now()) store.hitMiss(e.k, true);           // vadesi gelmiş yanlış burada da tekrar sayılır
@@ -104,8 +105,8 @@ export function isle({ store, award, e, v, ipucu, sn, kati, tekrar }) {
 }
 
 /* ---------- çalışma biçimi: bir seferde bir soru ----------
-   liste: [{ k: anahtar, q, b: beceri, s: modül, m: { r, id, lv, ad }, kay }] */
-export function Calisma({ liste, store, award, go, onBitti, onKanit, onSoru, kati, tekrar, ust, sonEtiket }) {
+   liste: [{ k: anahtar, q, b: beceri, s: modül, m: { r, id, lv, ad }, kay }] · ust: sorunun üstüne, alt: cevaptan sonra açıklamanın altına gelen parça */
+export function Calisma({ liste, store, award, go, onBitti, onKanit, onSoru, kati, tekrar, ust, alt, sonEtiket }) {
   const lang = useLang(), [i, setI] = useState(0), [v, setV] = useState(null), [bak, setBak] = useState(null), [ip, setIp] = useState(false), sonuc = useRef([]), bas = useRef(Date.now()), kutu = useRef(null);
   const e = liste[i], son = i + 1 >= liste.length;
   useEffect(() => { bas.current = Date.now(); if (onSoru) onSoru(e, null); }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -132,6 +133,7 @@ export function Calisma({ liste, store, award, go, onBitti, onKanit, onSoru, kat
       <Soru key={e.k + i} q={e.q} bag={e.bag} v={v} onV={setV} bak={bak} onEnter={denetle} />
       {!bak && e.q.i ? (ip ? <p className="cl-i" role="status"><Lightbulb size={17} /> <span><Bicim>{pick(lang, e.q.i[0], e.q.i[1])}</Bicim></span></p> : null) : null}
       {bak ? <Geri e={e} v={v} ok={bak.ok} onKanit={e.yersiz ? null : onKanit} go={go} store={store} ipucu={ip} /> : null}
+      {bak && alt ? alt(e, bak) : null}
       <div className="cl-b">
         {!bak ? <button className="af-q-next" disabled={bosMu(v)} onClick={denetle}>{t(lang, "common.check")} <Check size={16} /></button> : <button className="af-q-next" onClick={ileri}>{son ? sonEtiket || t(lang, "cl2.result") : t(lang, "common.next")} <ArrowRight size={17} /></button>}
         {!bak && e.q.i && !ip ? <button className="af-ghost" onClick={() => setIp(true)}><Lightbulb size={16} /> {t(lang, "cl2.hint")}</button> : null}

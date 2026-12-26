@@ -14,6 +14,7 @@ import { ModuleBar, MCQRunner, shuffle, lvCls } from "./modules.jsx";
 import { Cover } from "./kapak.jsx";
 import { vocabOf } from "./soru.js";
 import { useDict, useLoad, Loading, WordSheet, Say, inDeck, levelIdx } from "./kelime.jsx";
+import { KopruSeridi } from "./dosya.jsx";
 
 export const RAFLAR = [
   ["basla", "Buradan başla", "Start here"], ["ilk", "Kısa ve kolay", "Short and easy"], ["masal", "Masallar", "Tales"], ["tek", "Tek oturuşta biter", "Finish in one sitting"],
@@ -320,6 +321,7 @@ function ChapterEnd({ b, bi, ps, d, store, go, award, not, ses }) {
           {kalan.length > 1 ? <button className="af-ghost" onClick={() => kalan.forEach(ekle)}><Plus size={16} /> {t(lang, "kt.addAll", { n: kalan.length })}</button> : null}
         </div>
       ) : null}
+      <KopruSeridi store={store} go={go} />
       {test ? (skor == null ? <div className="ce-b"><h2>{t(lang, "kt.quiz")}</h2><MCQRunner items={test.map((q) => ({ q: t(lang, "kt.quizQ", { w: q.w }), opts: q.opts, ans: q.ans }))} header={(i) => <p className="ce-ex en">{test[i].ex}</p>} award={award} points={8} store={store} statKey="kitap" onFinish={(n) => setSkor(n)} /></div>
         : <div className="ce-b af-result"><div className="af-result-cap">{t(lang, "kt.quiz")}</div><div className="af-result-lv">{skor}/{test.length}</div><button className="af-ghost" onClick={() => { setSkor(null); setTest(testYap(shuffle(chapterWords(d, ps, li, () => false, 30)))); }}>{t(lang, "kt.again")}</button></div>)
         : <button className="af-ghost" disabled={!d} onClick={() => { const q = testYap(shuffle(chapterWords(d, ps, li, () => false, 30))); setTest(q.length >= 4 ? q : null); }}>{t(lang, "kt.quizGo")}</button>}

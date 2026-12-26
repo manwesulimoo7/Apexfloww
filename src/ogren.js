@@ -123,6 +123,15 @@ export function metinDurum(state, on, id, n) {
   return { g, d, tam: n > 0 && g >= n, son };
 }
 
+/* ---------- kelime dosyaları: her kelimenin üç görevi var (soru 3i, 3i+1, 3i+2) ----------
+   d: son cevabı doğru olan görev sayısı, g: görülen görev sayısı */
+export function kelimeHali(state, id, i) { let d = 0, g = 0; for (let j = 3 * i; j < 3 * i + 3; j++) { const x = (state.soru || {})["kd:" + id + ":" + j]; if (x) { g++; d += x[4] ? 1 : 0; } } return { d, g }; }
+/* aynı kelimenin görevleri art arda gelmesin: önce her kelimenin birincisi, sonra ikincisi */
+export const karisik = (js) => [...js].sort((a, b) => (a % 3) - (b % 3) || a - b);
+
+/* yazılacak boşluk, bitişiğindeki harflerden ("cond____") ve noktalamadan satır sonunda ayrılmasın: [önceki metin, bitişik kök, bitişik noktalama] */
+export const bosluk3 = (s) => { const p = s.split("____"); return p.map((x, j) => { const on = j ? x.replace(/^[^\sA-Za-z(]+/, "") : x; if (j === p.length - 1) return [on, null, ""]; const kok = (on.match(/[A-Za-z'’-]+$/) || [""])[0]; return [on.slice(0, on.length - kok.length), kok, (p[j + 1].match(/^[^\sA-Za-z(]+/) || [""])[0]]; }); };
+
 /* ---------- ders tekrarı: 2, 7 ve 21 gün ---------- */
 export const ARALIK = [2, 7, 21];
 export function dersYaz(s, id, { bitti, oran }, zaman = Date.now()) {

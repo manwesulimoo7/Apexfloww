@@ -20,7 +20,7 @@ import { Plan } from "./grafik.jsx";
 import { becAdi } from "./okuma.jsx";
 
 const modAdi = (k, lang) => (MODULE_INFO[k] ? pick(lang, MODULE_INFO[k].name, MODULE_INFO[k].name_en) : k);
-export const kaynakYeri = (kay) => (kay[0] === "okuma" ? ["articles", { id: kay[2], lv: kay[1], soru: kay[3] }] : kay[0] === "ders" ? ["grammar", { id: kay[2] }] : kay[0] === "dinleme" ? ["listening", { id: kay[2], lv: kay[1], soru: kay[3] }] : kay[0] === "paket" ? ["tur", { f: kay[1] }] : null);
+export const kaynakYeri = (kay) => (kay[0] === "okuma" ? ["articles", { id: kay[2], lv: kay[1], soru: kay[3] }] : kay[0] === "ders" ? ["grammar", { id: kay[2] }] : kay[0] === "dinleme" ? ["listening", { id: kay[2], lv: kay[1], soru: kay[3] }] : kay[0] === "paket" ? ["tur", { f: kay[1] }] : kay[0] === "dosya" ? ["dosya", { f: kay[1], id: kay[2] }] : null);
 
 /* defterdeki kaydı çözülebilir soruya çevir: yeni kayıtlar kaynaktan, eskiler kendi içinden */
 export async function soruGetir(m, lang) {
@@ -80,7 +80,7 @@ function Kayitlar({ l, lang, go, basla, benzer, becAd }) {
     <li key={m.k}><p className="yd-q en">{(m.q || "").replace(/-{4,}/g, "____") || m.k}</p>
       {m.v ? <p className="yd-v">{t(lang, "cl2.yours")} <b className="en">{m.v}</b></p> : m.v === "" ? <p className="yd-v">{t(lang, "cl2.blank")}</p> : null}
       <p className="fine">{[becAd(m.b) || modAdi(m.s, lang), m.m && m.m.ad, m.n > 1 ? t(lang, "yd.times", { n: m.n }) : null, m.r ? t(lang, "yd.once") : null, m.due > now ? zaman(m.due - now, lang) : t(lang, "yd.now")].filter(Boolean).join(", ")}</p>
-      <div className="yd-b"><button className="af-ghost" onClick={() => basla([m])}>{t(lang, "yd.one")}</button>{y ? <button className="af-ghost" onClick={() => go(...y)}><BookOpen size={15} /> {t(lang, m.kay[0] === "okuma" ? "yd.toText" : m.kay[0] === "dinleme" ? "gu.toPiece" : "yd.toLesson")}</button> : null}{b ? <button className="af-ghost" onClick={b}>{t(lang, "ok.similar")}</button> : null}</div></li>); })}</ul>
+      <div className="yd-b"><button className="af-ghost" onClick={() => basla([m])}>{t(lang, "yd.one")}</button>{y ? <button className="af-ghost" onClick={() => go(...y)}><BookOpen size={15} /> {t(lang, m.kay[0] === "okuma" ? "yd.toText" : m.kay[0] === "dinleme" ? "gu.toPiece" : m.kay[0] === "dosya" ? "yd.toWord" : "yd.toLesson")}</button> : null}{b ? <button className="af-ghost" onClick={b}>{t(lang, "ok.similar")}</button> : null}</div></li>); })}</ul>
     {l.length > n ? <button className="af-ghost" onClick={() => setN(n + 30)}>{t(lang, "yd.moreList")}</button> : null}</>;
 }
 /* kanıt cevaptan sonra gösterilir: metinde işaretlenir, seste o an çalınır */

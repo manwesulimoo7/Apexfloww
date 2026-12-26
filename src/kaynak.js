@@ -69,6 +69,9 @@ export const loadExam = (id) => load("deneme/" + id + ".json");
 export const loadDizin = (tur) => load(tur + "/dizin.json").then((x) => x.d);
 export const loadBeceri = () => load("beceri.json");
 export const loadBirim = (tur, dosya, id) => load(tur + "/" + dosya.toLowerCase() + ".json").then((x) => { const m = (x.m || x.d || x.t).find((y) => y.id === id); if (!m) throw new Error("bulunamadı: " + id); return m; });
+/* köprü: kelimenin sınav düzeyindeki cümlesi; dosyalar ilk harfe göre bölünmüştür */
+export const loadKopru = (w) => { const h = String(w).toLowerCase()[0]; return /[a-z]/.test(h || "") ? load("kopru/" + h + ".json").then((d) => d[w] || d[String(w).toLowerCase()] || null) : Promise.resolve(null); };
+export const loadKopruListe = () => load("kopru/dizin.json").then((x) => new Set(x.w.split(" ")));
 export async function isSaved(yol) { const k = await kutu(); return !!(k && (await k.match(kutuAnahtar(yol)).catch(() => null))); }
 
 /* ---------- sözlük özeti: 43 bin kelimenin kısa karşılığı, tek dosya ---------- */

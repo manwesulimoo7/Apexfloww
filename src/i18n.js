@@ -28,7 +28,7 @@ const QTYPES_EN = {
   "Akışı Bozan Cümle": "Irrelevant Sentence", "Diyalog Tamamlama": "Dialogue Completion",
   "Paragraf Tamamlama": "Paragraph Completion", "Çeviri": "Translation", "Gramer": "Grammar",
   "Yapı Boşlukları": "Structure Gaps", "Akışı Bozan X-Ray": "Irrelevant Sentence X-Ray", "Bağlaç": "Connectors", "Dinleme": "Listening", "Okuma": "Reading",
-  cumle: "Sentence Training", kitap: "Words from books", sk: "Sound Lab, ear", sa: "Sound Lab, speaking",
+  "Kelime dosyası": "Word file", cumle: "Sentence Training", kitap: "Words from books", sk: "Sound Lab, ear", sa: "Sound Lab, speaking",
 };
 const QTYPES_TR = { cumle: "Cümle Antrenmanı", kitap: "Kitap kelimeleri", sk: "Ses Laboratuvarı, kulak", sa: "Ses Laboratuvarı, söyleme" };
 export const qtypeLabel = (lang, key) => (lang === "en" ? QTYPES_EN[key] : QTYPES_TR[key]) || key;

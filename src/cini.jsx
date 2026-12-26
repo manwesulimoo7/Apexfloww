@@ -62,6 +62,16 @@ export function Balls({ items }) {
   );
 }
 
+/* üç kelimelik küme logonun kendisidir: her top bir kelime, dolan hilal üç görevden kaçının bilindiği; üçü de dolunca dalga da boyanır */
+export function Uclu({ d, size = 32, ad }) {
+  return (
+    <svg className={"uclu" + (d.every((x) => x >= 3) ? " is-tam" : "")} width={size} height={size} viewBox="0 0 40 40" {...(ad ? { role: "img", "aria-label": ad } : { "aria-hidden": true })}>
+      {[[20, 10.5], [11, 24], [29, 24]].map(([x, y], i) => <g key={x} transform={`translate(${x} ${y})`}><path className="uc-i" fillRule="evenodd" d={crescent(7.5, 4.3, 1)} />{d[i] ? <path className="uc-d" fillRule="evenodd" d={crescent(7.5, 4.3, Math.min(1, d[i] / 3))} /> : null}</g>)}
+      <path className="uc-w" d="M2 36c4.5-4 7.5-4 12 0s7.5 4 12 0 7.5-4 12 0" />
+    </svg>
+  );
+}
+
 /* haftanın dalgası: her gün bir tepe, yüksekliği o günkü soru sayısı */
 export function wavePath(days, goal) {
   const W = 358, y0 = 56, s = W / days.length;

@@ -8,16 +8,17 @@
    Ekran (bugun.jsx) ve dört haftalık deneme (araclar/simulasyon.mjs) aynı planlayıcıyı kullanır.
 ============================================================ */
 import { goruldu, zayifBeceri, dersVade, dersDurum, siradakiDers, vadesiGelen, gunNo, metinDk, dinBec, yalinBec } from "./ogren.js";
+import { bekleyenler } from "./kopru.js";
 
 const LV = ["A1", "A2", "B1", "B2", "C1", "C2"], lvNo = (x) => Math.max(0, LV.indexOf(x));
 
-/* p:tür soru seti · o okuma metni · d gramer dersi · t soru tekniği dersi · l dinleme · y:grup yazma · k konuşma */
+/* p:tür soru seti · o okuma metni · w üç kelimenin dosyası · d gramer dersi · t soru tekniği dersi · l dinleme · y:grup yazma · k konuşma */
 export const SIRA = {
-  IELTS: ["p:tfng", "l", "p:baslik", "y:i1", "p:doldur", "k", "p:ynng", "l", "p:secme", "y:i2", "p:ozellik", "o", "p:bilgi", "l", "p:sonu", "k", "p:kisa", "o"],
-  TOEFL: ["p:akademik", "l", "p:gunluk", "y:te", "p:cevap", "k", "p:dizi", "o", "y:td", "l"],
-  YDS: ["p:kelime", "p:okuma", "p:tamamla", "p:yapi", "p:cloze", "o", "p:ceviri", "p:paragraf", "d", "p:okuma", "p:yakin", "p:akis", "p:tamamla", "p:diyalog", "o", "p:cloze", "t", "p:kelime", "p:ceviri", "o"],
-  YOKDIL: ["p:kelime", "p:okuma", "p:ceviri", "p:cloze", "p:tamamla", "o", "p:paragraf", "p:akis", "d", "p:kelime", "p:okuma", "p:ceviri", "t", "p:tamamla", "o"],
-  GENEL: ["d", "o", "d", "l", "o", "d", "y:ge", "o", "d", "k"],
+  IELTS: ["p:tfng", "l", "p:baslik", "y:i1", "p:doldur", "k", "w", "p:ynng", "l", "p:secme", "y:i2", "p:ozellik", "o", "p:bilgi", "l", "w", "p:sonu", "k", "p:kisa", "o"],
+  TOEFL: ["p:akademik", "l", "p:gunluk", "y:te", "p:cevap", "w", "k", "p:dizi", "o", "y:td", "l"],
+  YDS: ["p:kelime", "p:okuma", "p:tamamla", "p:yapi", "w", "p:cloze", "o", "p:ceviri", "p:paragraf", "d", "p:okuma", "p:yakin", "p:akis", "p:tamamla", "w", "p:diyalog", "o", "p:cloze", "t", "p:kelime", "p:ceviri", "o"],
+  YOKDIL: ["p:kelime", "p:okuma", "p:ceviri", "p:cloze", "w", "p:tamamla", "o", "p:paragraf", "p:akis", "d", "p:kelime", "p:okuma", "w", "p:ceviri", "t", "p:tamamla", "o"],
+  GENEL: ["d", "o", "w", "d", "l", "o", "d", "y:ge", "w", "o", "d", "k"],
 };
 /* ilk oturum: "sınavını tanı". Sınavda en çok soru gelen türlerden birkaç gerçek soru, [kod, kaç soru];
    metin ve ses bölünmez, bütün soruları birlikte sorulur. Puan ya da seviye söylemez, sonraki oturumun başlığını seçer. */
@@ -45,7 +46,8 @@ const TURU = {
 const ZOR = ["cikarim", "kesinlik", "tutum", "amac", "verilmemis", "ana-fikir", "yapi"];                  // sona saklanan "bir adım zor" soru
 const SORU_DK = { metin: 0.9, cumle: 1.2 }, EN = { metin: 6, cumle: 8 };                                 // açıklamayı okumak dahil, tahmin
 
-const on = (r) => (r === "okuma" ? "ok" : r === "dinleme" ? "dl" : "pk");
+const KELIME = ["esdizim", "sozcuk", "karisan", "kullanim"];                                            // kelime dosyalarının ölçtüğü beceriler
+const on = (r) => (r === "okuma" ? "ok" : r === "dinleme" ? "dl" : r === "dosya" ? "kd" : "pk");
 export const adres = (m, j) => `${on(m.r)}:${m.id}:${j}`;
 const kalan = (state, m) => Array.from({ length: m.q }, (_, j) => j).filter((j) => !goruldu(state, adres(m, j)));
 const uzaklik = (lv, u) => { const f = lvNo(lv) - u; return f === 0 ? 0 : f > 0 ? f * 10 : 1 - f * 11; };           // bir üst düzey, bir alttan önce gelir
@@ -89,6 +91,10 @@ export function bul(state, K, sinav, kod, o) {
     const r = t === "o" ? "okuma" : "dinleme", x = (zayif && sec(state, metinler(K, r, sinav), { lv, bec: zayif })) || sec(state, metinler(K, r, sinav), { lv }) || (t === "o" ? sec(state, metinler(K, r), { lv }) : null); if (!x || Math.abs(lvNo(x.m.lv) - lvNo(lv)) > 2) return null;
     return { kod, ...malzeme(x, { bec: zayif }), bec: zayif && x.m.b.includes(zayif) ? zayif : baskin(x.m, x.js) };
   }
+  if (t === "w") {                                                       // yarım kalan üçlü önce; dosyalar bir üst düzeyden yukarı önerilmez
+    const l = (K.dosya || []).flatMap((d) => d.l.map((m) => ({ ...m, r: "dosya", f: d.f, konu: d.f, ad: m.w.join(", ") }))), ara = (bec) => sec(state, l, { lv, az: 3, yarimOnce: 1, bec }), x = (zayif && ara(zayif)) || ara(); if (!x || lvNo(x.m.lv) - lvNo(lv) > 1) return null;
+    const { m, js } = x; return { kod, r: "dosya", f: m.f, id: m.id, lv: m.lv, js, ad: m.ad, konu: m.konu, dk: Math.round((js.length === m.q ? 4.5 : 1.5) + js.length * 0.85), bec: zayif && x.b.length < js.length ? zayif : baskin(m, js) };
+  }
   if (t === "d") { const x = siradakiDers(K.ders || [], state, lv); return x ? { kod, r: "ders", id: x.d.id, lv: x.d.lv, ad: x.d.ad, tr: x.d.tr, dk: x.neden === "tekrar" ? 4 : 12, ders: x.neden, n0: (dersDurum(state, x.d.id) || {}).n || 0, bec: "ders:" + x.d.id } : null; }
   if (t === "t") { const l = (K.ders || []).filter((d) => d.bec), x = l.find((d) => dersVade(state, d.id)) || l.find((d) => d.bec === zayif && !(dersDurum(state, d.id) || {}).n) || l.find((d) => !(dersDurum(state, d.id) || {}).n && uygunTeknik(d, sinav)); return x ? { kod, r: "ders", id: x.id, lv: x.lv, ad: x.ad, tr: x.tr, dk: 12, ders: "teknik", n0: (dersDurum(state, x.id) || {}).n || 0, bec: "ders:" + x.id } : null; }
   if (t === "y") {
@@ -104,10 +110,11 @@ const uygunTeknik = (d, sinav) => !(["YDS", "YOKDIL"].includes(sinav) && ["bc_tf
 
 /* 4 dakikalık yeni uygulama: aynı beceri, başka metin ya da başka cümleler */
 export function uygulama(state, K, sinav, ana, o) {
-  const { lv, alan } = o, haric = [ana.id], cumle = (turler) => { for (const y of turler) for (const [s, al] of [[sinav, alan], ...((YEDEK[sinav] || {})[y] || []).map((x) => [x.split(":")[0], null])]) { const x = sec(state, setler(K, s, y, al), { lv, haric, az: 2, yarimOnce: 1 }); if (x) return { ...malzeme(x, { en: 3, yedek: false }), bec: x.m.f }; } return null; };
+  const { lv, alan } = o, haric = [ana.id], bec = ana.r === "dosya" ? "kelime-baglam" : ana.bec, cumle = (turler) => { for (const y of turler) for (const [s, al] of [[sinav, alan], ...((YEDEK[sinav] || {})[y] || []).map((x) => [x.split(":")[0], null])]) { const x = sec(state, setler(K, s, y, al), { lv, haric, az: 2, yarimOnce: 1 }); if (x) return { ...malzeme(x, { en: 3, yedek: false }), bec: x.m.f }; } return null; };
   if (ana.r === "konusma" || (ana.r === "yazma" && ana.dk > 12)) return null;
   if (ana.r === "yazma") return sinav === "TOEFL" ? cumle(["dizi"]) : null;
   if (ana.r === "ders") { const y = sinav === "YDS" ? ["yapi"] : sinav === "YOKDIL" ? ["kelime"] : sinav === "TOEFL" ? ["dizi"] : null, x = y && cumle(y); if (x) return x; }
+  if (ana.r === "dosya" && ["YDS", "YOKDIL"].includes(sinav)) { const x = cumle(["kelime"]); if (x) return x; }          // iki sınavda da kelime sorusu cümle içinde sorulur; ötekilerde bir metinde
   const tur = ana.kod && ana.kod[0] === "p" ? ana.kod.slice(2) : null;
   if (tur && IKIZ[tur] && !ana.metin) { const x = cumle(IKIZ[tur]); if (x) return x; }
   if (ana.r === "dinleme") {                                            // az sorulu, kısa bir parça; aynı beceri varsa önce o
@@ -116,8 +123,8 @@ export function uygulama(state, K, sinav, ana, o) {
     return null;
   }
   const r = "okuma", alt = LV[Math.max(0, lvNo(lv) - (lvNo(lv) > 1 ? 1 : 0))], l = metinler(K, r, sinav);
-  const x = sec(state, l, { lv: alt, haric, bec: ana.bec, konu: ana.konu, kisa: 1, az: 2 }) || sec(state, l, { lv: alt, haric, konu: ana.konu, kisa: 1, az: 2 }) || sec(state, metinler(K, r), { lv: alt, haric, konu: ana.konu, kisa: 1, az: 2 });
-  return x ? { ...malzeme(x, { en: 3, bec: ana.bec, yedek: false }), bec: ana.bec } : null;
+  const x = sec(state, l, { lv: alt, haric, bec, konu: ana.konu, kisa: 1, az: 2 }) || sec(state, l, { lv: alt, haric, konu: ana.konu, kisa: 1, az: 2 }) || sec(state, metinler(K, r), { lv: alt, haric, konu: ana.konu, kisa: 1, az: 2 });
+  return x ? { ...malzeme(x, { en: 3, bec, yedek: false }), bec } : null;
 }
 
 /* defterden vakti gelen iki soru; yoksa vakti gelen kelimeler; o da yoksa bu adım hiç konmaz */
@@ -142,7 +149,7 @@ export function oturumPlani(state, K, { now = Date.now(), sinav, alan } = {}) {
   const ilk = son[son.length - 1], tk0 = ilk && ilk.kod === "tani" && ilk.s === s && ilk.t ? Object.entries(ilk.t).filter(([, [d, n]]) => n && d / n <= 0.5).sort((p, q) => p[1][0] / p[1][1] - q[1][0] / q[1][1] || q[1][1] - p[1][1])[0] : null;
   if (tk0) { ana = bul(state, K, s, tk0[0], o); if (ana) neden = { k: "taniSon", y: tk0[1][1] - tk0[1][0], n: tk0[1][1] }; }      // başlangıç çalışmasında en çok takıldığı tür önce gelir
   if (z && !ana) {                                                      // zayıf beceri (son sekizde en az üç yanlış) en çok üç oturumda bir öne geçer
-    const kod = z.b.includes(":") ? null : z.b !== yalinBec(z.b) ? "l" : z.b.startsWith(s.toLowerCase() + "-") ? "p:" + z.b.slice(s.length + 1) : (TURU[s] || {})[z.b] || "o";
+    const kod = z.b.includes(":") ? null : KELIME.includes(z.b) ? "w" : z.b !== yalinBec(z.b) ? "l" : z.b.startsWith(s.toLowerCase() + "-") ? "p:" + z.b.slice(s.length + 1) : (TURU[s] || {})[z.b] || "o";
     if (kod && !son.some((x) => x.kod === kod)) { ana = bul(state, K, s, kod, { ...o, zayif: yalinBec(z.b) }); if (ana) neden = { k: "zayif", b: z.b, y: z.yan8, n: z.son8 }; }
   }
   const bakilan = yeniGorulen(kayit, s);                                 // başlangıç çalışmasında görülen türler ilk günlerde sırasını bekler
@@ -150,8 +157,9 @@ export function oturumPlani(state, K, { now = Date.now(), sinav, alan } = {}) {
   let tekrar = 0;
   if (!ana) { ana = eskiSet(state, K, s, sira[pos], o); if (!ana) return null; tekrar = 1; yer = pos; }
   if (!neden) neden = nedenBul(kayit, ana, { s, temel, hedef, tekrar, now });
-  const uyg = tekrar ? null : uygulama(state, K, s, ana, o), tk = tekrarAdimi(state, now), sorulu = ana.js;
-  const adimlar = [tk, { ...ana, s: "ana" }, sorulu ? { s: "coz", dk: 4 } : null, uyg ? { ...uyg, s: "uyg" } : null].filter(Boolean);
+  const uyg = tekrar ? null : uygulama(state, K, s, ana, o), sorulu = ana.js, ids = bekleyenler(state, K.kopru, gunNo(now)).slice(0, 3).map((x) => x.id), eskiler = tekrarAdimi(state, now);
+  const tk = ids.length && eskiler && eskiler.tip === "kelime" ? null : eskiler, kp = ids.length ? { s: "kopru", ids, dk: Math.max(2, ids.length) } : null;      // kitapta yakalanan kelime aynı gün sınav cümlesinde; o gün kelime tekrarının yerine geçer
+  const adimlar = [tk, kp, { ...ana, s: "ana" }, sorulu ? { s: "coz", dk: 4 } : null, uyg ? { ...uyg, s: "uyg" } : null].filter(Boolean);
   return { ...ortak, kod: ana.kod, yer, ...(["zayif", "taniSon"].includes(neden.k) ? { z: 1 } : {}), ...(tekrar ? { tekrar: 1 } : {}), neden, dk: adimlar.reduce((a, x) => a + x.dk, 0), adimlar };
 }
 /* "sınavını tanı": yeni kullanıcı sınavını seçtiyse ve bu sınav için henüz yapılmadıysa (basla.tani, baslangic.jsx) */
@@ -164,7 +172,7 @@ export function taniPlani(state, K, s, { lv, alan }) {
   }).filter(Boolean);
   return adimlar.length ? { sinav: s, hedef: s, alan, kod: "tani", yer: 0, neden: { k: "tani" }, dk: adimlar.reduce((a, x) => a + x.dk, 0), adimlar } : null;
 }
-const becerileri = (K, s) => { const b = new Set(); for (const d of K.paket || []) if (d.sinav === s) for (const x of d.l || []) for (const y of x.b || [d.f]) b.add(y); for (const [r, ek] of [["okuma", (y) => y], ["dinleme", dinBec]]) for (const m of K[r] || []) if (s === "GENEL" || (m.sinav || []).includes(s)) for (const y of m.b) b.add(ek(y)); return [...b]; };
+const becerileri = (K, s) => { const b = new Set(); for (const d of K.paket || []) if (d.sinav === s) for (const x of d.l || []) for (const y of x.b || [d.f]) b.add(y); for (const d of K.dosya || []) for (const x of d.l) for (const y of x.b) b.add(y); for (const [r, ek] of [["okuma", (y) => y], ["dinleme", dinBec]]) for (const m of K[r] || []) if (s === "GENEL" || (m.sinav || []).includes(s)) for (const y of m.b) b.add(ek(y)); return [...b]; };
 
 /* "sınavını tanı"dan sonraki altı oturumda: orada çözülen türler (önce hiç bakılmamış olanlar gelsin) */
 function yeniGorulen(kayit, s) { const l = kayit.gecmis.filter((x) => x.s === s), i = l.findIndex((x) => x.kod === "tani"); return i < 0 || l.length - i > 6 ? [] : Object.keys(l[i].t || {}); }
