@@ -1,5 +1,5 @@
 /* ============================================================
-   APEXFLOW :: PROGRAM + YANLIŞ DEFTERİ + RESMÎ KAYNAKLAR
+   APEXFLOW :: PROGRAM + RESMÎ KAYNAKLAR
    Program: sınava, tarihe ve günlük süreye göre bugünün işleri.
    İşler kendiliğinden işaretlenir; hiçbir şey elle tıklanmaz.
 ============================================================ */
@@ -8,10 +8,9 @@ import { Check, ArrowRight, CalendarDays, ExternalLink, Repeat, BookOpen, Gradua
 import { dayKey } from "./lib.js";
 import { useLang, t, pick } from "./i18n.js";
 import { load } from "./kaynak.js";
-import { MODULE_INFO } from "./catalog.js";
 import { IS, DAKIKA, gunIsleri, bitti, isDk } from "./plan.js";
-import { ModuleBar, MCQRunner, QUIZ, CLOZE_KIND, ClozePassage, SupportEndCard } from "./modules.jsx";
-import { useLoad, Loading, useKapat } from "./kelime.jsx";
+import { ModuleBar } from "./modules.jsx";
+import { useLoad, Loading } from "./kelime.jsx";
 
 export const SINAVLAR = [["YDS", "YDS"], ["YOKDIL", "YÖKDİL"], ["IELTS", "IELTS"], ["TOEFL", "TOEFL iBT"], ["GENEL", null]];
 const SIMGE = { kelime: Repeat, cumle: TextCursorInput, oku: BookOpen, defter: NotebookPen, gramer: GraduationCap, dinle: Headphones, konus: Mic, yaz: PenLine, deneme: ClipboardList, cloze: FileText, acloze: FileText, restate: FileText, paracomp: FileText, oddout: FileText, dialogue: FileText, translate: Languages, makale: BookOpen, baglac: FileText, matris: BookOpen, sesler: Ear };
@@ -59,40 +58,6 @@ export function PlanRoom({ store, go, onBack }) {
       <section className="pr-w"><h2>{t(lang, "pr.week")}</h2>{hafta.map(({ d, isler }, i) => <div key={i} className="pr-g"><b>{i ? d.toLocaleDateString(lang === "en" ? "en-GB" : "tr-TR", { weekday: "long" }) : t(lang, "pr.todayD")}</b><span>{isler.map((k) => isAdi(k, lang)).join(", ")}</span><small>{t(lang, "common.minute", { n: isler.reduce((a, k) => a + isDk(k), 0) })}</small></div>)}</section>
       {kayitli ? <p className="fine" role="status">{t(lang, "pr.saved")}</p> : null}
     </>
-  );
-}
-
-/* ---------- Yanlış Defteri ---------- */
-function soruYap(m, lang) {
-  if (m.ref) {
-    const [k, id, b] = m.ref;
-    if (QUIZ[k]) { const x = QUIZ[k].src.find((y) => y.id === id); return x ? QUIZ[k].card(x, lang) : null; }
-    if (CLOZE_KIND[k]) { const x = CLOZE_KIND[k].src.find((y) => y.id === id), g = x && x.blanks[b]; return g ? { q: t(lang, "cl.q", { n: g.n }), opts: g.opts, ans: g.ans, tr: g.tr, en: g.en, bas: <ClozePassage item={x} at={b} /> } : null; }
-    return null;
-  }
-  const num = /^\((\d+)\)/.exec(m.q || "");
-  return { q: num ? t(lang, "dn.gap", { n: num[1] }) : (m.q || "").replace(/-{4,}/g, "____"), opts: m.o, ans: m.a, tr: m.e, en: m.en, bas: m.c ? <div className="dn-m en">{m.c.split("\n\n").map((p, i) => <p key={i}>{p.replace(/-{3,}/g, "____")}</p>)}</div> : null };
-}
-export function MissRoom({ store, go, award, onBack }) {
-  const lang = useLang(), { state } = store, y = state.yanlis || {}, now = Date.now();
-  const [set, setSet] = useState(null), [skor, setSkor] = useState(null);
-  const hepsi = Object.entries(y).map(([k, m]) => ({ ...m, k })), vade = hepsi.filter((m) => m.due <= now).length;
-  const basla = () => { const s = hepsi.sort((a, b) => a.due - b.due).map((m) => ({ m, s: soruYap(m, lang) })).filter((x) => x.s).slice(0, 10); setSkor(null); setSet(s); };
-  const gruplar = Object.entries(hepsi.reduce((a, m) => { a[m.s] = (a[m.s] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
-  const kapa = useKapat(!!set, () => setSet(null));
-  if (set) return (
-    <><ModuleBar title={t(lang, "yd.title")} onBack={kapa} /><div className="af-substage">
-      {skor == null ? <MCQRunner items={set.map((x) => x.s)} award={award} points={12} store={store} header={(i) => set[i].s.bas || null} onAnswer={(c, i) => store.hitMiss(set[i].m.k, c)} onFinish={(n) => { setSkor(n); store.touchStreak(); }} />
-        : <div className="af-result"><div className="af-result-cap">{t(lang, "yd.done")}</div><div className="af-result-lv">{skor}/{set.length}</div><p className="af-result-blurb">{t(lang, "yd.doneNote")}</p><SupportEndCard store={store} /><div className="af-result-row">{hepsi.length ? <button className="af-q-next" onClick={basla}>{t(lang, "yd.more")}</button> : null}<button className="af-ghost" onClick={onBack}>{t(lang, "common.backCatalog")}</button></div></div>}
-    </div></>
-  );
-  return (
-    <><ModuleBar title={t(lang, "yd.title")} sub={hepsi.length ? t(lang, "yd.sub", { n: hepsi.length }) : null} onBack={onBack} />
-      {hepsi.length ? (
-        <div className="yd"><p className="lead">{t(lang, "yd.how")}</p>
-          <button className="af-q-next" onClick={basla}>{vade ? t(lang, "yd.go", { n: Math.min(10, vade) }) : t(lang, "yd.early")} <ArrowRight size={17} /></button>
-          <h2>{t(lang, "yd.where")}</h2><div className="af-report-list">{gruplar.map(([k, n]) => <div key={k} className="af-report-row"><span>{k === "deneme" || MODULE_INFO[k] ? pick(lang, (MODULE_INFO[k] || {}).name, (MODULE_INFO[k] || {}).name_en) : k}</span><span className="af-report-acc"><b>{n}</b></span><span className="bar"><i style={{ width: (100 * n) / hepsi.length + "%" }} /></span></div>)}</div></div>
-      ) : <div className="yd"><p className="lead">{t(lang, "yd.empty")}</p><button className="af-q-next" onClick={() => go("deneme", {})}>{t(lang, "yd.emptyGo")} <ArrowRight size={17} /></button></div>}</>
   );
 }
 

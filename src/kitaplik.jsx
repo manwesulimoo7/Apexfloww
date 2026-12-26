@@ -8,7 +8,8 @@ import { Play, Pause, Headphones, Check, ChevronRight, ArrowRight, ALargeSmall, 
 import { VOCAB, lvIndex } from "./catalog.js";
 import { speak, stopSpeak, cardOf, speechSupported } from "./lib.js";
 import { useLang, t, pick } from "./i18n.js";
-import { loadLibrary, loadBook, findAll, findPhrase, tireli, wordAt, hardSpans, chapterWords, WORD_RE } from "./kaynak.js";
+import { loadLibrary, loadBook, findAll, hardSpans, chapterWords, WORD_RE } from "./kaynak.js";
+import { kelimeYakala } from "./metin.jsx";
 import { ModuleBar, MCQRunner, shuffle, lvCls } from "./modules.jsx";
 import { Cover } from "./kapak.jsx";
 import { vocabOf } from "./soru.js";
@@ -143,13 +144,6 @@ const Para = React.memo(function Para({ text, i, hard, mine, s0, s1, now, tr, op
   );
 });
 const BOS = [];
-function caretAt(x, y) {
-  if (document.caretPositionFromPoint) { const c = document.caretPositionFromPoint(x, y); return c ? [c.offsetNode, c.offset] : null; }
-  if (document.caretRangeFromPoint) { const r = document.caretRangeFromPoint(x, y); return r ? [r.startContainer, r.startOffset] : null; }
-  return null;
-}
-function offsetIn(root, node, off) { let n = 0; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while (w.nextNode()) { if (w.currentNode === node) return n + off; n += w.currentNode.nodeValue.length; } return -1; }
-
 function Reader({ b, bi, at, store, go, onBack, award }) {
   const lang = useLang(), { state } = store;
   const kitap = useLoad(() => loadBook(b.id), [b.id]);
@@ -191,19 +185,7 @@ function Reader({ b, bi, at, store, go, onBack, award }) {
   }, [bol]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => stopSpeak(), []);
 
-  const dokun = (e) => {
-    const el = e.target.closest("[data-t]"); if (!el || !d) return;
-    const g = window.getSelection && window.getSelection(); if (g && String(g).trim().length > 1) return;   // metin seçiyor
-    const c = caretAt(e.clientX, e.clientY); if (!c) return;
-    const i = +el.dataset.t, off = offsetIn(el, c[0], c[1]); if (off < 0) return;
-    const w = wordAt(ps[i], off); if (!w) return;
-    const r = document.createRange(); let n = 0, ok = false; const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    while (tw.nextNode()) { const len = tw.currentNode.nodeValue.length; if (w.s >= n && w.s < n + len) { r.setStart(tw.currentNode, w.s - n); r.setEnd(tw.currentNode, Math.min(len, w.e - n)); ok = true; break; } n += len; }
-    if (ok && ![...r.getClientRects()].some((q) => e.clientX > q.left - 8 && e.clientX < q.right + 8 && e.clientY > q.top - 6 && e.clientY < q.bottom + 6)) { if (sel) setSel(null); return; }
-    stopSpeak();
-    const c2 = tireli(d, ps[i], w.s, w.e), parca = findAll(d, w.w);       // "to-day": önce bütünü, sonra dokunulan parçası
-    setSel({ i, ...w, ...(c2 || {}), list: c2 ? [...c2.list, ...parca.filter((x) => !c2.list.includes(x))] : parca, phrase: c2 ? null : findPhrase(d, w.words, w.at) });
-  };
+  const dokun = (e) => { const s = kelimeYakala(e, d, ps); if (s === undefined) return; if (s) stopSpeak(); if (s || sel) setSel(s); };
   const ctx = useMemo(() => (sel ? { ex: sel.sentence, src: b.id } : null), [sel, b.id]);
   const trAc = useCallback((i) => setOpenTr((o) => ({ ...o, [i]: true })), []);
   if (!bol) return <><ModuleBar title={bolumAdi(b, bi, lang)} sub={b.ad} onBack={onBack} /><Loading err={kitap.err} retry={kitap.retry}>{t(lang, "kt.opening", { b: b.ad })}</Loading></>;

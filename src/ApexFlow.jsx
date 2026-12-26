@@ -21,7 +21,9 @@ import { DictRoom } from "./sozluk.jsx";
 import { SentenceRoom } from "./cumle.jsx";
 import { ExamRoom } from "./deneme.jsx";
 import { SoundRoom } from "./sesler.jsx";
-import { MissRoom, PlanRoom, LinksRoom } from "./program.jsx";
+import { PlanRoom, LinksRoom } from "./program.jsx";
+import { DefterOdasi } from "./defter.jsx";
+import { OkumaOdasi } from "./okuma.jsx";
 import { acikPencere } from "./kelime.jsx";
 import { HataSiniri } from "./hata.jsx";
 
@@ -122,7 +124,9 @@ export default function ApexFlow() {
 
   // module-facing award(points, isCorrect): keeps the original 2-arg contract,
   // tracks combo locally, and persists XP/streak through the store.
+  // isCorrect null: daha önce doğru bilinmiş soru; çalışma sayılır, XP ve doğruluk oranı değişmez
   function award(points, isCorrect) {
+    if (isCorrect === null) { store.bumpDaily("m:" + view); store.addProgress(1); store.touchStreak(); return; }
     if (isCorrect) {
       const gain = points * (combo >= 3 ? 2 : 1);
       const nc = combo + 1;
@@ -223,7 +227,7 @@ export default function ApexFlow() {
           {view === "sozluk" && <DictRoom store={store} ctx={ctx} go={go} onBack={home} />}
           {view === "cumle" && <SentenceRoom store={store} ctx={ctx} go={go} award={award} onBack={home} />}
           {view === "sesler" && <SoundRoom key={(ctx.ses || "") + (ctx.mod || "")} store={store} ctx={ctx} go={go} award={award} onBack={home} />}
-          {view === "defter" && <MissRoom store={store} go={go} award={award} onBack={home} />}
+          {view === "defter" && <DefterOdasi store={store} go={go} award={award} onBack={home} />}
           {view === "program" && <PlanRoom store={store} go={go} onBack={home} />}
           {view === "linkler" && <LinksRoom onBack={home} />}
         </div> : null}
@@ -232,7 +236,7 @@ export default function ApexFlow() {
         {view === "grammar" && <GrammarHub level={level} store={store} award={award} onBack={home} />}
         {view === "topics" && <TopicLibrary store={store} award={award} onBack={home} initialTopic={ctx.topicId} />}
         {view === "listening" && <ListeningRoom level={level} store={store} award={award} onBack={home} />}
-        {view === "articles" && <ArticleRoom level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />}
+        {view === "articles" && <OkumaOdasi key={ctx.id || "raf"} level={level} store={store} ctx={ctx} go={go} award={award} onBack={home} yedek={<ArticleRoom level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />} />}
         {(view === "cloze" || view === "acloze") && <ClozeRoom key={view} kind={view} level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />}
         {DECKS.includes(view) && <DeckRoom key={view} kind={view} level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />}
         {view === "connector" && <ConnectorRoom level={level} store={store} award={award} onBack={home} />}

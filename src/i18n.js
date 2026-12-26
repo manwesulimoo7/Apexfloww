@@ -6,6 +6,7 @@
    - exTr(lang, item): MCQ explanation — item.en in English mode
 ============================================================ */
 import { createContext, useContext } from "react";
+import { EK } from "./metinler.js";
 
 export const LangContext = createContext("tr");
 export const useLang = () => useContext(LangContext);
@@ -722,12 +723,12 @@ export const STRINGS = {
     /* ---------- yanlış defteri, bağlantılar ---------- */
     "yd.title": "Yanlış Defteri",
     "yd.sub": "{n} soru bekliyor",
-    "yd.how": "Gramer, YDS soruları, cümleler ve denemelerdeki yanlışların buraya düşer. Bir soruyu iki kez doğru bilince defterden silinir.",
+    "yd.how": "Çözdüğün her yerdeki yanlışlar, metniyle birlikte buraya düşer. Araya gün girerek iki kez doğru bilince “Düzelenler”e taşınır.",
     "yd.go": "{n} soruyu tekrar et",
     "yd.early": "Vakti gelmeden çalış",
     "yd.where": "Nereden geldiler",
     "yd.done": "Tekrar bitti",
-    "yd.doneNote": "Doğru bildiklerin üç gün sonra bir kez daha gelecek, sonra silinecek.",
+    "yd.doneNote": "Bir kez doğru bildiklerin üç gün sonra yeniden sorulur. Onu da bilirsen “Düzelenler”e geçer, geçmişi silinmez.",
     "yd.more": "On soru daha",
     "yd.empty": "Defter boş. Soru çözdükçe yanlışların burada birikir ve öğrenene kadar geri gelir.",
     "yd.emptyGo": "Bir deneme çöz",
@@ -1385,12 +1386,12 @@ export const STRINGS = {
     /* ---------- mistake notebook, links ---------- */
     "yd.title": "Mistake Notebook",
     "yd.sub": "{n} questions waiting",
-    "yd.how": "Your mistakes from grammar, YDS questions, sentences and mock tests land here. Answer a question correctly twice and it leaves the notebook.",
+    "yd.how": "Mistakes from everywhere you practise land here together with their text. Get one right twice, with days in between, and it moves to “Fixed”.",
     "yd.go": "Review {n} questions",
     "yd.early": "Practise ahead of time",
     "yd.where": "Where they came from",
     "yd.done": "Review done",
-    "yd.doneNote": "The ones you got right will return once more in three days, then disappear.",
+    "yd.doneNote": "Questions you got right once come back in three days. Get them right again and they move to “Fixed”; their history is kept.",
     "yd.more": "Ten more",
     "yd.empty": "The notebook is empty. As you solve questions, your mistakes gather here and return until you learn them.",
     "yd.emptyGo": "Take a mock test",
@@ -1406,6 +1407,8 @@ export const STRINGS = {
     "ev.miss": "{n} questions are ready to return",
   },
 };
+
+for (const [k, tr, en] of EK) { STRINGS.tr[k] = tr; STRINGS.en[k] = en; }
 
 export function t(lang, key, vars) {
   const dict = STRINGS[lang] || STRINGS.tr;

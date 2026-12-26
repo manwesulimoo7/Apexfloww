@@ -117,7 +117,7 @@ export function useKapat(on, kapat) {
 export const odakla = (el) => { if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true }); };
 
 /* Okurken açılan çekmece. */
-export function WordSheet({ word, phrase, list, store, go, ctx, onClose }) {
+export function WordSheet({ word, phrase, list, bag, store, go, ctx, onClose }) {   // bag: [metindeki biçim, o metindeki anlamı]
   const lang = useLang();
   const [path, setPath] = useState([]);
   const box = useRef(null);
@@ -134,6 +134,7 @@ export function WordSheet({ word, phrase, list, store, go, ctx, onClose }) {
         <button className="af-modal-x" onClick={close} aria-label={t(lang, "common.close")}><X size={19} /></button>
       </div>
       <div className="sheet-in" ref={box}>
+        {bag && !path.length ? <p className="sheet-bag"><span>{t(lang, "ok.here")}</span> <b className="en">{bag[0]}</b> {bag[1]}</p> : null}
         {list.length > 1 && !path.length ? <div className="sheet-alt">{list.slice(1, 4).map((e) => <button key={e.w} className="sx-word" onClick={() => setPath([e])}>{e.w} <small>{e.tr.split(",")[0]}</small></button>)}</div> : null}
         {now ? <WordInfo key={now.w} entry={now} store={store} onWord={jump} go={leave} ctx={ctx} brief /> : (
           <div className="wi"><header className="wi-h"><div className="wi-w"><h2 className="en">{word}</h2></div><Say text={word} big /></header><p className="lead">{t(lang, "sz.unknown")}</p></div>

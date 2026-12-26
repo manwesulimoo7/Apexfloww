@@ -2,6 +2,8 @@
    APEXFLOW :: LIB  (engine — state, persistence, SRS, speech)
 ============================================================ */
 import { useState, useEffect, useRef, useCallback } from "react";
+import { DAL, HAM } from "./kaynak.js";
+import { cevapYaz, yanlisYaz, yanlisYokla, dersYaz } from "./ogren.js";
 import { BANDS, VOCAB, LISTENING, ARTICLES, CLOZE, RESTATE, ODDOUT, DIALOGUE, PARACOMP, TRANSLATE, TOEFL_INTEGRATED, PARAPHRASE, ERRORHUNT, GRAMMAR, WRITING, ACLOZE, ODDXRAY, CONNECTOR, lvIndex } from "./catalog.js";
 
 // === DESTEK LİNKİ (Lemon Squeezy checkout) ===
@@ -55,6 +57,15 @@ function defaultState() {
     deneme: { runs: [], open: null }, // tam denemeler: sonuçlar ve yarım kalan sınav
     plan: null,              // { sinav, tarih, dk }
     sonKelime: [],           // sözlükte son bakılanlar
+    soru: {},                // soru anahtarı -> [deneme, doğru, ilk denemede doğru mu, son gün, son cevap] (ogren.js)
+    bec: {},                 // alt beceri -> ilk deneme / görülmüş soru / yeni metne taşıma sayıları
+    duzelen: [],             // düzeltilen yanlışların geçmişi (en son 200)
+    ders: {},                // ders id -> { n: tamamlama, a: aralık adımı, v: tekrar günü, o: son başarı % }
+    test: null,              // seviye testi gerçekten çözüldüyse { lv, d, n, t }; atlayanda boş kalır
+    basla: null,             // ilk açılış akışı tamamlandıysa ya da geçildiyse { t }
+    oturum: null,            // günün 20 dakikalık oturumu { gun, sinav, i, ... }
+    taslak: {},              // yazma taslakları: görev id -> [{ t, m, w }]
+    bildirim: [],            // kullanıcının bildirdiği soru kimlikleri
     daily: { date: null, vocab: 0, xp: 0, grammar: 0, listening: 0, writing: 0 },
     settings: { sound: true, rate: 0.95, apiKey: "", theme: "auto", contentUrl: "", lang: "tr" },
   };
@@ -65,7 +76,9 @@ function loadState() {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return defaultState();
-    const parsed = JSON.parse(raw);
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch { parsed = JSON.parse(localStorage.getItem(KEY + "_yedek")); }   // kayıt bozulduysa dünkü yedekten dön
+    if (!parsed || typeof parsed !== "object") return defaultState();
     return { ...defaultState(), ...parsed,
       streak: { ...defaultState().streak, ...(parsed.streak || {}) },
       settings: { ...defaultState().settings, ...(parsed.settings || {}) },
@@ -83,13 +96,22 @@ function loadState() {
       kitap: parsed.kitap || {}, okunan: parsed.okunan || 0, silinen: parsed.silinen || 0, kart: parsed.kart || {}, baglam: parsed.baglam || {}, yanlis: parsed.yanlis || {},
       cumle: { ...defaultState().cumle, ...(parsed.cumle || {}) },
       deneme: { runs: parsed.deneme && Array.isArray(parsed.deneme.runs) ? parsed.deneme.runs : [], open: (parsed.deneme && parsed.deneme.open) || null },
-      plan: parsed.plan || null, sonKelime: Array.isArray(parsed.sonKelime) ? parsed.sonKelime : [] };
+      plan: parsed.plan || null, sonKelime: Array.isArray(parsed.sonKelime) ? parsed.sonKelime : [],
+      soru: parsed.soru || {}, bec: parsed.bec || {}, duzelen: Array.isArray(parsed.duzelen) ? parsed.duzelen : [], ders: parsed.ders || {}, taslak: parsed.taslak || {}, bildirim: Array.isArray(parsed.bildirim) ? parsed.bildirim : [],
+      test: parsed.test || null, oturum: parsed.oturum || null, basla: parsed.basla || (parsed.level ? { t: 0 } : null) };   // eski kullanıcıya ilk açılış akışı gösterilmez
   } catch { return defaultState(); }
 }
 
 function persist(state) {
   if (typeof localStorage === "undefined") return;
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* quota / private mode */ }
+}
+// günde bir kez, o günün ilk açılışındaki sağlam kaydın kopyası
+function yedekle() {
+  try {
+    const raw = localStorage.getItem(KEY), gun = dayKey(); if (!raw || localStorage.getItem(KEY + "_yedek_gun") === gun) return;
+    JSON.parse(raw); localStorage.setItem(KEY + "_yedek", raw); localStorage.setItem(KEY + "_yedek_gun", gun);
+  } catch { /* yer yok ya da kayıt bozuk: eski yedek kalsın */ }
 }
 
 // gün anahtarı kullanıcının kendi saatine göre: Türkiye'de gün 03.00'te değil gece yarısı döner
@@ -309,6 +331,7 @@ export function useStore() {
   stateRef.current = state;
 
   // persist on every change
+  useEffect(() => { if (typeof localStorage !== "undefined") yedekle(); }, []);
   useEffect(() => { persist(state); }, [state]);
 
   const update = useCallback((fn) => {
@@ -458,20 +481,18 @@ export function useStore() {
     const c = s.cumle || { at: {}, n: 0, ok: 0 }, r = rollDaily(s);
     return { ...r, cumle: { at: { ...c.at, [lv]: ((c.at || {})[lv] || 0) + adim }, n: (c.n || 0) + n, ok: (c.ok || 0) + ok }, daily: { ...r.daily, cumle: (r.daily.cumle || 0) + n } };
   }), [update]);
-  // Yanlış Defteri: yanlış yapılan soru yazılır; iki kez üst üste doğru bilinince silinir
-  const logMiss = useCallback((m) => update((s) => {
-    const y = { ...(s.yanlis || {}) }, old = y[m.k];
-    y[m.k] = { ...m, n: ((old && old.n) || 0) + 1, r: 0, t: Date.now(), due: Date.now() + 10 * 60000 };
-    const ids = Object.keys(y);
-    if (ids.length > 300) ids.sort((a, b) => y[a].t - y[b].t).slice(0, ids.length - 300).forEach((k) => delete y[k]);
-    return { ...s, yanlis: y };
-  }), [update]);
+  // Yanlış Defteri: yanlış yapılan soru yazılır; araya gün girerek iki kez doğru bilinince geçmişe taşınır
+  const logMiss = useCallback((m) => update((s) => yanlisYaz(s, m)), [update]);
   const hitMiss = useCallback((k, dogru) => update((s) => {
-    const y = { ...(s.yanlis || {}) }, m = y[k]; if (!m) return s;
-    const r = rollDaily(s);
-    if (dogru && m.r >= 1) delete y[k]; else y[k] = { ...m, r: dogru ? m.r + 1 : 0, n: m.n + (dogru ? 0 : 1), due: Date.now() + (dogru ? 3 * 86400000 : 86400000) };
-    return { ...r, yanlis: y, silinen: (s.silinen || 0) + (y[k] ? 0 : 1), daily: { ...r.daily, defter: (r.daily.defter || 0) + 1 } };
+    if (!(s.yanlis || {})[k]) return s;
+    const r = rollDaily(yanlisYokla(s, k, dogru));
+    return { ...r, daily: { ...r.daily, defter: (r.daily.defter || 0) + 1 } };
   }), [update]);
+  // bir sorunun cevabı: geçmişe ve alt beceriye işlenir
+  const kaydet = useCallback((k, dogru, o) => update((s) => cevapYaz(s, k, dogru, o)), [update]);
+  const dersBitir = useCallback((id, o) => update((s) => { const r = rollDaily(dersYaz(s, id, o)); return o.bitti ? { ...r, daily: { ...r.daily, grammar: (r.daily.grammar || 0) + 1 } } : r; }), [update]);
+  const setAlan = useCallback((k, v) => update((s) => ({ ...s, [k]: typeof v === "function" ? v(s[k]) : v })), [update]);   // test, basla, oturum, taslak
+  const bildir = useCallback((k) => update((s) => ((s.bildirim || []).includes(k) ? s : { ...s, bildirim: [...(s.bildirim || []), k].slice(-200) })), [update]);
   const setExam = useCallback((open) => update((s) => ({ ...s, deneme: { runs: (s.deneme && s.deneme.runs) || [], open } })), [update]);
   const finishExam = useCallback((run) => update((s) => { const r = rollDaily(s); return { ...r, deneme: { runs: [...((s.deneme && s.deneme.runs) || []), run].slice(-60), open: null }, daily: { ...r.daily, deneme: (r.daily.deneme || 0) + 1 } }; }), [update]);
   const seen = useCallback((w) => update((s) => ((s.sonKelime || [])[0] === w ? s : { ...s, sonKelime: [w, ...(s.sonKelime || []).filter((x) => x !== w)].slice(0, 24) })), [update]);
@@ -506,7 +527,7 @@ export function useStore() {
 
   const resetProgress = useCallback(() => setState(defaultState()), []);
 
-  return { state, touchStreak, clearFreezeNotice, award, bumpDaily, addProgress, setDailyGoal, clearGoalCelebration, unlockAchievements, seedAchievements, recordTopic, setLevel, gradeCard, markDone, recordStat, addWords, recordSpeaking, setBook, finishChapter, addXp, addCard, addSentences, logMiss, hitMiss, setExam, finishExam, setPlan, seen, addFocusMinutes, noteSupportShown, dismissSupport, setSetting, resetProgress };
+  return { state, touchStreak, clearFreezeNotice, award, bumpDaily, addProgress, setDailyGoal, clearGoalCelebration, unlockAchievements, seedAchievements, recordTopic, setLevel, gradeCard, markDone, recordStat, addWords, recordSpeaking, setBook, finishChapter, addXp, addCard, addSentences, logMiss, hitMiss, kaydet, dersBitir, setAlan, bildir, setExam, finishExam, setPlan, seen, addFocusMinutes, noteSupportShown, dismissSupport, setSetting, resetProgress };
 }
 
 /* ============================================================
@@ -657,7 +678,7 @@ export async function scoreWithAI({ text, item, apiKey, lang = "tr" }) {
 // https://raw.githubusercontent.com/<user>/<repo>/main/content.json) and the
 // app will load it for every visitor. Leaving it "" disables remote content.
 // (Can also be overridden per-device in Ayarlar > İçerik kaynağı.)
-export const CONTENT_URL = "https://raw.githubusercontent.com/manwesulimoo7/Apexlanguage/refs/heads/main/content.json";
+export const CONTENT_URL = HAM(DAL) + "content.json";
 
 const _isStr = (x) => typeof x === "string" && x.length > 0;
 const _validItems = (items) =>
@@ -739,6 +760,7 @@ export function mergeVocab(target, incoming) {
 // "no-cache" = "değişti mi?" diye sor; değişmediyse ~1,4 MB yeniden inmez (304).
 // Bağlantı yoksa ya da GitHub yoğunsa tarayıcıdaki son sağlam kopyayla devam et.
 async function fetchContent(url) {
+  if (DAL !== "main" && url.startsWith(HAM(DAL))) { try { const r = await fetch(url, { cache: "no-cache" }); if (r.ok) return await r.json(); } catch { /* önizleme dalı yoksa ana içerik */ } url = url.replace(HAM(DAL), HAM("main")); }
   try {
     const res = await fetch(url, { cache: "no-cache" });
     if (!res.ok) throw new Error("HTTP " + res.status);

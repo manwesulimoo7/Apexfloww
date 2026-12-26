@@ -4,6 +4,7 @@
    Renkler theme.js'ten gelir; burada hex yazma, değişken kullan.
    Yazı: Gabarito arayüz, Literata İngilizce metin (.en).
 ============================================================ */
+import { OGREN_CSS } from "./stil.js";
 import React from "react";
 import { themeVars, stageVars, PAINT_INK } from "./theme.js";
 import gab from "./fonts/gabarito.woff2";
@@ -429,4 +430,4 @@ body:has(.rd) :is(.hud,.af-foot){display:none;} body:has(.rd) .af-stage{padding-
 @media (max-width:350px){.hero-in{grid-template-columns:minmax(0,1fr) 176px;} .hero-lv h1 b{font-size:74px;} .hero-goal button{width:34px; height:34px;} .lvb>span{width:42px; height:42px;} .af-arena-opts{grid-template-columns:1fr;}}
 @media (prefers-reduced-motion:reduce){.af-root *,.af-root *::before,.af-root *::after{animation:none!important; transition:none!important;}}
 `;
-export function Styles() { return <style>{CSS}</style>; }
+export function Styles() { return <style>{CSS + OGREN_CSS}</style>; }

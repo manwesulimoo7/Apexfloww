@@ -6,8 +6,10 @@
 ============================================================ */
 import { lemmas } from "./speech.js";
 
+export const DAL = typeof __ICERIK_DAL__ === "undefined" ? "main" : __ICERIK_DAL__;   // vite.config.js: önizlemede içeriğin de dalı
+export const HAM = (dal) => "https://raw.githubusercontent.com/manwesulimoo7/Apexlanguage/refs/heads/" + dal + "/";
 export const KAYNAK_URLS = [
-  "https://raw.githubusercontent.com/manwesulimoo7/Apexlanguage/refs/heads/main/kaynak/",
+  ...(DAL !== "main" ? [HAM(DAL) + "kaynak/"] : []), HAM("main") + "kaynak/",
   "https://cdn.jsdelivr.net/gh/manwesulimoo7/Apexlanguage@main/kaynak/",   // GitHub yoğunsa yedek
 ];
 const KUTU = "apexflow-kaynak";
@@ -63,6 +65,10 @@ export const loadBook = (id) => load("kitap/" + id + ".json");
 export const loadSentences = (lv, n) => load(`cumle/${lv}-${n}.json`);
 export const loadExams = () => load("deneme/dizin.json");
 export const loadExam = (id) => load("deneme/" + id + ".json");
+/* okuma, dinleme, ders ve paketler: önce dizin, sonra düzey ya da set dosyası */
+export const loadDizin = (tur) => load(tur + "/dizin.json").then((x) => x.d);
+export const loadBeceri = () => load("beceri.json");
+export const loadBirim = (tur, dosya, id) => load(tur + "/" + dosya.toLowerCase() + ".json").then((x) => { const m = (x.m || x.d || x.t).find((y) => y.id === id); if (!m) throw new Error("bulunamadı: " + id); return m; });
 export async function isSaved(yol) { const k = await kutu(); return !!(k && (await k.match(kutuAnahtar(yol)).catch(() => null))); }
 
 /* ---------- sözlük özeti: 43 bin kelimenin kısa karşılığı, tek dosya ---------- */
