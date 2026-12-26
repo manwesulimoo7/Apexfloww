@@ -887,7 +887,7 @@ export function Placement({ onDone, onLang }) {
    CATALOG  (v2 home — Learn track + Exam track)
 ============================================================ */
 export const MODULE_ICON = {
-  sesler: <Ear size={20} />, tur: <Target size={20} />,
+  bugun: <CalendarCheck size={20} />, sesler: <Ear size={20} />, tur: <Target size={20} />,
   vocab: <Repeat size={20} />, wordlist: <ListChecks size={20} />, grammar: <GraduationCap size={20} />,
   topics: <Brain size={20} />,
   listening: <Headphones size={20} />, articles: <BookMarked size={20} />, reading: <BookOpen size={20} />,
@@ -1131,7 +1131,7 @@ function levelPct(level, state) {
   return Math.round((done / total) * 100);
 }
 
-export function Catalog({ store, go, content = {}, onFocus, home }) {
+export function Catalog({ store, go, content = {}, onFocus, bugun, home }) {
   const lang = useLang();
   const openSupport = useSupport();
   const { state, setLevel, setSetting } = store;
@@ -1141,13 +1141,8 @@ export function Catalog({ store, go, content = {}, onFocus, home }) {
   const [openExam, setOpenExam] = useState(null);
   const [examField, setExamField] = useState("genel"); // YÖKDİL alan seçimi
 
-  // content.msg içerik yüklenince değişir: sayılar yeni gelen kelimeleri de görsün
-  const dueInfo = useMemo(() => buildVocabSession(state.srs, VOCAB, userLv), [state.srs, userLv, content.msg]);
-  const dueCount = dueInfo.dueTotal;
-  const freshCount = dueInfo.freshCount;
-
   const learnModules = useMemo(
-    () => Object.keys(MODULE_INFO).filter((k) => lvIndex(MODULE_INFO[k].minLv) <= lvIndex(learnLv)),
+    () => Object.keys(MODULE_INFO).filter((k) => !MODULE_INFO[k].gizli && lvIndex(MODULE_INFO[k].minLv) <= lvIndex(learnLv)),
     [learnLv]
   );
 
@@ -1213,28 +1208,19 @@ export function Catalog({ store, go, content = {}, onFocus, home }) {
     <main className="home">
       <section className={"hero" + (ringPulse ? " is-pulse" : "")}>
         <div className="hero-in">
-          <div className="hero-lv">
-            <h1><b>{userLv}</b><span>{pick(lang, levelMeta(userLv).label, levelMeta(userLv).label_en)}</span></h1>
-            <button className="hero-link" onClick={() => setLevel(null)}><RotateCw size={14} /> {t(lang, "cat.retakeTitle")}</button>
-            <div className="hero-goal" role="group" aria-label={t(lang, "goal.sub")}>
-              <span>{t(lang, "goal.title")}</span>
-              {[10, 20, 40].map((n) => <button key={n} className={goalTarget === n ? "is-on" : ""} aria-pressed={goalTarget === n} onClick={() => store.setDailyGoal(n)}>{n}</button>)}
+          {bugun}
+          <div className="hero-yan">
+            <div className="hero-lv"><p><b>{userLv}</b> {pick(lang, levelMeta(userLv).label, levelMeta(userLv).label_en)}</p><button className="hero-link" onClick={() => setLevel(null)}><RotateCw size={14} /> {t(lang, "cat.retakeTitle")}</button></div>
+            <Balls items={[
+              { v: goalProgress, goal: goalTarget, label: t(lang, "home.q") },
+              { v: dd.vocab || 0, goal: 15, label: t(lang, "home.w") },
+              { v: dd.xp || 0, goal: 120, label: "XP" },
+            ]} />
+            <div className="hero-week">
+              <WeekWave days={week.days} goal={goalTarget} label={t(lang, "week.title") + ": " + t(lang, "week.summary", { q: week.q, d: week.d })} />
+              <p>{week.q > 0 ? t(lang, "week.title") + ": " + t(lang, "week.summary", { q: week.q, d: week.d }) : t(lang, "home.calm")}</p>
             </div>
           </div>
-          <Balls items={[
-            { v: goalProgress, goal: goalTarget, label: t(lang, "home.q") },
-            { v: dd.vocab || 0, goal: 15, label: t(lang, "home.w") },
-            { v: dd.xp || 0, goal: 120, label: "XP" },
-          ]} />
-          <div className="hero-week">
-            <WeekWave days={week.days} goal={goalTarget} label={t(lang, "week.title") + ": " + t(lang, "week.summary", { q: week.q, d: week.d })} />
-            <p>{week.q > 0 ? t(lang, "week.title") + ": " + t(lang, "week.summary", { q: week.q, d: week.d }) : t(lang, "home.calm")}</p>
-          </div>
-          <button className="hero-cta" onClick={() => go("vocab", {})}>
-            <span><b>{t(lang, "review.title")}</b>
-              <small>{dueCount > 0 ? t(lang, "review.due", { n: dueCount }) : freshCount > 0 ? t(lang, "review.fresh", { n: freshCount }) : t(lang, "review.clear")}</small></span>
-            <ArrowRight size={22} />
-          </button>
         </div>
       </section>
 
@@ -1306,6 +1292,10 @@ export function Catalog({ store, go, content = {}, onFocus, home }) {
           <div className="set-row">
             <span>{t(lang, "cat.lang")}</span>
             <div className="af-seg">{[["tr", "Türkçe"], ["en", "English"]].map(([v, l]) => <button key={v} className={"af-seg-btn" + (lang === v ? " is-on" : "")} onClick={() => setSetting("lang", v)}>{l}</button>)}</div>
+          </div>
+          <div className="set-row">
+            <span>{t(lang, "goal.set")}</span>
+            <div className="af-seg">{[10, 20, 40].map((n) => <button key={n} className={"af-seg-btn" + (goalTarget === n ? " is-on" : "")} aria-pressed={goalTarget === n} onClick={() => store.setDailyGoal(n)}>{n}</button>)}</div>
           </div>
           <button type="button" role="switch" aria-checked={!!state.settings.sound} className={"sx-switch" + (state.settings.sound ? " is-on" : "")} onClick={() => setSetting("sound", !state.settings.sound)}>
             <span className="sx-switch-t"><b>{t(lang, "cat.soundLabel")}</b><small>{t(lang, "cat.soundNote")}</small></span><i />

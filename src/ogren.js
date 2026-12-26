@@ -128,3 +128,32 @@ export function dersYaz(s, id, { bitti, oran }, zaman = Date.now()) {
   return { ...s, ders: { ...(s.ders || {}), [id]: { n: old.n + 1, a, s: gun, o: Math.round(oran * 100), v: gun + (ARALIK[Math.max(0, a - 1)] || 2) } } };
 }
 export const dersVade = (state, id, gun = gunNo()) => { const x = (state.ders || {})[id]; return !!(x && x.n && x.v <= gun); };
+
+/* ---------- okuma süresi: yabancı dilde dikkatli okuma için temkinli varsayım (kelime/dk) ---------- */
+export const HIZ = { A1: 60, A2: 80, B1: 100, B2: 130, C1: 150, C2: 170 };
+export const metinDk = (n, lv) => n / (HIZ[lv] || 120);
+
+/* sıradaki ders: önce tekrarı gelen, sonra yarım kalan, sonra düzeyindeki ilk açılmamış ders */
+export const dersDurum = (state, id) => (state.ders || {})[id] || null;
+export function siradakiDers(dizin, state, level) {
+  const u = LV.indexOf(level), gr = dizin.filter((d) => !d.bec), vade = gr.find((d) => dersVade(state, d.id)); if (vade) return { d: vade, neden: "tekrar" };
+  const yarim = gr.find((d) => { const x = dersDurum(state, d.id); return x && x.y && !x.n; }); if (yarim) return { d: yarim, neden: "yarim" };
+  const bitmis = (d) => (dersDurum(state, d.id) || {}).n, l = gr.filter((d) => LV.indexOf(d.lv) === u && !bitmis(d))[0] || gr.filter((d) => LV.indexOf(d.lv) > u && !bitmis(d))[0] || gr.filter((d) => LV.indexOf(d.lv) < u && !bitmis(d)).pop();
+  return l ? { d: l, neden: l.lv === level ? "duzey" : "yakin" } : null;
+}
+
+/* ---------- metni cümlelere ayır: [[baş, son], …]; kısaltma ve ondalık nokta cümle bitirmez ---------- */
+const KISALTMA = /\b(?:Mr|Mrs|Ms|Dr|St|Prof|Mt|No|vs|e\.g|i\.e|a\.m|p\.m|U\.S|U\.K|[A-Z])\.["”’')\]]*\s*$/;
+export function cumleler(text) {
+  const out = []; let a = 0;
+  for (const m of text.matchAll(/[.!?]+["”’')\]]*\s+(?=["“‘'([]*[A-ZÀ-Þ0-9])/g)) {
+    const son = m.index + m[0].length; if (KISALTMA.test(text.slice(a, son)) && !/[!?]/.test(m[0])) continue;
+    out.push([a, m.index + m[0].trimEnd().length]); a = son;
+  }
+  if (text.slice(a).trim()) out.push([a, text.trimEnd().length]);
+  return out;
+}
+/* alıntının geçtiği cümlelerin sırası */
+export function kanitCumle(text, alinti) { const i = text.indexOf(alinti); return i < 0 ? [] : cumleler(text).map((c, k) => (c[0] < i + alinti.length && c[1] > i ? k : -1)).filter((k) => k >= 0); }
+/* gerekçenin içinden şıkkın kendisini gizler (NedenSec sorusu cevabı ele vermesin diye) */
+export const maskele = (s, o) => { let x = String(s); for (const y of String(o).split(/\s*\/\s*/)) if (y.length > 1 && y.length <= 28) x = x.replace(new RegExp("(^|[^A-Za-z])" + y.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![A-Za-z])", "gi"), "$1…"); return x; };

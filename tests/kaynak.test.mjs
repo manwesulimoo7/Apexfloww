@@ -88,15 +88,19 @@ test("düzey ve bant sınırları resmî eşiklere uyar", () => {
   assert.equal(S.ieltsBant("listening", 16)[1], 5); assert.equal(S.ieltsBant("reading", 15)[1], 5); assert.equal(S.ieltsBant("reading", 34)[1], 7); assert.equal(S.ieltsBant("reading", 40)[1], 8); assert.equal(S.ieltsBant("listening", 15), null);
 });
 
-test("program: her gün süreye uyar, iş tekrarlanmaz, her işin adı ve ekranı var", () => {
+test("program: her gün oturumla başlar, süreye uyar, sınavda olmayan iş zorunlu değildir", () => {
   for (const sinav of ["YDS", "YOKDIL", "IELTS", "TOEFL", "GENEL"]) for (const dk of P.DAKIKA) for (let g = 0; g < 7; g++) {
-    const l = P.gunIsleri({ sinav, dk }, new Date(2026, 11, 28 + g)), top = l.reduce((a, k) => a + P.isDk(k), 0);
-    assert.equal(new Set(l).size, l.length); assert.equal(l[0], "kelime"); assert.ok(l.length >= 2 && top <= dk * 1.6 && top >= dk * 0.7, `${sinav} ${dk} dk, gün ${g}: ${top}`);
+    const l = P.gunIsleri({ sinav, dk }, new Date(2026, 11, 28 + g)), top = l.reduce((a, k) => a + P.isDk(k), 0), deneme = g === 5 && dk >= 60 && sinav !== "GENEL";
+    assert.equal(new Set(l).size, l.length); assert.equal(l[0], deneme && dk < 90 ? "deneme" : "oturum"); assert.equal(l.includes("deneme"), deneme); assert.ok(top <= dk * 1.12 && top >= dk * 0.7, `${sinav} ${dk} dk, gün ${g}: ${top}`);
+    if (["YDS", "YOKDIL"].includes(sinav)) for (const k of ["dinle", "konus", "yaz", "sesler"]) assert.ok(!l.includes(k), `${sinav} programında ${k}`);
+    if (sinav === "YOKDIL") for (const k of ["dialogue", "restate"]) assert.ok(!l.includes(k), "YÖKDİL'de sorulmaz: " + k);
   }
+  assert.deepEqual(P.gunIsleri({ sinav: "YDS", dk: 20 }, new Date(2026, 11, 28)), ["oturum"], "20 dakikalık günün tek işi oturumdur");
+  assert.ok(!P.gunIsleri({ sinav: "YDS", dk: 60 }, new Date(2027, 0, 2), 0, false).includes("deneme"), "çözülmemiş deneme kalmadıysa deneme günü yok");
   for (const [k, x] of Object.entries(P.IS)) { assert.ok(STRINGS.tr["pr.is." + k] && STRINGS.en["pr.is." + k], k); assert.ok(MODULE_INFO[x[0]], x[0]); }
+  for (const l of [...Object.values(P.SINAV_ISI), ...Object.values(P.DESTEK)]) for (const k of l) assert.ok(P.IS[k], k);
   assert.ok(P.gunIsleri({ sinav: "YDS", dk: 40 }, new Date(2026, 11, 28), 5).includes("defter")); assert.ok(!P.gunIsleri({ sinav: "YDS", dk: 40 }, new Date(2026, 11, 28), 4).includes("defter"));
-  assert.ok(!P.gunIsleri({ sinav: "YDS", dk: 20 }, new Date(2027, 0, 2)).includes("deneme"), "20 dakikalık güne tam deneme konmaz");
-  assert.ok(P.gunIsleri(null, new Date()).length >= 2, "plan yokken de öneri var");
+  assert.ok(P.gunIsleri(null, new Date()).length >= 1, "plan yokken de öneri var"); assert.deepEqual(P.destek(null), []); assert.ok(P.destek({ sinav: "YDS" }).includes("dinle"));
   assert.equal(P.bitti({ vocab: 15 }, "kelime"), true); assert.equal(P.bitti({}, "kelime"), false);
 });
 

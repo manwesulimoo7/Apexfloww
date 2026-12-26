@@ -1,5 +1,5 @@
 /* ============================================================
-   APEXFLOW :: EV — ana ekranın gövdesi: bugünün programı, kitaplık rafı, çalışma karoları
+   APEXFLOW :: EV — ana ekranın gövdesi: günün geri kalanı, kitaplık rafı, çalışma karoları
 ============================================================ */
 import React, { useMemo } from "react";
 import { ArrowRight, Mic } from "lucide-react";
@@ -7,7 +7,7 @@ import { MODULE_INFO, lvIndex } from "./catalog.js";
 import { useLang, t, pick } from "./i18n.js";
 import { loadLibrary } from "./kaynak.js";
 import { ModuleTile } from "./modules.jsx";
-import { TodayPlan } from "./program.jsx";
+import { GununKalani } from "./program.jsx";
 import { BookTile, Resume, bookPct, progressOf } from "./kitaplik.jsx";
 import { useLoad, Loading, levelIdx } from "./kelime.jsx";
 
@@ -28,7 +28,7 @@ export function HomeBody({ store, go }) {
   const runs = (state.speaking && state.speaking.runs) || [], sonK = [...runs].reverse().find((r) => r.v);
   return (
     <>
-      <TodayPlan store={store} go={go} />
+      <GununKalani store={store} go={go} />
       <section className="ev-l">
         <div className="pr-hh"><h2>{t(lang, "ev.lib")}</h2><button className="pr-l" onClick={() => go("kitaplik", {})}>{t(lang, "ev.libAll")} <ArrowRight size={15} /></button></div>
         {son ? <Resume b={son} store={store} go={go} /> : null}

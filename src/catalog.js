@@ -778,12 +778,13 @@ export const SKILLS = [
   { id: "okuma", tr: "Okuma", en: "Reading", mods: ["kitaplik", "articles", "reading", "restate", "oddout", "oddxray", "paracomp", "dialogue"] },
   { id: "ses", tr: "Dinleme ve konuşma", en: "Listening and speaking", mods: ["speakexam", "sesler", "listening", "speaking"] },
   { id: "yazma", tr: "Yazma ve çeviri", en: "Writing and translation", mods: ["cumle", "writing", "paraphrase", "translate", "toeflint"] },
-  { id: "sinav", tr: "Sınava hazırlık", en: "Exam prep", mods: ["tur", "deneme", "defter", "program", "mock", "linkler"] },
+  { id: "sinav", tr: "Sınava hazırlık", en: "Exam prep", mods: ["bugun", "tur", "deneme", "defter", "program", "mock", "linkler"] },
 ];
 export const skillOf = (k) => (SKILLS.find((g) => g.mods.includes(k)) || SKILLS[0]).id;
 
 /* module registry: maps a module key -> label + which skill/level band it serves */
 export const MODULE_INFO = {
+  bugun: { name: "Günün Oturumu", sub: "Sınavına göre 20 dakika", minLv: "A1", gizli: 1, name_en: "Today's Session", sub_en: "20 minutes for your exam" },   // gizli: ana ekranın başında durur, karosu yoktur
   kitaplik: { name: "Kitaplık", sub: "Kelimeye dokun, anlamı gelsin", minLv: "A1", name_en: "Library", sub_en: "Tap a word, see its meaning" },
   sozluk: { name: "Sözlük", sub: "Anlam, kullanım, gerçek örnekler", minLv: "A1", name_en: "Dictionary", sub_en: "Meaning, usage, real examples" },
   cumle: { name: "Cümle Antrenmanı", sub: "Dinle yaz, kur, tamamla, çevir", minLv: "A1", name_en: "Sentence Training", sub_en: "Dictation, building, gaps, translation" },
@@ -817,7 +818,7 @@ export const MODULE_INFO = {
   lexical:  { name: "Eşanlam Arenası", sub: "Lexical Arena: 12 saniyede eşanlam", minLv: "B2", name_en: "Lexical Arena", sub_en: "Synonyms in 12 seconds" },
   syntax:   { name: "Cümle Örsü", sub: "Syntax Forge: parçalardan ileri cümle kur", minLv: "B2", name_en: "Syntax Forge", sub_en: "Build advanced sentences" },
   speaking: { name: "2 Dakika Konuş", sub: "Pressure Cooker: hazır kalıplarla kesintisiz konuşma", minLv: "B2", name_en: "120-s Pressure Cooker", sub_en: "2 minutes with ready phrases" },
-  writing:  { name: "Yazma Stüdyosu", sub: "Görev, iskelet ve ön puan", minLv: "A2", name_en: "Writing Studio", sub_en: "Task, outline and a rough score" },
+  writing:  { name: "Yazma Stüdyosu", sub: "Plan, iki taslak, örnek cevap", minLv: "A2", name_en: "Writing Studio", sub_en: "Plan, two drafts, sample answer" },
 };
 
 /* level-scoped vocab pool: a learner sees words at their level and one below,

@@ -9,14 +9,13 @@ import { ArrowRight, Check, ChevronRight, Clock, Repeat, Search, X as Carpi, Tar
 import { GRAMMAR, LV_ORDER, levelMeta } from "./catalog.js";
 import { useLang, t, pick } from "./i18n.js";
 import { loadDizin, loadBirim } from "./kaynak.js";
-import { metinDurum, dersVade, goruldu } from "./ogren.js";
+import { dersVade, dersDurum, siradakiDers, goruldu } from "./ogren.js";
 import { ModuleBar, Row, RowList, SupportEndCard, shuffle } from "./modules.jsx";
 import { useLoad, Loading, Say } from "./kelime.jsx";
 import { Calisma, Inceleme, Bicim } from "./calis.jsx";
 
 const ON = "ds";
 export const dersListe = (d, evre) => d[evre].map((q, j) => ({ k: `${ON}:${d.id}:${evre}:${j}`, q, s: "grammar", m: { r: "ders", id: d.id, lv: d.lv, ad: d.ad }, kay: ["ders", d.lv, d.id, evre, j], b: "ders:" + d.id }));
-export const dersDurum = (state, id) => (state.ders || {})[id] || null;
 /* eski dört şıklı alıştırmalar da derse bağlıdır: kimlikleri ve ilerlemesi korunur */
 const eskiSorular = (d) => [d.id, ...(d.eski || [])].map((id) => GRAMMAR.find((g) => g.id === id)).filter(Boolean).flatMap((g) => g.items.map((x, j) => ({ k: `gr:${g.id}:${j}`, q: { tur: "mcq", q: x.q, o: x.opts, a: x.ans, e: x.tr, n: x.en || x.tr }, s: "grammar", m: { r: "ders", id: d.id, lv: d.lv, ad: d.ad }, b: "ders:" + d.id, gram: [g.id, j] })));
 
@@ -27,14 +26,6 @@ export function DersOdasi({ store, ctx, go, award, onBack, level, yedek }) {
   const kay = ctx.id && (diz.v.find((d) => d.id === ctx.id) || diz.v.find((d) => (d.eski || []).includes(ctx.id)));
   if (kay) return <Ders key={kay.id + (ctx.tekrar ? "t" : "")} kay={kay} dizin={diz.v} store={store} go={go} award={award} onBack={onBack} tekrar={ctx.tekrar} />;
   return <DersListesi dizin={diz.v.filter((d) => !d.bec)} teknik={diz.v.filter((d) => d.bec)} store={store} go={go} onBack={onBack} level={level} />;
-}
-
-/* sıradaki ders: önce tekrarı gelen, sonra yarım kalan, sonra düzeyindeki ilk açılmamış ders */
-export function siradakiDers(dizin, state, level) {
-  const u = LV_ORDER.indexOf(level), gr = dizin.filter((d) => !d.bec), vade = gr.find((d) => dersVade(state, d.id)); if (vade) return { d: vade, neden: "tekrar" };
-  const yarim = gr.find((d) => { const x = dersDurum(state, d.id); return x && x.y && !x.n; }); if (yarim) return { d: yarim, neden: "yarim" };
-  const bitmis = (d) => (dersDurum(state, d.id) || {}).n, l = gr.filter((d) => LV_ORDER.indexOf(d.lv) === u && !bitmis(d))[0] || gr.filter((d) => LV_ORDER.indexOf(d.lv) > u && !bitmis(d))[0] || gr.filter((d) => LV_ORDER.indexOf(d.lv) < u && !bitmis(d)).pop();
-  return l ? { d: l, neden: l.lv === level ? "duzey" : "yakin" } : null;
 }
 
 function DersListesi({ dizin, teknik, store, go, onBack, level }) {

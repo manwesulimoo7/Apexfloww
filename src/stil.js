@@ -82,4 +82,24 @@ export const OGREN_CSS = `
   .ik2 .so-pt.is-dar{display:none;}
   .ik2{display:grid; grid-template-columns:1.1fr 1fr; gap:0 38px;} .ik2-s{display:none;} .ik2-a,.ik2-b{display:block; position:sticky; top:12px; max-height:calc(100vh - 96px); overflow:auto; padding:2px 12px 24px 2px;} .ik2-a:focus-visible{outline-offset:-3px;}
 }
+
+/* ---------- günün oturumu: sorunun cevabı büyük yazılır, adımlar karodur ---------- */
+.gu{min-width:0;} .gu-u{display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 14px; color:var(--on-hero-2);} .gu-u span{font-variant-numeric:tabular-nums;}
+.gu h1{margin:5px 0 8px; font-size:37px; font-weight:800; line-height:1.02; letter-spacing:-.03em; overflow-wrap:break-word;} .gu h1.is-bekle{font-size:26px; font-weight:600; letter-spacing:-.01em;} .gu-bos{height:210px;}
+.gu-a{color:var(--on-hero-2);} .gu-n{display:flex; gap:9px; line-height:1.45; text-wrap:pretty;} .gu-n svg{margin-top:3px; color:var(--hero-turq);}
+.gu-alt{margin-top:10px;} .pr-al{margin-top:16px;} .pr-g strong{font-weight:650; color:var(--txt);}
+.gk{display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:var(--grout); margin:15px 0 14px;} .gk li{min-height:76px; padding:11px 10px 10px; border-radius:4px; background:var(--panel); line-height:1.2;}
+.gk b{display:flex; align-items:baseline; gap:4px; min-height:28px; font-size:25px; font-weight:700; line-height:1.1; font-variant-numeric:tabular-nums;} .gk small{font-size:14px; font-weight:500;} .gk span{display:block; margin-top:4px; font-size:14px; overflow-wrap:anywhere;} .gk b svg{align-self:center;}
+.gk .is-ok{background:var(--turq-soft); color:var(--turq-txt);} .gk .is-now{box-shadow:inset 0 0 0 2.5px var(--act);}
+.gu .gk li{background:var(--hero-2);} .gu .gk span,.gu .gk small{color:var(--on-hero-2);} .gu .gk .is-ok{background:var(--hero-turq); color:var(--ink);} .gu .gk .is-ok span{color:var(--ink);} .gu .gk .is-now{box-shadow:inset 0 0 0 2.5px var(--on-hero);}
+.on .gk li{background:var(--panel2);} .gu-k{max-width:560px; margin-bottom:20px;} .gu-k .gk{margin:0;} .gu-k .gk li{min-height:64px;} .gu-k .gk b{font-size:21px; min-height:24px;}
+.gu-b{margin-bottom:18px;} .gu-b h2{font-size:26px; line-height:1.14;} .gu-b .lead{margin-top:5px;} .gu-b .fine{margin-top:7px;} .gu-x{margin-top:34px; text-align:center;} .gu-x .lnk{color:var(--txt2); font-size:15px; font-weight:500;}
+.gu-s{margin-bottom:16px; padding:15px 16px; border-radius:var(--r); background:var(--panel);} .gu-s .af-q-text{margin-bottom:9px; font-size:18px;} .gu-bag{display:block; margin-bottom:6px;}
+.kb{margin-bottom:14px; font-size:18px; line-height:1.72;} .kb p+p{margin-top:14px;} .kb-c{padding:2px 0; border-radius:3px; cursor:pointer; -webkit-box-decoration-break:clone; box-decoration-break:clone;} .kb-c[aria-disabled=true]{cursor:default;} .kb-c:focus-visible{outline:3px solid var(--act); outline-offset:2px;}
+.kb-c.is-ok{background:var(--good-soft); box-shadow:inset 0 -3px 0 var(--good);} .kb-c.is-no{background:var(--bad-soft); box-shadow:inset 0 -3px 0 var(--bad);} .kb-s{display:flex; align-items:center; gap:8px; min-height:24px; margin-bottom:12px; font-weight:600;}
+.gu-serit{display:flex; align-items:center; gap:10px; width:100%; min-height:46px; margin-bottom:16px; padding:9px 14px; border-radius:var(--rb); background:var(--panel2); font-size:15.5px; line-height:1.3;} .gu-serit span{flex:1;} .gu-serit b{display:inline-flex; align-items:center; gap:5px; color:var(--act-txt);} .gu-serit.is-ok{background:var(--turq-soft);}
+.gu-r{display:grid; gap:20px;} .gu-l{display:grid; gap:0;} .gu-l li{display:flex; align-items:baseline; gap:14px; padding:11px 0; border-bottom:1.5px solid var(--line); line-height:1.4;} .gu-l b{min-width:46px; font-size:22px; font-weight:700; font-variant-numeric:tabular-nums;}
+.ev-d{margin-top:14px;} .ev-d h3{margin-bottom:2px; font-size:16.5px;} .ev-d .sx-chips{margin-top:9px;}
+@media (min-width:860px){.gu h1{font-size:54px; margin-bottom:10px;} .gu .gk{max-width:560px;} .gu .hero-cta{max-width:560px;}}
+@media (hover:hover){.kb-c:not([aria-disabled=true]):hover{background:var(--act-soft);} .gu-serit:hover{background:var(--panel3);}}
 `;

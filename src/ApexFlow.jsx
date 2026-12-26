@@ -27,6 +27,7 @@ import { OkumaOdasi } from "./okuma.jsx";
 import { DersOdasi } from "./ders.jsx";
 import { YazmaOdasi } from "./yazma.jsx";
 import { TurOdasi } from "./paket.jsx";
+import { BugunKarti, BugunOdasi, OturumSeridi } from "./bugun.jsx";
 import { acikPencere } from "./kelime.jsx";
 import { HataSiniri } from "./hata.jsx";
 
@@ -222,8 +223,10 @@ export default function ApexFlow() {
       {!isMock && focus ? <FocusBar remainingMs={remainingMs} distractions={distractions} durationMin={focus.durationMin} onEnd={endFocus} /> : null}
 
       <HataSiniri yer={view + JSON.stringify(ctx)} lang={lang} onHome={view === "catalog" ? null : home}>
-      {view === "catalog" && <Catalog store={store} go={go} content={{ msg: contentMsg, reload: reloadContent }} onFocus={startFocus} home={<HomeBody store={store} go={go} />} />}
+      {view === "catalog" && <Catalog store={store} go={go} content={{ msg: contentMsg, reload: reloadContent }} onFocus={startFocus} bugun={<BugunKarti store={store} go={go} />} home={<HomeBody store={store} go={go} />} />}
       {view !== "catalog" ? <main className={"af-stage p-" + skillOf(view)}>
+        {ctx.oturum ? <OturumSeridi store={store} go={go} /> : null}
+        {view === "bugun" && <BugunOdasi store={store} go={go} award={award} onBack={home} />}
         {view === "kitaplik" && <div><LibraryRoom store={store} ctx={ctx} go={go} award={award} onBack={home} /></div>}
         {view === "deneme" && <div className={ctx.id ? "" : "dar"}><ExamRoom store={store} ctx={ctx} go={go} award={award} onBack={home} /></div>}
         {["sozluk", "cumle", "sesler", "defter", "program", "linkler"].includes(view) ? <div className="dar">

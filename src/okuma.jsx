@@ -9,15 +9,14 @@ import { ArrowRight, BookOpen, Clock, NotebookPen, Search, Target, Repeat } from
 import { LV_ORDER } from "./catalog.js";
 import { useLang, t, pick } from "./i18n.js";
 import { loadDizin, loadBeceri, loadBirim } from "./kaynak.js";
-import { benzerSoru, siradaki, metinDurum, zayifBeceri, beceriOzet, goruldu } from "./ogren.js";
+import { benzerSoru, siradaki, metinDurum, zayifBeceri, beceriOzet, goruldu, metinDk } from "./ogren.js";
 import { ModuleBar, Row, RowList, SupportEndCard, lvCls } from "./modules.jsx";
 import { useLoad, Loading } from "./kelime.jsx";
 import { Metin, SesliOku, Sozlukce, kanitaKay } from "./metin.jsx";
 import { Calisma, SinavKagidi, Inceleme, Ikili, Yeniden } from "./calis.jsx";
 
-const HIZ = { A1: 60, A2: 80, B1: 100, B2: 130, C1: 150, C2: 170 };       // yabancı dilde dikkatli okuma için temkinli varsayım (kelime/dk)
-export const okumaDk = (m) => Math.max(1, Math.round(m.n / HIZ[m.lv]));
-export const toplamDk = (m) => Math.max(3, Math.round(m.n / HIZ[m.lv] + m.q * 0.8));
+export const okumaDk = (m) => Math.max(1, Math.round(metinDk(m.n, m.lv)));
+export const toplamDk = (m) => Math.max(3, Math.round(metinDk(m.n, m.lv) + m.q * 0.8));
 export const becAdi = (B, b, lang) => (B && B.b[b] ? pick(lang, B.b[b][0], B.b[b][1]) : b);
 export const konuAdi = (B, k, lang) => (B && B.k[k] ? pick(lang, B.k[k][0], B.k[k][1]) : k);
 const ON = "ok";
