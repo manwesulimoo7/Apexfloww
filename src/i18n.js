@@ -6,6 +6,7 @@
    - exTr(lang, item): MCQ explanation — item.en in English mode
 ============================================================ */
 import { createContext, useContext } from "react";
+import { UNVAN_XP } from "./catalog.js";
 import { EK } from "./metinler.js";
 
 export const LangContext = createContext("tr");
@@ -51,8 +52,7 @@ const RANKS = {
   en: ["Apprentice", "Student", "Researcher", "Academic", "Master", "Legend"],
 };
 export function rankFor(xp, lang) {
-  const i = xp < 100 ? 0 : xp < 500 ? 1 : xp < 1500 ? 2 : xp < 4000 ? 3 : xp < 10000 ? 4 : 5;
-  return (RANKS[lang] || RANKS.tr)[i];
+  return (RANKS[lang] || RANKS.tr)[UNVAN_XP.filter((x) => xp >= x).length - 1];
 }
 
 export const STRINGS = {
@@ -276,9 +276,9 @@ export const STRINGS = {
     "cat.soundNote": "Dinleme parçalarını ve sınav görevlisini tarayıcın seslendirir.",
     "set.title": "Ayarlar",
     "set.more": "Gelişmiş ayarlar",
-    "rep.toNext": "Band {b} için {n} XP kaldı",
-    "rep.top": "En üst banttasın",
-    "rep.bandNote": "Şu an Band {b}, TOEFL karşılığı yaklaşık {n}. Bu değer topladığın XP'den hesaplanır, gerçek sınav sonucunu tahmin etmez.",
+    "rep.toNext": "“{b}” unvanına {n} XP kaldı",
+    "rep.top": "En yüksek unvandasın",
+    "rep.bandNote": "XP emeğini gösterir: her yeni doğru cevap bir kez XP kazandırır. Sınav sonucunu tahmin etmez, ölçülen başarın aşağıda.",
     "bd.rank": "Unvanın: {r}",
     "bd.none": "İlk rozetin birkaç soru uzağında.",
     "bd.all": "Bütün rozetleri göster",
@@ -939,9 +939,9 @@ export const STRINGS = {
     "cat.soundNote": "Your browser voices the listening passages and the examiner.",
     "set.title": "Settings",
     "set.more": "Advanced settings",
-    "rep.toNext": "{n} XP to Band {b}",
-    "rep.top": "You're at the top band",
-    "rep.bandNote": "Now at Band {b}, roughly TOEFL {n}. This comes from your XP; it doesn't predict a real exam score.",
+    "rep.toNext": "{n} XP to the “{b}” title",
+    "rep.top": "You hold the highest title",
+    "rep.bandNote": "XP shows effort: each new correct answer earns it once. It doesn't predict an exam score; your measured results are below.",
     "bd.rank": "Your title: {r}",
     "bd.none": "Your first badge is a few questions away.",
     "bd.all": "Show all badges",

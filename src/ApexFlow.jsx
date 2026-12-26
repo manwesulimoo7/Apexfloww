@@ -24,6 +24,8 @@ import { SoundRoom } from "./sesler.jsx";
 import { PlanRoom, LinksRoom } from "./program.jsx";
 import { DefterOdasi } from "./defter.jsx";
 import { OkumaOdasi } from "./okuma.jsx";
+import { DersOdasi } from "./ders.jsx";
+import { TurOdasi } from "./paket.jsx";
 import { acikPencere } from "./kelime.jsx";
 import { HataSiniri } from "./hata.jsx";
 
@@ -189,7 +191,7 @@ export default function ApexFlow() {
       <LangContext.Provider value={lang}>
         <div className={"af-root is-" + theme}>
           <Styles />
-          <Placement onDone={(lv) => { store.setLevel(lv); store.touchStreak(); setView("catalog"); window.scrollTo(0, 0); }}
+          <Placement onDone={(lv, s) => { if (s) store.setAlan("test", { lv, ...s, t: Date.now() }); store.setLevel(lv); store.touchStreak(); setView("catalog"); window.scrollTo(0, 0); }}
             onLang={(l) => store.setSetting("lang", l)} />
           <footer className="af-foot">{t(lang, "app.footPlace")}</footer>
         </div>
@@ -233,7 +235,8 @@ export default function ApexFlow() {
         </div> : null}
         {view === "vocab" && <VocabReview store={store} onBack={home} />}
         {view === "wordlist" && <WordListRoom store={store} onBack={home} />}
-        {view === "grammar" && <GrammarHub level={level} store={store} award={award} onBack={home} />}
+        {view === "grammar" && <DersOdasi key={ctx.id || "liste"} level={level} store={store} ctx={ctx} go={go} award={award} onBack={home} yedek={<GrammarHub level={level} store={store} award={award} onBack={home} />} />}
+        {view === "tur" && <TurOdasi key={(ctx.f || "liste") + (ctx.exam || "")} store={store} ctx={ctx} go={go} award={award} onBack={home} />}
         {view === "topics" && <TopicLibrary store={store} award={award} onBack={home} initialTopic={ctx.topicId} />}
         {view === "listening" && <ListeningRoom level={level} store={store} award={award} onBack={home} />}
         {view === "articles" && <OkumaOdasi key={ctx.id || "raf"} level={level} store={store} ctx={ctx} go={go} award={award} onBack={home} yedek={<ArticleRoom level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />} />}

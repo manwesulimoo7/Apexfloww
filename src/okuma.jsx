@@ -62,7 +62,7 @@ function Raf({ dizin, B, dersler, store, go, onBack, level, sinav }) {
           <select className="af-select" value={bec} onChange={(e) => setBec(e.target.value)} aria-label={t(lang, "ok.skill")}><option value="">{t(lang, "ok.allSkills")}</option>{kodlar.filter((b) => dizin.some((m) => m.b.includes(b))).map((b) => <option key={b} value={b}>{becAdi(B, b, lang)}</option>)}</select></div>
         {!k ? <p className="fine ok-c">{t(lang, "ok.count", { a: biten, b: duzeyde.length, lv })}</p> : null}
         {l.length ? <RowList>{l.map(satir)}</RowList> : <p className="lead">{t(lang, "ok.none")}</p>}
-        {teknik.length ? <section className="group"><h2>{t(lang, "ok.tech")}</h2><p className="lead ok-tl">{t(lang, "ok.techNote")}</p><RowList>{teknik.map((d) => <Row key={d.id} lv={d.lv} name={pick(lang, d.tr, d.ad)} sub={t(lang, "common.nQuestions", { n: d.q })} done={!!((state.ders || {})[d.id] || {}).n} onClick={() => go("ders", { id: d.id })} />)}</RowList></section> : null}
+        {teknik.length ? <section className="group"><h2>{t(lang, "ok.tech")}</h2><p className="lead ok-tl">{t(lang, "ok.techNote")}</p><RowList>{teknik.map((d) => <Row key={d.id} lv={d.lv} name={pick(lang, d.tr, d.ad)} sub={t(lang, "common.nQuestions", { n: d.q })} done={!!((state.ders || {})[d.id] || {}).n} onClick={() => go("grammar", { id: d.id })} />)}</RowList></section> : null}
         <p className="fine kt-src">{t(lang, "ok.note")}</p>
       </div>
     </>

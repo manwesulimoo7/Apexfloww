@@ -4,23 +4,18 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { DAL, HAM } from "./kaynak.js";
 import { cevapYaz, yanlisYaz, yanlisYokla, dersYaz } from "./ogren.js";
-import { BANDS, VOCAB, LISTENING, ARTICLES, CLOZE, RESTATE, ODDOUT, DIALOGUE, PARACOMP, TRANSLATE, TOEFL_INTEGRATED, PARAPHRASE, ERRORHUNT, GRAMMAR, WRITING, ACLOZE, ODDXRAY, CONNECTOR, lvIndex } from "./catalog.js";
+import { UNVAN_XP, VOCAB, LISTENING, ARTICLES, CLOZE, RESTATE, ODDOUT, DIALOGUE, PARACOMP, TRANSLATE, TOEFL_INTEGRATED, PARAPHRASE, ERRORHUNT, GRAMMAR, WRITING, ACLOZE, ODDXRAY, CONNECTOR, lvIndex } from "./catalog.js";
 
 // === DESTEK LİNKİ (Lemon Squeezy checkout) ===
 // Boş string ise tüm destek arayüzü (header ikonu, Ayarlar bölümü, bitiş kartı) render edilmez.
 export const SUPPORT_URL = "https://apexfloww.lemonsqueezy.com/checkout/buy/35976f5b-2775-4ab8-98d2-8ed10b1a5c7a";
 
 
-/* ---------- band / score concordance ---------- */
+/* ---------- XP -> unvan ---------- XP emektir; sınav puanı ya da düzey tahmini değildir. next: sıradaki unvanın XP eşiği */
 export function tierFor(xp) {
-  let cur = BANDS[0], next = null;
-  for (let i = 0; i < BANDS.length; i++) {
-    if (xp >= BANDS[i].xp) { cur = BANDS[i]; next = BANDS[i + 1] || null; }
-  }
-  const floor = cur.xp;
-  const ceil = next ? next.xp : cur.xp + 200;
-  const pct = next ? Math.min(100, ((xp - floor) / (ceil - floor)) * 100) : 100;
-  return { cur, next, pct };
+  let i = 0; while (i + 1 < UNVAN_XP.length && xp >= UNVAN_XP[i + 1]) i++;
+  const next = UNVAN_XP[i + 1] || null;
+  return { i, next, pct: next ? ((xp - UNVAN_XP[i]) / (next - UNVAN_XP[i])) * 100 : 100 };
 }
 
 /* ============================================================

@@ -49,7 +49,7 @@ function byField(arr, exam, field) {
 
 /* ============================================================
    ÜST ŞERİT — her sayfada aynı kobalt bant. Alt kenarındaki yaldız
-   çizgi sıradaki XP bandına kalan yolu gösterir.
+   çizgi sıradaki unvana kalan yolu gösterir (XP emektir, sınav puanı değil).
 ============================================================ */
 export function TopHUD({ store, home, combo, flow, lastGain, onHome }) {
   const lang = useLang();
@@ -78,7 +78,7 @@ export function TopHUD({ store, home, combo, flow, lastGain, onHome }) {
           </>
         )}
       </div>
-      <div className="hud-xp" title={next ? t(lang, "rep.toNext", { n: Math.max(0, next.xp - state.xp), b: next.band }) : ""}><i style={{ width: pct + "%" }} /></div>
+      <div className="hud-xp" title={next ? t(lang, "rep.toNext", { n: next - state.xp, b: rankFor(next, lang) }) : ""}><i style={{ width: pct + "%" }} /></div>
     </header>
   );
 }
@@ -832,7 +832,7 @@ export function Placement({ onDone, onLang }) {
           <p>{t(lang, "pl.resultCap")}</p>
           <h1><b>{lv}</b> {pick(lang, meta.label, meta.label_en)}</h1>
           <p>{pick(lang, meta.blurb, meta.blurb_en)} {t(lang, "pl.resultScore", { c: correct, n: pItems.length })}</p>
-          <button className="hero-cta" onClick={() => onDone(lv)}><span><b>{t(lang, "pl.toCatalog")}</b></span><ArrowRight size={22} /></button>
+          <button className="hero-cta" onClick={() => onDone(lv, { d: correct, n: pItems.length })}><span><b>{t(lang, "pl.toCatalog")}</b></span><ArrowRight size={22} /></button>
         </div>)}
         <div className="home-in"><p className="lead">{t(lang, "pl.resultNote")}</p></div>
       </main>
@@ -884,7 +884,7 @@ export function Placement({ onDone, onLang }) {
    CATALOG  (v2 home — Learn track + Exam track)
 ============================================================ */
 export const MODULE_ICON = {
-  sesler: <Ear size={20} />,
+  sesler: <Ear size={20} />, tur: <Target size={20} />,
   vocab: <Repeat size={20} />, wordlist: <ListChecks size={20} />, grammar: <GraduationCap size={20} />,
   topics: <Brain size={20} />,
   listening: <Headphones size={20} />, articles: <BookMarked size={20} />, reading: <BookOpen size={20} />,
@@ -938,7 +938,7 @@ const isEarned = (b, s) => (s.achievements || []).includes(b.id) || b.test(s);
 
 const BADGES = [
   // — Başlangıç —
-  { id: "start",     cat: "Başlangıç", name: "İlk Adım", name_en: "First Step",         desc: "Seviye testini tamamla", desc_en: "Complete the placement test",     ic: <Sparkles size={18} />,      test: (s) => s.level !== null },
+  { id: "start",     cat: "Başlangıç", name: "İlk Adım", name_en: "First Step",         desc: "Seviye testini tamamla", desc_en: "Complete the placement test",     ic: <Sparkles size={18} />,      test: (s) => !!s.test },
   { id: "firstq",    cat: "Başlangıç", name: "Buz Kırıldı", name_en: "Ice Broken",      desc: "İlk soruyu yanıtla", desc_en: "Answer your first question",         ic: <Play size={18} />,          test: (s) => s.total >= 1 },
   { id: "firstvoc",  cat: "Başlangıç", name: "Merhaba Kelime", name_en: "Hello Word",   desc: "İlk kelimeyi çalış", desc_en: "Study your first word",         ic: <Repeat size={18} />,        test: (s) => srsStarted(s) >= 1 },
 
@@ -1040,16 +1040,16 @@ function ProgressReport({ state, onTopic, store }) {
     .map(([id, v]) => ({ id, seen: v.seen || 0, pct: v.seen ? Math.round((v.correct / v.seen) * 100) : 0, topic: GRAMMAR.find((g) => g.id === id) }))
     .filter((w) => w.topic && w.seen >= 6 && w.pct < 60)
     .sort((a, b) => a.pct - b.pct);
-  const { cur, next, pct: xpPct } = tierFor(state.xp);
+  const { next, pct: xpPct } = tierFor(state.xp);
   const num = (n) => n.toLocaleString(lang === "en" ? "en-GB" : "tr-TR");
   return (
     <section className="af-report">
       <h2>{t(lang, "rep.title")}</h2>
       {store && state.total > 0 ? <KarneDugmesi store={store} /> : null}
       <div className="xpbox">
-        <p><b>{num(state.xp)} XP</b> <span>{next ? t(lang, "rep.toNext", { n: num(Math.max(0, next.xp - state.xp)), b: next.band }) : t(lang, "rep.top")}</span></p>
+        <p><b>{num(state.xp)} XP</b> <span>{next ? t(lang, "rep.toNext", { n: num(next - state.xp), b: rankFor(next, lang) }) : t(lang, "rep.top")}</span></p>
         <span className="bar is-gold"><i style={{ width: xpPct + "%" }} /></span>
-        <small>{t(lang, "rep.bandNote", { b: cur.band, n: cur.toefl })}</small>
+        <small>{t(lang, "rep.bandNote")}</small>
       </div>
       {focusMin ? <div className="af-report-focus"><Timer size={13} /> {t(lang, "rep.focus")} <b>{t(lang, "common.minute", { n: focusMin })}</b></div> : null}
       {rows.length ? (

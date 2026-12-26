@@ -17,7 +17,7 @@ import { Calisma } from "./calis.jsx";
 import { Metin, SesliOku } from "./metin.jsx";
 
 const modAdi = (k, lang) => (MODULE_INFO[k] ? pick(lang, MODULE_INFO[k].name, MODULE_INFO[k].name_en) : k);
-export const kaynakYeri = (kay) => (kay[0] === "okuma" ? ["articles", { id: kay[2], lv: kay[1], soru: kay[3] }] : kay[0] === "ders" ? ["ders", { id: kay[2] }] : kay[0] === "dinleme" ? ["listening", { id: kay[2], lv: kay[1], soru: kay[3] }] : kay[0] === "paket" ? ["tur", { f: kay[1] }] : null);
+export const kaynakYeri = (kay) => (kay[0] === "okuma" ? ["articles", { id: kay[2], lv: kay[1], soru: kay[3] }] : kay[0] === "ders" ? ["grammar", { id: kay[2] }] : kay[0] === "dinleme" ? ["listening", { id: kay[2], lv: kay[1], soru: kay[3] }] : kay[0] === "paket" ? ["tur", { f: kay[1] }] : null);
 
 /* defterdeki kaydı çözülebilir soruya çevir: yeni kayıtlar kaynaktan, eskiler kendi içinden */
 export async function soruGetir(m, lang) {

@@ -67,7 +67,7 @@ export function Geri({ e, v, ok, onKanit, go, store, ipucu }) {
       {neden ? <div className="gb-n"><span>{t(lang, "cl2.why")}</span><p><Bicim>{pick(lang, neden[0], neden[1])}</Bicim></p></div> : null}
       <p className="gb-e"><Bicim>{pick(lang, q.e, q.n)}</Bicim></p>
       {q.k && q.k.length ? <div className="gb-k"><Quote size={16} /><div>{q.k.map(([p, x], i) => <p key={i} className="en" lang="en">{x}</p>)}{onKanit ? <button className="gb-m" onClick={() => onKanit(e, q.k)}>{t(lang, "cl2.show")} <ArrowRight size={15} /></button> : null}</div></div> : null}
-      <p className="gb-f">{ders && go ? <button onClick={() => go("ders", { id: ders })}><GraduationCap size={16} /> {t(lang, "cl2.lesson")}</button> : null}<Bildir k={e.k} store={store} /></p>
+      <p className="gb-f">{ders && go ? <button onClick={() => go("grammar", { id: ders })}><GraduationCap size={16} /> {t(lang, "cl2.lesson")}</button> : null}<Bildir k={e.k} store={store} /></p>
     </div>
   );
 }
