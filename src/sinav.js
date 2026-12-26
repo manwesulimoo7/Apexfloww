@@ -2,9 +2,9 @@
    APEXFLOW :: SINAV — denemelerin puanlaması (saf; ekran bilmez)
 ============================================================ */
 const sade = (s) => String(s || "").toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9' :.-]/g, " ").replace(/\b(the|a|an)\b/g, " ").replace(/\s+/g, " ").replace(/^[ .]+|[ .]+$/g, "");
-export function flatQs(ex) {   // bütün soruları tek sıraya diz: { q, o, a, e, tur, bol, no }
+export function flatQs(ex) {   // bütün soruları tek sıraya diz: { q, o, a, e, tur, bol, gr, no }
   if (ex.s) return ex.s.map((q, i) => ({ ...q, tur: "mcq", bol: q.b, no: i }));
-  const out = []; ex.bolum.forEach((b, bi) => b.g.forEach((g) => g.s.forEach((q) => out.push({ ...q, tur: g.tur, sec: g.sec, bol: bi, no: out.length }))));
+  const out = []; ex.bolum.forEach((b, bi) => b.g.forEach((g, gi) => g.s.forEach((q) => out.push({ ...q, tur: g.tur, sec: g.sec, bol: bi, gr: gi, no: out.length }))));
   return out;
 }
 export function isRight(q, v) {
@@ -13,6 +13,12 @@ export function isRight(q, v) {
   if (q.tur === "harf") return String(v).trim().toLowerCase() === q.a.toLowerCase();      // ETS: eksik harflerin hepsi doğru olmalı
   if (q.tur === "dizi") return q.a.some((a) => sade(a) === sade(diziMetin(q, v)));
   return v === q.a;
+}
+/* bölümlü denemede sorunun dayandığı kaynak: ses satırları ya da metin paragrafları */
+export function kaynagi(ex, q) {
+  const b = ex.bolum && ex.bolum[q.bol]; if (!b) return {};
+  const g = b.g[q.gr] || {}, ses = q.ses || g.ses || b.ses;
+  return ses ? { ses, kim: g.kim || b.kim } : { p: b.p };
 }
 export const diziMetin = (q, v) => (Array.isArray(v) ? v.map((i) => q.o[i]).join(" ") : "");
 export const bosMu = (v) => v == null || v === "" || (Array.isArray(v) && !v.length);

@@ -37,7 +37,7 @@ export const Oynatici = forwardRef(function Oynatici({ ses, kim, aks, ad, tek, g
   if (!speechSupported()) return <><p className="sx-warn">{t(lang, "cm.noVoice")}</p>{!tek || goster ? <Yazi ses={ses} /> : null}</>;
   const kapali = tek && bitti, bas = () => { if (cal) { sustur = null; dur.current(); } else basla(bitti ? 0 : yer.current); };
   const dugme = <button className="af-play-btn" disabled={kapali} onClick={bas} aria-label={cal ? t(lang, "common.pause") : t(lang, "kt.listen")}>{cal ? <Pause size={mini ? 19 : 26} /> : <Play size={mini ? 19 : 26} />}</button>;
-  if (mini) return <div className="dn-mini">{dugme}<span>{goster ? <span className="en" lang="en">{ses[0][1]}</span> : kapali ? t(lang, "dn.heardOne") : cal ? t(lang, "dn.playing") : t(lang, "kt.listen")}</span></div>;
+  if (mini) return <div className="dn-mini">{dugme}<span>{goster ? <span className="en" lang="en">{ses.map((x) => x[1]).join(" … ")}</span> : kapali ? t(lang, "dn.heardOne") : cal ? t(lang, "dn.playing") : t(lang, "kt.listen")}</span></div>;
   const dalga = ses.length > 1 ? <Dalga ses={ses} at={at} bitti={bitti} isaret={isaret} onIsaret={onIsaret} onSec={tek ? null : (k) => basla(k)} /> : null;
   if (serit) return <div className="sv">{dugme}{dalga || <p className="af-play-sub">{t(lang, cal ? "dn.playing" : "kt.listen")}</p>}</div>;
   return (
