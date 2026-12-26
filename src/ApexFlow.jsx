@@ -23,6 +23,7 @@ import { ExamRoom } from "./deneme.jsx";
 import { SoundRoom } from "./sesler.jsx";
 import { PlanRoom, LinksRoom } from "./program.jsx";
 import { DefterOdasi } from "./defter.jsx";
+import { DinleOdasi } from "./dinle.jsx";
 import { OkumaOdasi } from "./okuma.jsx";
 import { DersOdasi } from "./ders.jsx";
 import { YazmaOdasi } from "./yazma.jsx";
@@ -242,7 +243,7 @@ export default function ApexFlow() {
         {view === "grammar" && <DersOdasi key={ctx.id || "liste"} level={level} store={store} ctx={ctx} go={go} award={award} onBack={home} yedek={<GrammarHub level={level} store={store} award={award} onBack={home} />} />}
         {view === "tur" && <TurOdasi key={(ctx.f || "liste") + (ctx.exam || "")} store={store} ctx={ctx} go={go} award={award} onBack={home} />}
         {view === "topics" && <TopicLibrary store={store} award={award} onBack={home} initialTopic={ctx.topicId} />}
-        {view === "listening" && <ListeningRoom level={level} store={store} award={award} onBack={home} />}
+        {view === "listening" && <DinleOdasi key={ctx.id || "raf"} level={level} store={store} ctx={ctx} go={go} award={award} onBack={home} yedek={<ListeningRoom level={level} store={store} award={award} onBack={home} />} />}
         {view === "articles" && <OkumaOdasi key={ctx.id || "raf"} level={level} store={store} ctx={ctx} go={go} award={award} onBack={home} yedek={<ArticleRoom level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />} />}
         {(view === "cloze" || view === "acloze") && <ClozeRoom key={view} kind={view} level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />}
         {DECKS.includes(view) && <DeckRoom key={view} kind={view} level={level} store={store} award={award} onBack={home} exam={ctx.exam} field={ctx.field} />}

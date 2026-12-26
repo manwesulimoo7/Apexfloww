@@ -236,11 +236,11 @@ export function pickSession(items, isDone, n = 10, rnd = Math.random) {
    SPEECH  (browser Text-to-Speech — no audio files needed)
 ============================================================ */
 export function speechSupported() {
-  return typeof window !== "undefined" && "speechSynthesis" in window;
+  return typeof window !== "undefined" && !!window.speechSynthesis;
 }
 // cihazdaki en doğal sesi seç (Edge/Chrome'un "Natural/Online" sesleri > Google > sistem)
 const VOICE_HINTS = [/natural|neural/i, /online/i, /google (uk|us) english/i, /samantha|daniel|serena|karen|ava|allison/i, /google/i];
-// ses: "f1" / "m1" / "m2" — diyaloglarda konuşanlar ayrışsın diye cinsiyetine uyan ses aranır, bulunamazsa perde değişir
+// ses: "f1" / "f2" / "m1" / "m2" — diyaloglarda konuşanlar ayrışsın diye cinsiyetine uyan ses aranır, bulunamazsa perde değişir
 const CINS = { f: /female|samantha|zira|jenny|libby|sonia|aria|susan|karen|kate|hazel|serena|moira|tessa|natasha|emma|ava|michelle/i, m: /\bmale|daniel|david|guy|ryan|james|george|mark|thomas|alex|fred|liam|william|christopher|eric|roger|oliver/i };
 export function pickVoice(voices, lang, ses) {
   const norm = (x) => (x || "").replace("_", "-").toLowerCase();
@@ -249,7 +249,8 @@ export function pickVoice(voices, lang, ses) {
   if (!pool.length) return null;
   const uy = ses ? CINS[ses[0]] : null, karsi = ses ? CINS[ses[0] === "f" ? "m" : "f"] : null;
   const score = (v) => { const i = VOICE_HINTS.findIndex((re) => re.test(v.name || "")); return (i < 0 ? VOICE_HINTS.length : i) - (uy && uy.test(v.name || "") ? 20 : 0) + (karsi && karsi.test(v.name || "") && !(uy && uy.test(v.name || "")) ? 10 : 0); };
-  return [...pool].sort((a, b) => score(a) - score(b))[0];
+  const l = [...pool].sort((a, b) => score(a) - score(b));
+  return ses && ses[1] === "2" && l[1] && uy.test(l[1].name || "") ? l[1] : l[0];           // aynı cinsten ikinci konuşana, varsa ikinci ses
 }
 // uzun metni cümlelere böl: Chrome tek parça uzun seslendirmeyi ~15 sn'de kesebiliyor
 export function speechChunks(text, max = 150) {
@@ -283,7 +284,7 @@ export function speak(text, { lang = "en-US", rate = 0.95, onend, voice: ses } =
     guard = setTimeout(finish, ((words / (1.9 * rate)) + chunks.length * 0.5 + 6) * 1000);
     chunks.forEach((c, i) => {
       const u = new SpeechSynthesisUtterance(c);
-      u.lang = lang; u.rate = rate; u.pitch = { f1: 1.1, m1: 0.9, m2: 0.78 }[ses] || 1;
+      u.lang = lang; u.rate = rate; u.pitch = { f1: 1.1, f2: 0.94, m1: 0.92, m2: 0.78 }[ses] || 1;
       if (voice) u.voice = voice;
       if (i === chunks.length - 1) u.onend = finish;
       u.onerror = finish;

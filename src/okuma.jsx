@@ -9,7 +9,7 @@ import { ArrowRight, BookOpen, Clock, NotebookPen, Search, Target, Repeat } from
 import { LV_ORDER } from "./catalog.js";
 import { useLang, t, pick } from "./i18n.js";
 import { loadDizin, loadBeceri, loadBirim } from "./kaynak.js";
-import { benzerSoru, siradaki, metinDurum, zayifBeceri, beceriOzet, goruldu, metinDk } from "./ogren.js";
+import { benzerSoru, siradaki, metinDurum, zayifBeceri, beceriOzet, goruldu, metinDk, yalinBec } from "./ogren.js";
 import { ModuleBar, Row, RowList, SupportEndCard, lvCls } from "./modules.jsx";
 import { useLoad, Loading } from "./kelime.jsx";
 import { Metin, SesliOku, Sozlukce, kanitaKay } from "./metin.jsx";
@@ -17,7 +17,9 @@ import { Calisma, SinavKagidi, Inceleme, Ikili, Yeniden } from "./calis.jsx";
 
 export const okumaDk = (m) => Math.max(1, Math.round(metinDk(m.n, m.lv)));
 export const toplamDk = (m) => Math.max(3, Math.round(metinDk(m.n, m.lv) + m.q * 0.8));
-export const becAdi = (B, b, lang) => (B && B.b[b] ? pick(lang, B.b[b][0], B.b[b][1]) : b);
+/* dinlemede ölçülen beceri "l-" ile başlar ve adında dinleme olduğu yazar */
+const DINLERKEN = { tutum: "dy.b_tutum", yapi: "dy.b_yapi" };
+export const becAdi = (B, b, lang) => { const y = yalinBec(b), x = B && B.b[y]; if (!x) return b; const ad = pick(lang, x[0], x[1]); return y === b ? ad : t(lang, "dy.skill", { s: DINLERKEN[y] ? t(lang, DINLERKEN[y]) : ad.toLocaleLowerCase(lang) }); };
 export const konuAdi = (B, k, lang) => (B && B.k[k] ? pick(lang, B.k[k][0], B.k[k][1]) : k);
 const ON = "ok";
 export const okumaListe = (m, B) => m.s.map((q, j) => ({ k: ON + ":" + m.id + ":" + j, q, b: q.b, s: "articles", m: { r: "okuma", id: m.id, lv: m.lv, ad: m.ad }, kay: ["okuma", m.lv, m.id, j], ders: B && B.b[q.b] && B.b[q.b][2] }));
@@ -81,7 +83,7 @@ function Parca({ dizin, B, store, ctx, go, award, onBack, level }) {
   useEffect(() => { if (kanit.length && yan === "sol") requestAnimationFrame(() => kanitaKay(kutu.current)); }, [kanit, yan]);
   const goster2 = (e, k) => { setKanit([...k]); setYan("sol"); requestAnimationFrame(() => kanitaKay(kutu.current)); };
   if (!m) return <><ModuleBar title={bilgi ? bilgi.ad : t(lang, "ok.title")} onBack={onBack} /><Loading err={yuk.err} retry={yuk.retry}>{t(lang, "ok.opening")}</Loading></>;
-  const bitti = (s) => { setSonuc(s); setKanit([]); setInc(false); if (L.length === hepsi.length || hepsi.every((x) => goruldu(state, x.k) || s.some((y) => y.e.k === x.k))) store.markDone("article:" + m.id); for (const x of s) if (!x.bos) store.recordStat("Okuma", x.ok); store.touchStreak(); setYan("sag"); window.scrollTo(0, 0); };
+  const bitti = (s) => { setSonuc(s); setKanit([]); setInc(false); if (L.length === hepsi.length || hepsi.every((x) => goruldu(state, x.k) || s.some((y) => y.e.k === x.k))) store.markDone("article:" + m.id); for (const x of s) store.recordStat("Okuma", x.ok); store.touchStreak(); setYan("sag"); window.scrollTo(0, 0); };
   const yeniden = () => { setSonuc(null); setInc(false); setKanit([]); setBasla(true); setTur((x) => x + 1); setYan("sol"); };
   const benzer = (b) => { const y = benzerSoru(dizin, state, { b, id: m.id, lv: m.lv }); if (y) go("articles", { id: y.id, lv: y.lv, b }); };
   const varMi = (b) => !!benzerSoru(dizin, state, { b, id: m.id, lv: m.lv });

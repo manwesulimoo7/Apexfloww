@@ -7,7 +7,7 @@
      gerekçe  yalnız kullanıcının gerçek kayıtlarından yazılır
    Ekran (bugun.jsx) ve dört haftalık deneme (araclar/simulasyon.mjs) aynı planlayıcıyı kullanır.
 ============================================================ */
-import { goruldu, zayifBeceri, dersVade, dersDurum, siradakiDers, vadesiGelen, gunNo, metinDk } from "./ogren.js";
+import { goruldu, zayifBeceri, dersVade, dersDurum, siradakiDers, vadesiGelen, gunNo, metinDk, dinBec, yalinBec } from "./ogren.js";
 
 const LV = ["A1", "A2", "B1", "B2", "C1", "C2"], lvNo = (x) => Math.max(0, LV.indexOf(x));
 
@@ -46,11 +46,11 @@ const setler = (K, sinav, tur, alan) => { const d = (K.paket || []).find((x) => 
 const metinler = (K, r, sinav) => (K[r] || []).filter((m) => !sinav || sinav === "GENEL" || (m.sinav || []).includes(sinav)).map((m) => ({ ...m, r, f: m.lv }));
 
 /* hiç görülmemiş ya da en az görülmüş malzeme: l içinden en uygunu */
-function sec(state, l, { lv, haric = [], az = 3, bec, yarimOnce, konu, kisa } = {}) {
+function sec(state, l, { lv, haric = [], az = 3, bec, yarimOnce, konu, kisa, azSoru } = {}) {
   const u = lvNo(lv);
   return l.filter((m) => !haric.includes(m.id)).map((m, i) => {
     const js = kalan(state, m), b = bec && m.b ? js.filter((j) => m.b[j] === bec) : js, yarim = js.length < m.q;
-    return { m, js, b, p: uzaklik(m.lv, u) + (yarim ? (yarimOnce ? -8 : 6) : 0) + (konu && m.konu === konu ? 15 : 0) + (kisa ? Math.max(0, (m.n || 0) - 260) / 12 : 0) - (bec ? Math.min(3, b.length) * 3 : 0) + i * 0.01 };
+    return { m, js, b, p: uzaklik(m.lv, u) + (yarim ? (yarimOnce ? -8 : 6) : 0) + (konu && m.konu === konu ? 15 : 0) + (kisa ? Math.max(0, (m.n || 0) - 260) / 12 : 0) + (azSoru ? Math.max(0, m.q - 4) * 4 : 0) - (bec ? Math.min(3, b.length) * 3 : 0) + i * 0.01 };
   }).filter((x) => x.js.length >= Math.min(az, x.m.q) && x.b.length).sort((a, b) => a.p - b.p)[0] || null;
 }
 /* sorulardan kaçı sorulacak: beceri önce, metnin sırası korunur; biri sona saklanır */
@@ -62,6 +62,7 @@ function ayir(x, { en, bec, yedek }) {
   return { js, yedek: y };
 }
 const malzeme = (x, o) => {
+  if (x.m.r === "dinleme") { const m = x.m; return { r: m.r, f: m.f, id: m.id, lv: m.lv, js: x.js, ad: m.ad, tr: m.tr, konu: m.konu, n: m.n, dk: Math.max(3, Math.round((m.n / 150) * 1.6 + x.js.length * 0.7)) }; }      // ses bölünmez: sorular birlikte sorulur, parça bir buçuk kez dinlenir
   const { m } = x, metinli = !!m.n, { js, yedek } = ayir(x, { en: metinli ? EN.metin : EN.cumle, yedek: m.tur !== "cloze", ...o });
   return { r: m.r, f: m.f, id: m.id, lv: m.lv, js, ...(yedek != null ? { yedek } : {}), ...(m.ad ? { ad: m.ad, tr: m.r === "paket" ? undefined : m.tr } : {}), ...(m.konu ? { konu: m.konu } : {}), ...(m.n ? { n: m.n } : {}), dk: Math.max(3, Math.round((m.n ? metinDk(m.n, m.lv) : 0) + js.length * SORU_DK[metinli ? "metin" : "cumle"])) };
 };
@@ -101,7 +102,12 @@ export function uygulama(state, K, sinav, ana, o) {
   if (ana.r === "ders") { const y = sinav === "YDS" ? ["yapi"] : sinav === "YOKDIL" ? ["kelime"] : sinav === "TOEFL" ? ["dizi"] : null, x = y && cumle(y); if (x) return x; }
   const tur = ana.kod && ana.kod[0] === "p" ? ana.kod.slice(2) : null;
   if (tur && IKIZ[tur] && !ana.metin) { const x = cumle(IKIZ[tur]); if (x) return x; }
-  const r = ana.r === "dinleme" ? "dinleme" : "okuma", alt = LV[Math.max(0, lvNo(lv) - (lvNo(lv) > 1 ? 1 : 0))], l = metinler(K, r, sinav);
+  if (ana.r === "dinleme") {                                            // az sorulu, kısa bir parça; aynı beceri varsa önce o
+    const l = [metinler(K, "dinleme", sinav), metinler(K, "dinleme")], k = { haric, kisa: 1, azSoru: 1, az: 2 };
+    for (const o2 of [{ bec: ana.bec }, {}]) for (const d of l) { const x = sec(state, d, { lv, ...k, ...o2 }); if (x && Math.abs(lvNo(x.m.lv) - lvNo(lv)) < 2) return { ...malzeme(x), bec: x.m.b.includes(ana.bec) ? ana.bec : baskin(x.m, x.js) }; }
+    return null;
+  }
+  const r = "okuma", alt = LV[Math.max(0, lvNo(lv) - (lvNo(lv) > 1 ? 1 : 0))], l = metinler(K, r, sinav);
   const x = sec(state, l, { lv: alt, haric, bec: ana.bec, konu: ana.konu, kisa: 1, az: 2 }) || sec(state, l, { lv: alt, haric, konu: ana.konu, kisa: 1, az: 2 }) || sec(state, metinler(K, r), { lv: alt, haric, konu: ana.konu, kisa: 1, az: 2 });
   return x ? { ...malzeme(x, { en: 3, bec: ana.bec, yedek: false }), bec: ana.bec } : null;
 }
@@ -125,8 +131,8 @@ export function oturumPlani(state, K, { now = Date.now(), sinav, alan } = {}) {
   const z = son.some((x) => x.z) ? null : zayifBeceri(state, becerileri(K, s), 9).find((x) => x.yan8 / x.son8 >= 0.375), ortak = { sinav: s, hedef, alan: al };
   let ana = null, neden = null, yer = pos;
   if (z) {                                                              // zayıf beceri (son sekizde en az üç yanlış) en çok üç oturumda bir öne geçer
-    const kod = z.b.includes(":") ? null : z.b.startsWith(s.toLowerCase() + "-") ? "p:" + z.b.slice(s.length + 1) : (TURU[s] || {})[z.b] || "o";
-    if (kod && !son.some((x) => x.kod === kod)) { ana = bul(state, K, s, kod, { ...o, zayif: z.b }); if (ana) neden = { k: "zayif", b: z.b, y: z.yan8, n: z.son8 }; }
+    const kod = z.b.includes(":") ? null : z.b !== yalinBec(z.b) ? "l" : z.b.startsWith(s.toLowerCase() + "-") ? "p:" + z.b.slice(s.length + 1) : (TURU[s] || {})[z.b] || "o";
+    if (kod && !son.some((x) => x.kod === kod)) { ana = bul(state, K, s, kod, { ...o, zayif: yalinBec(z.b) }); if (ana) neden = { k: "zayif", b: z.b, y: z.yan8, n: z.son8 }; }
   }
   for (let i = 0; !ana && i < sira.length; i++) { yer = (pos + i) % sira.length; ana = bul(state, K, s, sira[yer], o); }
   let tekrar = 0;
@@ -136,7 +142,7 @@ export function oturumPlani(state, K, { now = Date.now(), sinav, alan } = {}) {
   const adimlar = [tk, { ...ana, s: "ana" }, sorulu ? { s: "coz", dk: 4 } : null, uyg ? { ...uyg, s: "uyg" } : null].filter(Boolean);
   return { ...ortak, kod: ana.kod, yer, ...(neden.k === "zayif" ? { z: 1 } : {}), ...(tekrar ? { tekrar: 1 } : {}), neden, dk: adimlar.reduce((a, x) => a + x.dk, 0), adimlar };
 }
-const becerileri = (K, s) => { const b = new Set(); for (const d of K.paket || []) if (d.sinav === s) for (const x of d.l || []) for (const y of x.b || [d.f]) b.add(y); for (const m of K.okuma || []) if (s === "GENEL" || (m.sinav || []).includes(s)) for (const y of m.b) b.add(y); return [...b]; };
+const becerileri = (K, s) => { const b = new Set(); for (const d of K.paket || []) if (d.sinav === s) for (const x of d.l || []) for (const y of x.b || [d.f]) b.add(y); for (const [r, ek] of [["okuma", (y) => y], ["dinleme", dinBec]]) for (const m of K[r] || []) if (s === "GENEL" || (m.sinav || []).includes(s)) for (const y of m.b) b.add(ek(y)); return [...b]; };
 
 /* gerekçe: önce zayıf beceri (yukarıda), sonra yarım kalan iş, ders sırası, hiç çalışılmamış tür, son çalışma */
 function nedenBul(kayit, ana, { s, temel, hedef, tekrar, now }) {

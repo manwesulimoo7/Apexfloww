@@ -97,9 +97,10 @@ function Surec({ g }) {
 
 /* harita: birim, kutunun yüzde biri. Yön, öğenin orta noktasından hesaplanır */
 const yon = ([, x, y, w, h]) => { const a = x + w / 2, b = y + h / 2, d = b < 26 ? "north" : b > 58 ? "south" : "", k = a < 36 ? "west" : a > 64 ? "east" : ""; return w > 90 ? (d ? "along the " + d : "across the middle") : d && k ? `${d}-${k}` : d || k || "centre"; };
-function Yer({ o: [tip, x, y, w, h, ad], s }) {
-  const X = x * s, Y = y * s, W = w * s, Hh = h * s, cx = X + W / 2, cy = Y + Hh / 2, sig = Math.max(1, Math.floor((tip === "iskele" ? 200 : W - 6) / 7.1)), soz = ad.length <= sig ? [ad] : ad.split(" "), yazi = (tx, ty, an = "middle") => <text x={tx} y={ty - (soz.length - 1) * 8 + 4.5} textAnchor={an}>{soz.map((z, i) => <tspan key={i} x={tx} dy={i ? 16 : 0}>{z}</tspan>)}</text>;
-  if (tip === "deniz") return <g><rect x={X} y={Y} width={W} height={Hh} className="hr-deniz" />{[0.28, 0.76].map((q, i) => <path key={i} className="hr-dalga" d={Array.from({ length: 6 }, (_, k) => `M${X + W * (0.05 + k * 0.165 + i * 0.05)} ${Y + Hh * q}q${s * 1.6} ${-s * 1.6} ${s * 3.2} 0t${s * 3.2} 0`).join("")} />)}<rect x={X + W * 0.2 - 34} y={cy - 11} width="68" height="22" className="hr-deniz" />{yazi(X + W * 0.2, cy)}</g>;
+/* kay: yazıyı ortadan [sağa, aşağı] kaydırır (üstüne harf gelen yerlerde) */
+function Yer({ o: [tip, x, y, w, h, ad], s, kay }) {
+  const X = x * s, Y = y * s, W = w * s, Hh = h * s, cx = X + W / 2, cy = Y + Hh / 2, sig = Math.max(1, Math.floor((tip === "iskele" ? 200 : W - 6) / 7.1)), soz = !ad ? [] : ad.length <= sig ? [ad] : ad.split(" "), yazi = (tx, ty, an = "middle") => <text x={tx} y={ty - (soz.length - 1) * 8 + 4.5} textAnchor={an}>{soz.map((z, i) => <tspan key={i} x={tx} dy={i ? 16 : 0}>{z}</tspan>)}</text>;
+  if (tip === "deniz") return <g><rect x={X} y={Y} width={W} height={Hh} className="hr-deniz" />{(ad && w >= 40 ? [0.28, 0.76] : []).map((q, i) => <path key={i} className="hr-dalga" d={Array.from({ length: 6 }, (_, k) => `M${X + W * (0.05 + k * 0.165 + i * 0.05)} ${Y + Hh * q}q${s * 1.6} ${-s * 1.6} ${s * 3.2} 0t${s * 3.2} 0`).join("")} />)}{ad ? w < 40 ? yazi(cx, cy) : <><rect x={X + W * 0.2 - 34} y={cy - 11} width="68" height="22" className="hr-deniz" />{yazi(X + W * 0.2, cy)}</> : null}</g>;
   if (tip === "yol") return <g><rect x={X} y={Y} width={W} height={Hh} className="hr-yol" />{yazi(cx, cy)}</g>;
   if (tip === "iskele") return <g><rect x={X + W} y={Y + Hh * 0.78 - 10} width="40" height="20" className="hr-deniz" /><rect x={X} y={Y} width={W} height={Hh} className="hr-iskele" />{yazi(X + W + 6, Y + Hh * 0.78, "start")}</g>;
   const agac = tip === "orman" ? Array.from({ length: Math.max(2, Math.round(w / 6)) * (h > 16 ? 2 : 1) }, (_, k) => { const n = Math.max(2, Math.round(w / 6)); return [X + (W * ((k % n) + 0.5)) / n, k < n ? Y + s * 2.6 : Y + Hh - s * 2.6]; }) : [];
@@ -110,12 +111,28 @@ function Yer({ o: [tip, x, y, w, h, ad], s }) {
       {cizgi.map((a, k) => <line key={k} x1={a} x2={a} y1={tip === "otopark" ? Y + Hh * 0.72 : Y + 5} y2={Y + Hh - (tip === "otopark" ? 0 : 5)} className="hr-serit" />)}
       {agac.map(([a, b], k) => <circle key={k} cx={a} cy={b} r={s * 1.7} className="hr-agac" />)}
       {ev.map(([a, b], k) => <path key={k} d={`M${a - s * 1.7} ${b + s}v${-s * 1.4}l${s * 1.7} ${-s * 1.5}l${s * 1.7} ${s * 1.5}v${s * 1.4}z`} className="hr-dam" />)}
-      {tip === "tarla" ? <rect x={cx - 36} y={cy - 11} width="72" height="22" className="hr-tarla2" /> : null}{yazi(cx, tip === "ev" && h <= 16 ? cy + s * 1.2 : tip === "otopark" ? cy - s * 1.2 : tip === "orman" && h <= 16 ? cy + s * 2.3 : cy)}</g>
+      {tip === "tarla" ? <rect x={cx - 36} y={cy - 11} width="72" height="22" className="hr-tarla2" /> : null}{kay ? yazi(cx + kay[0], cy + kay[1]) : yazi(cx, tip === "ev" && h <= 16 ? cy + s * 1.2 : tip === "otopark" ? cy - s * 1.2 : tip === "orman" && h <= 16 ? cy + s * 2.3 : cy)}</g>
   );
 }
 function Harita({ g, w }) {
   const W = Math.min(w, 470), s = W / 100;
   return <div className="hr">{g.k.map(([ad, l]) => <figure key={ad} style={{ width: W }}><figcaption><b className="en">{ad}</b><span className="hr-k"><Navigation size={15} aria-hidden="true" /> N</span></figcaption><svg width={W} height={72 * s} role="img" aria-label={`${ad}: ${l.map((o) => o[5] + " (" + yon(o) + ")").join(", ")}`}><rect width={W} height={72 * s} className="hr-kara" />{l.map((o, i) => <Yer key={i} o={o} s={s} />)}</svg></figure>)}</div>;
+}
+/* dinleme planı: yerler çizilir, sorulan noktalar harfle durur. sec: seçilen harfler (dolu görünür) */
+export function Plan({ g, sec = [] }) {
+  const lang = useLang(), [r, w] = useGen(), W = Math.min(w, 470), s = W / 100, nokta = ([, x, y]) => yon(["", x, y, 0, 0]);
+  const kaydir = ([tip, x, y, ow, oh, ad]) => {                            // harf yazının üstüne gelmesin: önce yerin içinde, olmazsa hemen dışında boş yer
+    if (!ad || tip === "deniz" || tip === "iskele") return null; const g = ad.length * 7.1, cx = (x + ow / 2) * s, cy = (y + oh / 2) * s, ic = (oh * s) / 2, yan = Math.max(0, (ow * s - g) / 2 - 3);
+    const bos = ([a, b]) => cx + a - g / 2 > 0 && cx + a + g / 2 < W && cy + b > 8 && cy + b < 72 * s - 6 && !harfler.some(([, nx, ny]) => Math.abs(nx * s - cx - a) < g / 2 + 15 && Math.abs(ny * s - cy - b) < 21);
+    if (bos([0, 0])) return null; return [[-yan, 0], [yan, 0], [0, 9 - ic], [0, ic - 9], [-yan, 9 - ic], [yan, 9 - ic], [0, -ic - 10], [0, ic + 11]].find(bos) || null;
+  }, harfler = g.n;
+  return (
+    <figure className="pl" ref={r}><figcaption><b className="en">{g.ad}</b>{/room/i.test(g.ad) ? null : <span className="hr-k"><Navigation size={15} aria-hidden="true" /> N</span>}</figcaption>
+      {w ? <svg width={W} height={72 * s} role="img" aria-label={t(lang, "dy.plan", { a: g.o.filter((o) => o[5]).map((o) => `${o[5]} (${yon(o)})`).join(", "), b: g.n.map((n) => `${n[0]} (${nokta(n)})`).join(", ") })}>
+        <rect width={W} height={72 * s} className="hr-kara" />{g.o.map((o, i) => <Yer key={i} o={o} s={s} kay={kaydir(o)} />)}
+        {g.n.map(([h, x, y]) => <g key={h} className={"pl-h" + (sec.includes(h) ? " is-on" : "")}><circle cx={x * s} cy={y * s} r="13" /><text x={x * s} y={y * s + 5} textAnchor="middle">{h}</text></g>)}
+      </svg> : null}</figure>
+  );
 }
 const Liste = ({ g }) => <div className="hr-l">{g.k.map(([ad, l]) => <div key={ad}><b className="en">{ad}</b><ul className="en">{l.map((o, i) => <li key={i}>{o[5]} <small>({yon(o)})</small></li>)}</ul></div>)}</div>;
 

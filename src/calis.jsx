@@ -5,7 +5,7 @@
    Sınav biçiminde doğru ve yanlış yalnız sonuçta görünür.
 ============================================================ */
 import React, { useState, useEffect, useRef } from "react";
-import { Check, X, ArrowRight, Lightbulb, Quote, Flag, GraduationCap, RotateCcw, Copy, ExternalLink } from "lucide-react";
+import { Check, X, ArrowRight, Lightbulb, Quote, Flag, GraduationCap, RotateCcw, Copy, ExternalLink, Play } from "lucide-react";
 import { useLang, t, pick } from "./i18n.js";
 import { bosMu, diziMetin } from "./sinav.js";
 import { dogruMu, cozuldu } from "./ogren.js";
@@ -26,20 +26,21 @@ const bosluklu = (s) => s.split(/_{3,}|-{4,}/).flatMap((x, i) => (i ? [<span key
 
 /* ---------- sorunun kendisi: yönerge + cevap alanı ---------- */
 const YONERGE = { fill: "cl2.fill", dizi: "cl2.dizi", hata: "cl2.hata" };
-export function Soru({ q, v, onV, bak, onEnter, no, tek, bag }) {
-  const lang = useLang();
+/* harfli: ortak liste ekranda bir kez durur, şıklar yalnız harf olur · sade: üstteki soruyla aynı yönerge yinelenmez */
+export function Soru({ q, v, onV, bak, onEnter, no, tek, bag, harfli, sade }) {
+  const lang = useLang(), harf = q.par || (q.hf && (harfli || q.o[0].length === 1)), harfAd = (o, k) => (q.par ? t(lang, "cl2.par", { h: o }) : o.length === 1 ? o : "ABCDEFGHIJ"[k] + ": " + o);
   const metin = q.pt ? <div className="so-pt en" lang="en">{q.pt.split("\n").map((x, i) => <p key={i}>{bosluklu(x)}</p>)}</div> : bag ? <div className={"so-pt en" + (bag[1] ? " is-dar" : "")} lang="en"><p>{bosluklu(bag[0])}</p></div> : null;
-  const yon = q.ses ? "cl2.ses" : YONERGE[q.tur] || (TF[q.tur] ? "cl2." + q.tur : null);
+  const yon = sade ? null : q.ses ? "cl2.ses" : YONERGE[q.tur] || (TF[q.tur] ? "cl2." + q.tur : null);
   return (
     <div className="so">
       {metin}
       {yon ? <p className="so-y">{t(lang, yon)}</p> : null}
       {q.ses ? <div className="so-ses">{no ? <b className="dn-qn">{no}</b> : null}<Oynatici ses={[q.ses]} mini tek={tek} goster={!!bak} /></div> : null}
-      {q.tur === "fill" ? <p className="af-q-text so-f" lang="en">{no ? <b className="dn-qn">{no}</b> : null}{q.q.split("____").flatMap((x, j) => (j ? [<input key="i" className={"dn-f" + (bak ? (bak.ok ? " is-ok" : " is-no") : "")} value={v || ""} disabled={!!bak} onChange={(e) => onV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !bosMu(v) && onEnter) onEnter(); }} autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} aria-label={t(lang, "cl2.answer")} style={{ width: Math.max(7, Math.min(22, Math.max(...q.a.map((a) => a.length)) + 3)) + "ch" }} />, x] : [x]))}</p>
+      {q.tur === "fill" ? <p className="af-q-text so-f" lang="en">{no ? <b className="dn-qn">{no}</b> : null}{q.q.split("____").flatMap((x, j) => (j ? [<input key="i" className={"dn-f" + (bak ? (bak.ok ? " is-ok" : " is-no") : "")} value={v || ""} disabled={!!bak} onChange={(e) => onV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !bosMu(v) && onEnter) onEnter(); }} autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} aria-label={t(lang, "cl2.answer")} style={{ width: (q.a[0].length > 10 ? Math.min(24, q.a[0].length + 6) : 13) + "ch" }} />, x] : [x]))}</p>
         : q.tur === "hata" ? <Hatali q={q} v={v} onV={onV} bak={bak} no={no} />
           : !q.q ? null : <p className="af-q-text" lang={/[çğışöüÇĞİŞÖÜ]/.test(q.q) ? "tr" : "en"}>{no ? <b className="dn-qn">{no}</b> : null}{q.q.split("\n").map((s, i) => <React.Fragment key={i}>{i ? <br /> : null}{bosluklu(s)}</React.Fragment>)}</p>}
       {TF[q.tur] ? <div className="af-tf-opts">{TF[q.tur].map(([a, l]) => <button key={a} className={"af-tfbtn" + (bak ? (a === q.a ? " af-tfbtn-correct" : a === v ? " af-tfbtn-wrong" : " af-tfbtn-dim") : a === v ? " is-sel" : "")} disabled={!!bak} aria-pressed={a === v} onClick={() => onV(a === v ? null : a)}>{l}</button>)}</div>
-        : q.tur === "mcq" ? <div className={"af-mcq-opts" + (q.par ? " is-harf" : "")}>{q.o.map((o, k) => <button key={k} className={"af-mcq-opt" + (bak ? (k === q.a ? " is-correct" : k === v ? " is-wrong" : " is-dim") : k === v ? " is-sel" : "")} disabled={!!bak} aria-pressed={k === v} onClick={() => onV(k === v ? null : k)}><span className="af-mcq-key">{"ABCDEFGHIJ"[k]}</span>{q.par ? <span className="sr">{t(lang, "cl2.par", { h: o })}</span> : <span lang={/[çğışöüÇĞİŞÖÜ]/.test(o) ? "tr" : "en"}>{o}</span>}</button>)}</div>
+        : q.tur === "mcq" ? <><div className={"af-mcq-opts" + (harf ? " is-harf" : "") + (harf && q.hf ? " is-kisa" : "")}>{q.o.map((o, k) => <button key={k} className={"af-mcq-opt" + (bak ? (k === q.a ? " is-correct" : k === v ? " is-wrong" : " is-dim") : k === v ? " is-sel" : "")} disabled={!!bak} aria-pressed={k === v} onClick={() => onV(k === v ? null : k)}><span className="af-mcq-key">{"ABCDEFGHIJ"[k]}</span>{harf ? <span className="sr">{harfAd(o, k)}</span> : <span lang={/[çğışöüÇĞİŞÖÜ]/.test(o) ? "tr" : "en"}>{o}</span>}</button>)}</div>{harf && harfli && v != null && q.o[v].length > 1 ? <p className="so-hs" lang="en">{q.o[v]}</p> : null}</>
           : q.tur === "dizi" ? <Dizi q={q} v={v || []} onV={onV} bak={bak} /> : null}
     </div>
   );
@@ -68,7 +69,7 @@ export function Geri({ e, v, ok, onKanit, go, store, ipucu }) {
       {!ok || cumle ? <p className="gb-r is-d"><span>{t(lang, "cl2.right")}</span> <b className="en">{q.par ? t(lang, "cl2.par", { h: q.o[q.a] }) : dogruMetin(q)}</b></p> : null}
       {neden ? <div className="gb-n"><span>{t(lang, "cl2.why")}</span><p><Bicim>{pick(lang, neden[0], neden[1])}</Bicim></p></div> : null}
       <p className="gb-e"><Bicim>{pick(lang, q.e, q.n)}</Bicim></p>
-      {q.k && q.k.length ? <div className="gb-k"><Quote size={16} /><div>{q.k.map(([p, x], i) => <p key={i} className="en" lang="en">{x}</p>)}{onKanit ? <button className="gb-m" onClick={() => onKanit(e, q.k)}>{t(lang, "cl2.show")} <ArrowRight size={15} /></button> : null}</div></div> : null}
+      {q.k && q.k.length ? <div className="gb-k"><Quote size={16} /><div>{q.k.map(([p, x], i) => <p key={i} className="en" lang="en">{x}</p>)}{onKanit ? <button className="gb-m" onClick={() => onKanit(e, q.k)}>{e.s === "listening" ? <><Play size={15} /> {t(lang, "dy.play")}</> : <>{t(lang, "cl2.show")} <ArrowRight size={15} /></>}</button> : null}</div></div> : null}
       <p className="gb-f">{ders && go ? <button onClick={() => go("grammar", { id: ders })}><GraduationCap size={16} /> {t(lang, "cl2.lesson")}</button> : null}<Bildir k={e.k} store={store} /></p>
     </div>
   );
@@ -130,7 +131,7 @@ export function Calisma({ liste, store, award, go, onBitti, onKanit, onSoru, kat
       {ust ? ust(e, i) : null}
       <Soru key={e.k + i} q={e.q} bag={e.bag} v={v} onV={setV} bak={bak} onEnter={denetle} />
       {!bak && e.q.i ? (ip ? <p className="cl-i" role="status"><Lightbulb size={17} /> <span><Bicim>{pick(lang, e.q.i[0], e.q.i[1])}</Bicim></span></p> : null) : null}
-      {bak ? <Geri e={e} v={v} ok={bak.ok} onKanit={onKanit} go={go} store={store} ipucu={ip} /> : null}
+      {bak ? <Geri e={e} v={v} ok={bak.ok} onKanit={e.yersiz ? null : onKanit} go={go} store={store} ipucu={ip} /> : null}
       <div className="cl-b">
         {!bak ? <button className="af-q-next" disabled={bosMu(v)} onClick={denetle}>{t(lang, "common.check")} <Check size={16} /></button> : <button className="af-q-next" onClick={ileri}>{son ? sonEtiket || t(lang, "cl2.result") : t(lang, "common.next")} <ArrowRight size={17} /></button>}
         {!bak && e.q.i && !ip ? <button className="af-ghost" onClick={() => setIp(true)}><Lightbulb size={16} /> {t(lang, "cl2.hint")}</button> : null}
@@ -139,16 +140,33 @@ export function Calisma({ liste, store, award, go, onBitti, onKanit, onSoru, kat
   );
 }
 
-/* ---------- sınav biçimi: bütün sorular birden, sonuç en sonda ---------- */
-export function SinavKagidi({ liste, store, award, onBitti, kati }) {
-  const lang = useLang(), [ans, setAns] = useState({}), bas = useRef(Date.now()), bitti = useRef(false), dolu = liste.filter((_, i) => !bosMu(ans[i])).length;
+/* ---------- soru kâğıdı: bütün sorular birden, sonuç en sonda ----------
+   Art arda gelen boşluklar bir not kâğıdı, ortak listeli sorular bir eşleştirme çizelgesi olur.
+   y: kâğıdın başındaki yönerge · harfli: ortak liste bir kez yazılır · onAns: verilen cevaplar (harita seçilen harfi gösterir)
+   Boş bırakılan soru sorulur, yine de bitirilirse yanlış sayılır: doğrusu ekranda göründüğü için sonradan ilk deneme olamaz. */
+const grupla = (liste) => liste.reduce((g, e, i) => { const tur = e.q.tur === "fill" && !e.q.pt && !e.bag ? "fill" : e.q.hf ? "hf" : null, s = g[g.length - 1]; if (tur && s && s.tur === tur) s.l.push(i); else g.push({ tur, l: [i] }); return g; }, []);
+export function SinavKagidi({ liste, store, award, onBitti, kati, harfli, ipucu, bitirAd, y, onAns }) {
+  const lang = useLang(), [ans, setAns] = useState({}), [sor, setSor] = useState(false), bas = useRef(Date.now()), bitti = useRef(false), dolu = liste.filter((_, i) => !bosMu(ans[i])).length, bos = liste.length - dolu;
+  const yaz = (i, v) => { const a = { ...ans, [i]: v }; setAns(a); setSor(false); if (onAns) onAns(a); };
   const bitir = () => {
-    if (bitti.current) return; bitti.current = true; const sn = (Date.now() - bas.current) / 1000 / Math.max(1, liste.length);
-    onBitti(liste.map((e, i) => (bosMu(ans[i]) ? { e, v: null, ok: false, bos: true } : { e, v: ans[i], ok: isle({ store, award, e, v: ans[i], sn, kati }) })));
+    if (bitti.current) return; if (bos && !sor) { setSor(true); return; }
+    bitti.current = true; const sn = (Date.now() - bas.current) / 1000 / Math.max(1, liste.length);
+    onBitti(liste.map((e, i) => {
+      if (!bosMu(ans[i])) return { e, v: ans[i], ok: isle({ store, award, e, v: ans[i], sn, kati, ipucu }) };
+      store.kaydet(e.k, false, { b: e.b, m: e.m, ipucu }); store.logMiss({ k: e.k, q: kisaSoru(e.q), v: "", vv: null, b: e.b, s: e.s, m: e.m, kay: e.kay }); return { e, v: null, ok: false, bos: true };
+    }));
   };
+  const soru = (i, sade) => <Soru q={liste[i].q} bag={liste[i].bag} no={i + 1} tek harfli={harfli} sade={sade} v={ans[i]} onV={(v) => yaz(i, v)} />;
+  let son = null;                                                        // üstteki soruyla aynı yönerge yinelenmez
   return (
-    <div className="cl is-sinav">{liste.map((e, i) => <div key={e.k} className="sk-s"><Soru q={e.q} bag={e.bag} no={i + 1} tek v={ans[i]} onV={(v) => setAns((a) => ({ ...a, [i]: v }))} /></div>)}
-      <div className="cl-b"><button className="af-q-next" disabled={!dolu} onClick={bitir}>{t(lang, "cl2.finish", { a: dolu, b: liste.length })} <ArrowRight size={17} /></button></div></div>
+    <div className="cl is-sinav">
+      {y ? <p className="sk-y">{y}</p> : null}
+      {grupla(liste).map((g) => { const q = liste[g.l[0]].q, ayni = son === q.tur && !q.ses; son = q.tur; return (
+        <section key={g.l[0]} className={"sk-g" + (g.tur ? " is-" + g.tur : "")}>
+          {g.tur === "hf" && harfli && q.o[0].length > 1 ? <ol className="sk-l">{q.o.map((o, k) => <li key={k}><b>{"ABCDEFGHIJ"[k]}</b><span lang="en">{o}</span></li>)}</ol> : null}
+          {g.l.map((i, k) => <div key={liste[i].k} className="sk-s">{soru(i, ayni || k > 0 || (g.tur === "fill" && !!y))}</div>)}
+        </section>); })}
+      <div className="cl-b" role="status">{sor && bos ? <p className="sk-b">{t(lang, "cl2.blankAsk", { n: bos })}</p> : null}<button className="af-q-next" disabled={!dolu} onClick={bitir}>{t(lang, sor && bos ? "cl2.blankGo" : bitirAd || "cl2.finish", { a: dolu, b: liste.length })} <ArrowRight size={17} /></button></div></div>
   );
 }
 

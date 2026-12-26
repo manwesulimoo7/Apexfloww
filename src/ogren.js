@@ -43,6 +43,10 @@ export function cevapYaz(s, k, ok, { b, m, sn = 0, ipucu = false, zaman = Date.n
   return out;
 }
 
+/* aynı beceri okurken ve dinlerken ayrı ölçülür: dinlemedeki kaydın adı "l-" ile başlar */
+export const dinBec = (b) => "l-" + b;
+export const yalinBec = (b) => String(b || "").replace(/^l-/, "");
+
 /* ---------- beceri durumu ---------- */
 export const YETER = 8;                                                // bundan az ilk denemeyle beceri hakkında hüküm verilmez
 export function beceriOzet(state, b) {
@@ -79,8 +83,8 @@ export const vadesiGelen = (state, now = Date.now()) => Object.entries(state.yan
 /* ---------- benzer soru ----------
    dizin: [{ id, lv, b: [soru becerileri] }]. Aynı beceriyi başka metinde ölçen, mümkünse hiç görülmemiş soru; önce aynı düzey. */
 const LV = ["A1", "A2", "B1", "B2", "C1", "C2"];
-export function benzerSoru(dizin, state, { b, id, lv, on = "ok" }) {
-  const u = LV.indexOf(lv), out = [];
+export function benzerSoru(dizin, state, { b: bec, id, lv, on = "ok" }) {
+  const b = yalinBec(bec), u = LV.indexOf(lv), out = [];
   for (const m of dizin) {
     if (m.id === id) continue;
     const js = m.b.map((x, j) => (x === b ? j : -1)).filter((j) => j >= 0), yeni = js.filter((j) => !goruldu(state, on + ":" + m.id + ":" + j)); if (!js.length) continue;
@@ -155,5 +159,7 @@ export function cumleler(text) {
 }
 /* alıntının geçtiği cümlelerin sırası */
 export function kanitCumle(text, alinti) { const i = text.indexOf(alinti); return i < 0 ? [] : cumleler(text).map((c, k) => (c[0] < i + alinti.length && c[1] > i ? k : -1)).filter((k) => k >= 0); }
+/* bir sorunun sesteki anı: kanıtın geçtiği cümleler, [[satır, söz], …] */
+export const kanitSoz = (ses, k) => (k || []).filter(([i]) => ses[i]).map(([i, q]) => { const x = ses[i][1], c = cumleler(x), n = kanitCumle(x, q); return [i, n.length ? x.slice(c[n[0]][0], c[n[n.length - 1]][1]) : x]; });
 /* gerekçenin içinden şıkkın kendisini gizler (NedenSec sorusu cevabı ele vermesin diye) */
 export const maskele = (s, o) => { let x = String(s); for (const y of String(o).split(/\s*\/\s*/)) if (y.length > 1 && y.length <= 28) x = x.replace(new RegExp("(^|[^A-Za-z])" + y.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![A-Za-z])", "gi"), "$1…"); return x; };
