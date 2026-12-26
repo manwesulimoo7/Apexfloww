@@ -83,9 +83,9 @@ test("boşluk doldurma: büyük harf, artikel ve yazım çeşidi kabul, yanlış
   for (const v of ["museums", "", null, "9.03"]) assert.ok(!S.isRight(muze, v) && !S.isRight(saat, v), String(v));
   assert.ok(S.isRight(tf, "NOT GIVEN") && !S.isRight(tf, "FALSE")); assert.ok(S.isRight(mc, 2) && !S.isRight(mc, 0));
 });
-test("düzey ve bant sınırları resmî eşiklere uyar", () => {
-  assert.deepEqual([100, 90, 89.75, 80, 70, 60, 50, 48.75].map(S.ydsDuzey), ["A", "A", "B", "B", "C", "D", "E", ""]);
-  assert.equal(S.ieltsBant("listening", 16)[1], 5); assert.equal(S.ieltsBant("reading", 15)[1], 5); assert.equal(S.ieltsBant("reading", 34)[1], 7); assert.equal(S.ieltsBant("reading", 40)[1], 8); assert.equal(S.ieltsBant("listening", 15), null);
+test("deneme sonucu resmî banda ya da düzeye çevrilmez", () => {
+  assert.ok(!("ydsDuzey" in S) && !("ieltsBant" in S));
+  for (const k of ["dn.noteYDS", "dn.noteIELTS"]) { assert.match(STRINGS.tr[k], /ölçeklenmedi/); assert.match(STRINGS.en[k], /not been scaled/); }
 });
 
 test("program: her gün oturumla başlar, süreye uyar, sınavda olmayan iş zorunlu değildir", () => {

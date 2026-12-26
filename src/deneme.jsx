@@ -11,7 +11,7 @@ import { stopSpeak, primeVoice } from "./lib.js";
 import { useLang, t, pick } from "./i18n.js";
 import { loadExams, loadExam } from "./kaynak.js";
 import { cozuldu, kanitSoz } from "./ogren.js";
-import { flatQs, isRight, scoreExam, ydsDuzey, ieltsBant, diziMetin, bosMu, kaynagi } from "./sinav.js";
+import { flatQs, isRight, scoreExam, diziMetin, bosMu, kaynagi } from "./sinav.js";
 import { ModuleBar, mmss } from "./modules.jsx";
 import { useLoad, Loading, useKapat, odakla } from "./kelime.jsx";
 import { Oynatici } from "./ses.jsx";
@@ -237,14 +237,14 @@ function Dizi({ q, v, set, bak, ok, lang }) {
 
 /* ---------- sonuç ---------- */
 function Result({ id, store, ex, r, qs, ans, onBack, go }) {
-  const lang = useLang(), [suz, setSuz] = useState("yanlis"), dz = ex.sinav === "YDS" ? ydsDuzey(r.puan) : null, bant = ex.tur ? ieltsBant(ex.tur, r.d) : null, vir = (x) => String(x).replace(".", lang === "tr" ? "," : ".");
+  const lang = useLang(), [suz, setSuz] = useState("yanlis"), vir = (x) => String(x).replace(".", lang === "tr" ? "," : ".");
   const liste = qs.filter((q) => { const v = ans[q.no], bos = bosMu(v); return suz === "hepsi" ? true : suz === "bos" ? bos : !bos && !isRight(q, v); });
   const ad = ex.s ? ex.b.map((b) => pick(lang, b.ad, b.en)) : ex.bolum.map((b) => (b.ad === b.baslik || ex.sinav === "TOEFL" ? b.ad : b.ad + ": " + b.baslik));
   return (
     <div className="dn-res"><div className="hero"><div className="dn-rh">
       <button className="rd-ic dn-x" onClick={onBack} aria-label={t(lang, "dn.back")}><X size={22} /></button>
       <p>{adi(ex, lang)}</p>
-      <h1>{ex.puan ? <><b>{vir(r.puan)}</b><span>{ex.sinav !== "YDS" ? t(lang, "dn.outOf100") : dz ? t(lang, "dn.level", { l: dz }) : t(lang, "dn.below")}</span></> : <><b>{r.d}<i>/{r.n}</i></b><span>{ex.sinav !== "IELTS" ? t(lang, "dn.pct", { p: Math.round((100 * r.d) / r.n) }) : bant ? t(lang, "dn.band", { b: bant[1], n: bant[0] }) : t(lang, "dn.bandLow")}</span></>}</h1>
+      <h1>{ex.puan ? <><b>{vir(r.puan)}</b><span>{t(lang, "dn.outOf100")}</span></> : <><b>{r.d}<i>/{r.n}</i></b><span>{t(lang, "dn.pct", { p: Math.round((100 * r.d) / r.n) })}</span></>}</h1>
       <ul><li><b>{r.d}</b> {t(lang, "dn.r")}</li><li><b>{r.y}</b> {t(lang, "dn.w")}</li><li><b>{r.bos}</b> {t(lang, "dn.b")}</li><li><b>{Math.max(1, Math.round(r.sn / 60))}</b> {t(lang, "dn.m")}</li></ul>
     </div></div>
       <div className="home-in">

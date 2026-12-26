@@ -28,8 +28,3 @@ export function scoreExam(ex, ans) {
   for (const q of qs) { const v = ans[q.no]; bol[q.bol].n++; if (bosMu(v)) bos++; else if (isRight(q, v)) { d++; bol[q.bol].d++; } }
   return { d, bos, y: qs.length - d - bos, n: qs.length, bol, puan: ex.puan ? Math.round(d * ex.puan * 100) / 100 : null };
 }
-/* ÖSYM 2026 YDS kılavuzundaki düzey aralıkları */
-export const ydsDuzey = (p) => (p >= 90 ? "A" : p >= 80 ? "B" : p >= 70 ? "C" : p >= 60 ? "D" : p >= 50 ? "E" : "");
-/* IELTS.org "Scoring in detail": 40 üzerinden ortalama ham puanlar. Aradaki bantlar verilmediği için yalnız bu dört eşik söylenir. */
-const ESIK = { listening: [[35, 8], [30, 7], [23, 6], [16, 5]], reading: [[35, 8], [30, 7], [23, 6], [15, 5]] };
-export const ieltsBant = (tur, d) => (ESIK[tur] || []).find(([n]) => d >= n) || null;
